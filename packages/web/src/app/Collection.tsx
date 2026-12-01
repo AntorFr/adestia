@@ -37,6 +37,10 @@ export interface CollectionShellValue {
   readonly entries: readonly IndexEntry[]
   readonly ask?: ((prompt: string) => void) | undefined
   readonly t: (key: string) => string
+  /** The index answered; absent means it did (a summary waits for this). */
+  readonly indexed?: boolean | undefined
+  /** The reader's language, for dates. */
+  readonly locale?: string | undefined
 }
 
 export const CollectionShell = createContext<CollectionShellValue>({

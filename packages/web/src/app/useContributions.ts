@@ -8,6 +8,7 @@
 import { useMemo } from 'react'
 
 import { CollectionLayout } from './Collection.js'
+import { SyntheseLayout } from './Synthese.js'
 import type { BlockComponents, LayoutComponents } from '../editor/Reader.js'
 import type { FieldContributions } from '../editor/pageform.js'
 import type { LoadedPlugin } from '../plugins/loader.js'
@@ -51,7 +52,7 @@ export function useContributions(loaded: readonly LoadedPlugin[]) {
       Object.assign(
         // The core's own first, so a plugin claiming the same type wins —
         // a plugin exists when it brings a display the core does not have.
-        { collection: CollectionLayout },
+        { collection: CollectionLayout, 'project-summary': SyntheseLayout },
         ...loaded.map((plugin) => plugin.layouts?.types ?? {}),
       ) as LayoutComponents,
     [loaded],
