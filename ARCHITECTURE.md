@@ -1077,6 +1077,9 @@ engine environment and, in the deployment, Monsieur's: not built, written under 
   (`turns.ts`, `recoverSession`, Claude chat turns only) holds a terminal `result` while the driver
   drains, and on that exact refusal, before any text, tool, question or signature, reruns once without
   `sessionId` under the same job and stop signal; any other error is not rerun.
+- *Checked again on 2026-12-02* with SDK 0.3.334 and the stream input of AD-outils-1, without a
+  token (the refusal comes before any request to the API): the same outcome (b), the same text, the
+  `result` with `stopped` first.
 - *Where the mark is decided* (`routes/turns.ts`, in `finish`, and nowhere else): the session the turn
   resumed (`conversations.read(…).sessionId` read just before `recordOutcome`) is compared with
   `outcome.sessionId`; both defined and different, on the Claude engine, → `recordOutcome` puts
@@ -2005,6 +2008,16 @@ since `64dee0f`; it remains so. The missing-attribute report is closed.
   the settings are not those forms.
 - **`.agent/migrate-frame.mjs`: not reproduced.** The file was removed by 9960469, so its lint errors
   no longer exist.
+- **Claude's MCP health never leaves `unknown`.** The init message carries `mcp_servers` (the
+  `sdk.d.ts` of SDK 0.3.237 and 0.3.334, and a real init message of CLI 2.1.334); `ClaudeCodeDriver`
+  reads `mcpServers` (`claude-code/sdk-types.ts`), so `readHealth` is never fed and every declared
+  server stays `unknown`. The driver's tests feed `mcpServers`, which is why they pass. Seen on
+  2026-12-02, not repaired.
+- **The stdio bridge leaves when its stdin ends** (`BRIDGE_SOURCE`, `packages/server/src/shell-tools.ts`):
+  `process.stdin.on('end', () => process.exit(0))` loses a socket answer still in flight, with exit 0
+  and no output. Reproduced in Alfred's pod on 2026-12-01 with a false token. It reaches only the
+  engines that spawn the bridge (Codex, Copilot, Claude without `toolsHost`), which no instance runs
+  today. Not repaired.
 - **The chat's model select stays native (`chat/ModelPicker.tsx`)** — kept — native control, a custom listbox is a new component (AD-18). Its empty option is the `t()` value and the control carries `.adestia-select`.
 
 - **Delegation signature cards — kept, read-only view (AD-23).** A delegation
@@ -2332,3 +2345,40 @@ anyway, and stop; never try to bypass a challenge. It names no tool the relay wi
 `curl` today; no secret is passed to the plugin. *Failure*: AD-web-5. *Observability*: MCP health on E-10,
 the relay's one-line start error, the withheld-tool error naming the tool. *Data*: the output folder only
 (AD-web-7); no migration. *i18n*: none, no screen. *Cost*: the image, measured per architecture.
+
+## Decisions of adestia-outils-apres-resultat
+
+### AD-outils-1 — A Claude turn's input stays open until the CLI's background work is done
+
+**Decision.** `ClaudeCodeDriver.runTurn` hands `query()` a stream of one user message, never a
+string, and ends it at a `result` while no background task is live — the SDK's
+`background_tasks_changed`, a level read with REPLACE semantics, `ambient` tasks left out — or as
+soon as a stopped turn has had a result; its `finally` ends it in every other case.
+
+**Why.** Measured on 2026-12-02. In Alfred's transcripts of 2026-11-30 and 2026-12-01, every
+`mcp__adestia__*` call made by a sub-agent the CLI ran in the background, and by the main agent
+once woken by that sub-agent's end, read "(mcp__adestia__… completed with no output)"; the calls
+made before the main result answered. Handed a string, SDK 0.3.237 closes the CLI's stdin at the
+first `result` and drops every later write without a word ("Dropping write to ended stdin
+stream"), and the in-process tools' answers, like the permission answers, travel on that stdin.
+SDK 0.3.334 waits for the CLI to report itself idle, but only up to a ceiling
+(`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`, ten minutes by default), past which the same loss comes
+back. A turn does not last longer for it: the CLI already waited for its background tasks before
+exiting (measured with a background shell command).
+
+*Rejected:* the SDK's own wait alone (its ceiling); `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` (gives up
+the parallel work, and its effect on the CLI's own asynchronous agent launches was not verified);
+the CLI's `session_state_changed: idle` as the signal (CLI 2.1.237 sends it at the first result,
+while the sub-agent still runs). *Reversed if:* the SDK keeps the CLI's stdin open for as long as
+the CLI runs, with no ceiling; the prompt can then go back to a string.
+
+**Dimensions.** *Failure:* a CLI that never reports background tasks has its input ended at the
+first result, as before. A background task that ends starts a turn that ends with a result
+(measured: the task notification, then a result); a CLI that stopped doing so would hold the turn
+open until the user stops it, and a stop after a result ends the input. *Tests:*
+`packages/drivers/test/claude-cli-background.test.ts` runs the real CLI through the real SDK and
+this driver against a scripted Messages API on localhost, with the SDK's ceiling brought down to
+1 ms so the driver alone holds the input (about 3 s, no account, no network; it fails on the
+driver of v0.100.0 with the CLI's own empty answer); the driver's fake-SDK tests (`the input —
+open until the CLI is done`) pin when the input ends. *Data, security, i18n:* none; nothing on
+screen changes.
