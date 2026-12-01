@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import type { IndexEntry } from '../src/app/sections.js'
 import {
-  columnsOf, filterRows, forgetViews, keepView, nextSort, projectsOf, readColumns, readScope, sortRows, viewOf,
+  columnsOf, filterRows, forgetViews, keepView, nextSort, projectsOf, readColumns, readScope, sortRows, validateCell, viewOf,
   type Filter,
 } from '../src/app/synthese.js'
 
@@ -162,5 +162,30 @@ describe('the column lines of the page', () => {
     const read = readColumns(columnsOf('---\ntype: project-summary\n---\n', undefined))
     expect(read.defaults).toBe(true)
     expect(read.columns.length).toBeGreaterThan(0)
+  })
+})
+
+describe('validateCell: the column is the validator', () => {
+  const col = (type: string, extra = '') => readColumns([`f | F | ${type}${extra} | edit`]).columns[0]!
+  it('number: finite, comma accepted and written with a point', () => {
+    expect(validateCell(col('number'), '12000')).toEqual({ ok: true, value: 12000 })
+    expect(validateCell(col('number'), ' 12000,5 ')).toEqual({ ok: true, value: 12000.5 })
+    for (const bad of ['douze', '1e999', 'Infinity', 'NaN', '1,2,3', '12 abc']) {
+      expect(validateCell(col('number'), bad)).toEqual({ ok: false, reason: 'Not a number' })
+    }
+  })
+  it('date: a real AAAA-MM-JJ only', () => {
+    expect(validateCell(col('date'), '2027-02-28')).toEqual({ ok: true, value: '2027-02-28' })
+    for (const bad of ['2027-02-30', '2027-13-01', '27-01-01', '2027/01/01', 'demain']) {
+      expect(validateCell(col('date'), bad)).toEqual({ ok: false, reason: 'Not a date (YYYY-MM-DD)' })
+    }
+    expect(validateCell(col('date'), '2028-02-29').ok).toBe(true)
+  })
+  it('list: a member only; text is trimmed; empty clears', () => {
+    const list = col('list: A, Recette')
+    expect(validateCell(list, 'Recette')).toEqual({ ok: true, value: 'Recette' })
+    expect(validateCell(list, 'Livraison')).toEqual({ ok: false, reason: 'Not in the list' })
+    expect(validateCell(col('text'), '  hello ')).toEqual({ ok: true, value: 'hello' })
+    expect(validateCell(list, '  ')).toEqual({ ok: true, value: undefined })
   })
 })
