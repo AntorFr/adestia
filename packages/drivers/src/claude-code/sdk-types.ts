@@ -86,6 +86,12 @@ export type SdkMessage =
         readonly status?: string
         readonly error?: string
       }[]
+      /**
+       * `background_tasks_changed`: EVERY background task still live after
+       * the change — a level, not an edge, so the last one read is the truth.
+       * Read for its length only.
+       */
+      readonly tasks?: readonly unknown[]
     }
   | {
       readonly type: 'result'
@@ -120,8 +126,24 @@ export function isKnownMessage(message: RawMessage): message is SdkMessage {
   return KNOWN_TYPES.has(message.type)
 }
 
+/** A user message as the SDK writes one to the CLI's stdin (`SDKUserMessage`). */
+export interface SdkUserInput {
+  readonly type: 'user'
+  readonly session_id: string
+  readonly parent_tool_use_id: null
+  readonly message: {
+    readonly role: 'user'
+    readonly content: readonly { readonly type: 'text'; readonly text: string }[]
+  }
+}
+
 export interface QueryParams {
-  readonly prompt: string
+  /**
+   * Always a stream, never a string: handed a string, the SDK closes the
+   * CLI's stdin at its first result, and drops without a word every answer it
+   * still owes the CLI after that (see `ClaudeCodeDriver.runTurn`).
+   */
+  readonly prompt: AsyncIterable<SdkUserInput>
   readonly options?: Record<string, unknown>
 }
 

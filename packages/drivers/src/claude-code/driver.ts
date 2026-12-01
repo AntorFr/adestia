@@ -34,7 +34,13 @@ import { mcpHeaders } from '../mcp-headers.js'
 import { TOKEN_ENV_VAR, looksLikeToken } from './arming.js'
 import { toolTarget } from './events.js'
 import { isKnownMessage } from './sdk-types.js'
-import type { McpServerConfig, QueryFn, RawMessage, SdkMessage } from './sdk-types.js'
+import type {
+  McpServerConfig,
+  QueryFn,
+  RawMessage,
+  SdkMessage,
+  SdkUserInput,
+} from './sdk-types.js'
 
 export interface ClaudeCodeOptions {
   /** Injected so tests can drive a fake SDK — see `test/claude-code.test.ts`. */
@@ -423,8 +429,46 @@ export class ClaudeCodeDriver implements Driver {
         }
       : undefined
 
+    /**
+     * The turn's input, held open until the CLI's own work is over.
+     *
+     * Handed a string, the SDK reads the turn as a single one and closes the
+     * CLI's stdin at its FIRST result. A turn goes on after that result when
+     * the CLI runs a sub-agent in the background: the sub-agent keeps calling
+     * tools, and the main agent is woken again when it ends. Every answer the
+     * SDK owes the CLI travels on that stdin — an in-process tool's
+     * (`mcp__adestia__*`), a permission question's — and a write to a closed
+     * one is dropped without a word: Alfred's agent read "(… completed with no
+     * output)" for every call (measured 2026-12-02, SDK 0.3.237; the test is
+     * `claude-cli-background.test.ts`). Later SDKs wait for the CLI to go idle,
+     * but only up to a ceiling, ten minutes by default.
+     *
+     * So the prompt is a stream of one message, ended at a result while no
+     * background task is live — the moment the CLI itself would exit — or as
+     * soon as a stopped turn has had its result. The live set is the SDK's
+     * `background_tasks_changed`; a CLI that never sends one leaves it empty,
+     * which ends the input at the first result, as the string did.
+     */
+    let endInput!: () => void
+    const inputEnded = new Promise<void>((resolve) => {
+      endInput = resolve
+    })
+    const prompt = request.prompt
+    const input = async function* (): AsyncGenerator<SdkUserInput> {
+      yield {
+        type: 'user',
+        session_id: '',
+        parent_tool_use_id: null,
+        message: { role: 'user', content: [{ type: 'text', text: prompt }] },
+      }
+      await inputEnded
+    }
+    let backgroundTasks = 0
+    let answered = false
+    let stopping = false
+
     const query = this.#query({
-      prompt: request.prompt,
+      prompt: input(),
       options: {
         cwd: request.cwd,
         // The stores that live outside the workspace. Both a working root and
@@ -466,7 +510,16 @@ export class ClaudeCodeDriver implements Driver {
     // itself and reports `error_during_execution`, which is what puts the
     // interruption marker in the thread. Killing it would leave a turn that
     // merely stops mid-sentence.
-    const stop = () => void query.interrupt().catch(() => undefined)
+    //
+    // The input ends with it once a result is in: nothing promises another
+    // one after a stop, and waiting for it could hold the turn open on a CLI
+    // that never speaks again. Before the first result, the interrupt's own
+    // result ends it.
+    const stop = () => {
+      stopping = true
+      void query.interrupt().catch(() => undefined)
+      if (answered) endInput()
+    }
     if (request.signal?.aborted) stop()
     request.signal?.addEventListener('abort', stop, { once: true })
 
@@ -538,6 +591,9 @@ export class ClaudeCodeDriver implements Driver {
             // means it is genuinely unknown until a first turn has run —
             // honest, and better than never knowing.
             if (message.claude_code_version) this.#cliVersion = message.claude_code_version
+            if (message.subtype === 'background_tasks_changed') {
+              backgroundTasks = message.tasks?.length ?? 0
+            }
             break
           }
 
@@ -582,6 +638,10 @@ export class ClaudeCodeDriver implements Driver {
           }
 
           case 'result': {
+            answered = true
+            // Ended BEFORE the result is handed on, so the CLI winds down
+            // while the desk records the turn.
+            if (backgroundTasks === 0 || stopping) endInput()
             yield {
               type: 'result',
               sessionId,
@@ -599,6 +659,9 @@ export class ClaudeCodeDriver implements Driver {
         }
       }
     } finally {
+      // The CLI is gone, or its caller stopped reading: an input left open
+      // would hold the SDK's reader of it for the life of the process.
+      endInput()
       // A question whose turn is over can never be answered usefully, and
       // leaving it pending strands the composer behind a prompt nothing will
       // resolve.
