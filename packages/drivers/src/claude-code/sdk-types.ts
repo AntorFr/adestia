@@ -89,9 +89,15 @@ export type SdkMessage =
       /**
        * `background_tasks_changed`: EVERY background task still live after
        * the change — a level, not an edge, so the last one read is the truth.
-       * Read for its length only.
+       * `ambient` marks a task that is not activity (a watcher, an auto-started
+       * observer), which may live as long as the process.
        */
-      readonly tasks?: readonly unknown[]
+      readonly tasks?: readonly {
+        readonly task_id?: string
+        readonly task_type?: string
+        readonly description?: string
+        readonly ambient?: boolean
+      }[]
     }
   | {
       readonly type: 'result'

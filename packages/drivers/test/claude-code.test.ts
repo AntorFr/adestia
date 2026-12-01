@@ -433,6 +433,20 @@ describe('the input — open until the CLI is done', () => {
     expect(events.filter((event) => event.type === 'result')).toHaveLength(2)
   })
 
+  it('does not wait on an ambient task, which is no work and may never end', async () => {
+    // A watcher or an auto-started observer: the CLI flags it `ambient`, and
+    // a turn that waited for it would hold its slot for the life of the process.
+    const watcher = {
+      type: 'system',
+      subtype: 'background_tasks_changed',
+      session_id: SESSION,
+      tasks: [{ task_id: 'w', task_type: 'monitor', description: 'watch', ambient: true }],
+    } as SdkMessage
+    const sdk = readingSdk([watcher, resultMessage])
+    await collect(new ClaudeCodeDriver({ query: sdk.query }))
+    expect(sdk.log).toEqual(['background 1', 'result', 'input ended'])
+  })
+
   it('ends it when the turn is stopped after its result, background or not', async () => {
     // Nothing promises another result once the user has stopped: waiting for
     // one would hold the turn open on a CLI that may never speak again.

@@ -446,8 +446,9 @@ export class ClaudeCodeDriver implements Driver {
      * So the prompt is a stream of one message, ended at a result while no
      * background task is live — the moment the CLI itself would exit — or as
      * soon as a stopped turn has had its result. The live set is the SDK's
-     * `background_tasks_changed`; a CLI that never sends one leaves it empty,
-     * which ends the input at the first result, as the string did.
+     * `background_tasks_changed`, ambient tasks left out; a CLI that never
+     * sends one leaves it empty, which ends the input at the first result, as
+     * the string did.
      */
     let endInput!: () => void
     const inputEnded = new Promise<void>((resolve) => {
@@ -592,7 +593,9 @@ export class ClaudeCodeDriver implements Driver {
             // honest, and better than never knowing.
             if (message.claude_code_version) this.#cliVersion = message.claude_code_version
             if (message.subtype === 'background_tasks_changed') {
-              backgroundTasks = message.tasks?.length ?? 0
+              // Work only: an ambient task (a watcher) may outlive any turn,
+              // and waiting on it would never end one.
+              backgroundTasks = (message.tasks ?? []).filter((task) => task.ambient !== true).length
             }
             break
           }
