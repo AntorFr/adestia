@@ -138,6 +138,55 @@ export function outsideList(column: Column, value: unknown): boolean {
   return !(column.values ?? []).includes(textOf(value))
 }
 
+// ---- editing a cell (AD-synthese-4) -------------------------------------------
+
+/** The words a refusal is said in: keys of the translator, never a sentence of their own. */
+export type CellReason = 'Not a number' | 'Not a date (YYYY-MM-DD)' | 'Not in the list'
+
+export type CellCheck =
+  /** `value` is what is written; `undefined` clears the field (an empty cell). */
+  | { readonly ok: true; readonly value: string | number | undefined }
+  | { readonly ok: false; readonly reason: CellReason }
+
+const NUMBER_TEXT = /^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/
+
+function realDay(text: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text)
+  if (!match) return false
+  const [y, m, d] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const at = new Date(Date.UTC(y, m - 1, d))
+  return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d
+}
+
+/**
+ * Whether what was typed fits the column, and what to write if it does. Pure:
+ * the type of the column is the only validator there is, the server does not
+ * know the columns. A comma decimal reads and is written with a point; an
+ * empty entry clears the field.
+ */
+export function validateCell(column: Column, raw: string): CellCheck {
+  const text = raw.trim()
+  if (text === '') return { ok: true, value: undefined }
+  if (column.type === 'number') {
+    const compact = text.replace(/\s/g, '')
+    const n = NUMBER_TEXT.test(compact) ? Number(compact.replace(',', '.')) : Number.NaN
+    return Number.isFinite(n) ? { ok: true, value: n } : { ok: false, reason: 'Not a number' }
+  }
+  if (column.type === 'date') {
+    return realDay(text) ? { ok: true, value: text } : { ok: false, reason: 'Not a date (YYYY-MM-DD)' }
+  }
+  if (column.type === 'list') {
+    return (column.values ?? []).includes(text) ? { ok: true, value: text } : { ok: false, reason: 'Not in the list' }
+  }
+  return { ok: true, value: text }
+}
+
+/** What a cell's control starts from: the stored value as text, a date as its day. */
+export function draftOf(column: Column, value: unknown): string {
+  if (column.type === 'date') return isoDay(value) ?? textOf(value)
+  return textOf(value)
+}
+
 // ---- sort -----------------------------------------------------------------
 
 export type Direction = 'asc' | 'desc'

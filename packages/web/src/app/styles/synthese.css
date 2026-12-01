@@ -55,3 +55,24 @@
 @media (max-width: 640px) {
   .adestia-synthese__table .adestia-synthese__name { box-shadow: 1px 0 0 var(--border); max-width: 9rem; }
 }
+
+/* The inline editable cell: a plain value at rest (dotted underline on a desk), its control when opened. */
+.adestia-synthese__cell { position: relative; }
+.adestia-synthese__edit {
+  appearance: none; display: inline-flex; align-items: center; max-width: 100%; min-height: 28px; padding: 0;
+  border: 0; background: transparent; color: inherit; font: inherit; cursor: text; text-align: inherit;
+  overflow: hidden; text-overflow: ellipsis;
+  text-decoration: underline dotted var(--text-faint); text-underline-offset: 3px;
+}
+.adestia-synthese__edit:hover { background: var(--surface-hover); }
+.adestia-synthese__edit:focus-visible { outline: 2px solid var(--focus, var(--accent-text)); outline-offset: 2px; }
+.adestia-synthese__edit:empty::before { content: '\00a0\00a0\00a0\00a0'; }
+.adestia-synthese__control { width: 100%; min-width: 7rem; min-height: 28px; }
+.adestia-synthese__cell--refused .adestia-synthese__control { border-color: var(--danger); }
+.adestia-synthese__reason {
+  display: flex; align-items: center; gap: var(--space-1); white-space: normal;
+  color: var(--danger-text, var(--danger)); font-size: var(--text-2xs, var(--text-sm)); line-height: 1.2;
+}
+.adestia-synthese__spin { animation: adestia-synthese-spin 1s linear infinite; }
+@keyframes adestia-synthese-spin { to { transform: rotate(360deg); } }
+@media (max-width: 640px) { .adestia-synthese__edit { text-decoration-style: solid; } }

@@ -15,6 +15,7 @@ import type { LayoutProps } from '../plugins/contract.js'
 import { CollectionShell } from './Collection.js'
 import { Icon } from './Icon.js'
 import { pageRoute } from './owners.js'
+import { SyntheseCell, type SyntheseCellProps } from './SyntheseCell.js'
 import {
   emptyFilter,
   filterActive,
@@ -65,25 +66,41 @@ function numberText(value: unknown, locale: string | undefined): string {
   return n === undefined ? textOf(value) : new Intl.NumberFormat(locale).format(n)
 }
 
-function Cell({ column, value, locale, t }: {
+function CellValue({ column, value, locale, t }: {
   readonly column: Column
   readonly value: unknown
   readonly locale: string | undefined
   readonly t: (key: string) => string
 }) {
-  if (isEmpty(value)) return <td className={column.type === 'number' ? 'adestia-synthese__num' : undefined} />
+  if (isEmpty(value)) return null
   const text = textOf(value)
-  if (column.type === 'number') return <td className="adestia-synthese__num">{numberText(value, locale)}</td>
-  if (column.type === 'date') return <td>{dayText(value, locale)}</td>
+  if (column.type === 'number') return <>{numberText(value, locale)}</>
+  if (column.type === 'date') return <>{dayText(value, locale)}</>
   if (column.field === 'project-status') {
-    return <td><span className={`adestia-stat adestia-stat--${toneOf(text)}`}>{text}</span></td>
+    return <span className={`adestia-stat adestia-stat--${toneOf(text)}`}>{text}</span>
   }
   return (
-    <td>
+    <>
       {text}
       {outsideList(column, value) && <span className="adestia-synthese__mark">{t('outside the list')}</span>}
-    </td>
+    </>
   )
+}
+
+function Cell({ column, value, locale, t, edit }: {
+  readonly column: Column
+  readonly value: unknown
+  readonly locale: string | undefined
+  readonly t: (key: string) => string
+  /** Present where the cell may be changed: the column is editable and the project's page can be written. */
+  readonly edit?: Omit<SyntheseCellProps, 'column' | 'value' | 'children' | 'numeric' | 't'>
+}) {
+  const numeric = column.type === 'number'
+  const shown = <CellValue column={column} value={value} locale={locale} t={t} />
+  if (edit) {
+    return <SyntheseCell {...edit} column={column} value={value} numeric={numeric} t={t}>{shown}</SyntheseCell>
+  }
+  return <td className={numeric ? 'adestia-synthese__num' : undefined}>{shown}</td>
 }
 
 function ChipEditor({ column, filter, change, t }: {
@@ -156,7 +173,10 @@ function ChipEditor({ column, filter, change, t }: {
 }
 
 export function SyntheseLayout({ path, store, fields, markdown, children }: LayoutProps) {
-  const { entries, t, indexed, locale } = useContext(CollectionShell)
+  const { entries, t, indexed, locale, fetchImpl, offline, writableFolders, refreshIndex } = useContext(CollectionShell)
+  // What a save left, kept until the index shows it (AD-synthese-4: the cell keeps the saved value).
+  const [kept, setKept] = useState<{ entries: typeof entries; values: Readonly<Record<string, unknown>> }>({ entries, values: {} })
+  const savedValues = kept.entries === entries ? kept.values : {}
   const [view, setView] = useState<ViewState>(() => viewOf(path, store))
   const [adding, setAdding] = useState(false)
 
@@ -271,9 +291,34 @@ export function SyntheseLayout({ path, store, fields, markdown, children }: Layo
                 <td className="adestia-synthese__name">
                   <a href={route(entry)} className="adestia-synthese__link" title={entry.title}>{entry.title}</a>
                 </td>
-                {columns.map((column) => (
-                  <Cell key={column.field} column={column} value={entry.fields[column.field]} locale={locale} t={t} />
-                ))}
+                {columns.map((column) => {
+                  const key = `${entry.store ?? ''}\u0000${entry.path}\u0000${column.field}`
+                  const value = key in savedValues ? savedValues[key] : entry.fields[column.field]
+                  const folder = entry.path.includes('/') ? entry.path.slice(0, entry.path.lastIndexOf('/')) : ''
+                  const editable =
+                    column.editable && fetchImpl !== undefined && offline !== true && (writableFolders ?? []).includes(folder)
+                  return (
+                    <Cell
+                      key={column.field}
+                      column={column}
+                      value={value}
+                      locale={locale}
+                      t={t}
+                      {...(editable
+                        ? {
+                            edit: {
+                              fetchImpl,
+                              target: { path: entry.path, store: entry.store },
+                              saved: (next: string | number | undefined) => {
+                                setKept({ entries, values: { ...savedValues, [key]: next } })
+                                void refreshIndex?.()
+                              },
+                            },
+                          }
+                        : {})}
+                    />
+                  )
+                })}
               </tr>
             ))}
           </tbody>
