@@ -6,7 +6,9 @@
  * async generator instead of dragging a real CLI, an account and a network
  * into every run — which is what makes driver conformance testable at all.
  *
- * Shapes verified against @anthropic-ai/claude-agent-sdk 0.3.237 (sdk.d.ts).
+ * Shapes verified against @anthropic-ai/claude-agent-sdk 0.3.237 (sdk.d.ts), and
+ * compared again with 0.3.334 on 2026-12-02: nothing read here was removed or
+ * renamed, the SDK only added fields.
  */
 
 /**
@@ -81,6 +83,11 @@ export type SdkMessage =
       readonly session_id?: string
       /** What the CLI calls itself. The only place it says so. */
       readonly claude_code_version?: string
+      /**
+       * The SDK names it `mcp_servers` (0.3.237 and 0.3.334 alike, seen on a
+       * real init message): read under this name it is never there, and the
+       * health panel stays `unknown`. A known defect (ARCHITECTURE.md, Known defects).
+       */
       readonly mcpServers?: readonly {
         readonly name: string
         readonly status?: string

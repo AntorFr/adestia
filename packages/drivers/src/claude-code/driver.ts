@@ -5,7 +5,7 @@
  * the UI see only `TurnEvent`s and a capability list; below it, the Agent SDK's
  * forty-odd message types, its usage bookkeeping and its quirks.
  *
- * Verified against @anthropic-ai/claude-agent-sdk 0.3.237: `query()` yields
+ * Verified against @anthropic-ai/claude-agent-sdk 0.3.334: `query()` yields
  * `SDKMessage`s, `includePartialMessages` turns on the streaming events that
  * feed the live bubble, and `SDKResultMessage` carries the usage totals.
  */
