@@ -27,7 +27,7 @@ describe('the CLI input of a Claude turn — content and failure', () => {
       })()
       return (async function* () {
         yield result
-      })() as ReturnType<QueryFn>
+      })() as unknown as ReturnType<QueryFn>
     }
     const driver = new ClaudeCodeDriver({ query, baseEnv: {} })
     for await (const event of driver.runTurn({ prompt: 'Bonjour Alfred', cwd: '/tmp' })) void event
@@ -53,7 +53,7 @@ describe('the CLI input of a Claude turn — content and failure', () => {
       return (async function* () {
         yield { type: 'system', subtype: 'background_tasks_changed', session_id: 's', tasks: [{ task_id: 'a', task_type: 'local_agent' }] } as RawMessage
         throw new Error('the CLI fell over')
-      })() as ReturnType<QueryFn>
+      })() as unknown as ReturnType<QueryFn>
     }
     const driver = new ClaudeCodeDriver({ query, baseEnv: {} })
     try {
