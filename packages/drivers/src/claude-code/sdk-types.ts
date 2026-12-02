@@ -6,7 +6,9 @@
  * async generator instead of dragging a real CLI, an account and a network
  * into every run — which is what makes driver conformance testable at all.
  *
- * Shapes verified against @anthropic-ai/claude-agent-sdk 0.3.237 (sdk.d.ts).
+ * Shapes verified against @anthropic-ai/claude-agent-sdk 0.3.237 (sdk.d.ts), and
+ * compared again with 0.3.334 on 2026-12-02: nothing read here was removed or
+ * renamed, the SDK only added fields.
  */
 
 /**
@@ -81,10 +83,27 @@ export type SdkMessage =
       readonly session_id?: string
       /** What the CLI calls itself. The only place it says so. */
       readonly claude_code_version?: string
+      /**
+       * The SDK names it `mcp_servers` (0.3.237 and 0.3.334 alike, seen on a
+       * real init message): read under this name it is never there, and the
+       * health panel stays `unknown`. A known defect (ARCHITECTURE.md, Known defects).
+       */
       readonly mcpServers?: readonly {
         readonly name: string
         readonly status?: string
         readonly error?: string
+      }[]
+      /**
+       * `background_tasks_changed`: EVERY background task still live after
+       * the change — a level, not an edge, so the last one read is the truth.
+       * `ambient` marks a task that is not activity (a watcher, an auto-started
+       * observer), which may live as long as the process.
+       */
+      readonly tasks?: readonly {
+        readonly task_id?: string
+        readonly task_type?: string
+        readonly description?: string
+        readonly ambient?: boolean
       }[]
     }
   | {
@@ -120,8 +139,24 @@ export function isKnownMessage(message: RawMessage): message is SdkMessage {
   return KNOWN_TYPES.has(message.type)
 }
 
+/** A user message as the SDK writes one to the CLI's stdin (`SDKUserMessage`). */
+export interface SdkUserInput {
+  readonly type: 'user'
+  readonly session_id: string
+  readonly parent_tool_use_id: null
+  readonly message: {
+    readonly role: 'user'
+    readonly content: readonly { readonly type: 'text'; readonly text: string }[]
+  }
+}
+
 export interface QueryParams {
-  readonly prompt: string
+  /**
+   * Always a stream, never a string: handed a string, the SDK closes the
+   * CLI's stdin at its first result, and drops without a word every answer it
+   * still owes the CLI after that (see `ClaudeCodeDriver.runTurn`).
+   */
+  readonly prompt: AsyncIterable<SdkUserInput>
   readonly options?: Record<string, unknown>
 }
 
