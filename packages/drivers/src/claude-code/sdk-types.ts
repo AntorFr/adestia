@@ -73,10 +73,11 @@ export type SdkMessage =
     }
   | {
       /**
-       * Session metadata, emitted ahead of everything else in a turn. Consumed
-       * for exactly one field: what the MCP servers are doing. The CLI reports
-       * them when a SESSION starts, so this is the only moment their state is
-       * knowable without opening a session just to ask.
+       * Session metadata. Consumed for three things: the CLI's version and what
+       * the MCP servers are doing, which the CLI reports when a SESSION starts
+       * (the only moment their state is knowable without opening a session just
+       * to ask), and the live background tasks of `background_tasks_changed`,
+       * which can come at any point of a turn, after a result included.
        */
       readonly type: 'system'
       readonly subtype?: string

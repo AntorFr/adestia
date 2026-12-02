@@ -583,9 +583,11 @@ export class ClaudeCodeDriver implements Driver {
           }
 
           case 'system': {
-            // Two fields consumed from session metadata, both recorded rather
+            // Three things consumed from session metadata, all recorded rather
             // than yielded: they are not events of the conversation, they are
-            // the state of the plumbing, and the interface asks for them.
+            // the state of the plumbing — the MCP health and the CLI's version,
+            // which the interface asks for, and the live background tasks,
+            // which decide when the input ends.
             if (message.mcpServers) this.#mcpHealth = readHealth(message.mcpServers)
             // Where the version comes from. There is no probe to run: the SDK
             // owns the binary, and the session announces what it is. Which
