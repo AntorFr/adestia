@@ -461,6 +461,57 @@ describe('the input — open until the CLI is done', () => {
     expect(sdk.log.at(-1)).toBe('input ended')
   })
 
+  it('ends it at the interrupt\'s own result when stopped before any result, a task live', async () => {
+    // Stopped mid-work with a sub-agent alive: no result has come yet, so the
+    // stop cannot end the input itself; the result the interrupt makes the CLI
+    // report must, or the turn waits on a task nobody will hear from.
+    const sdk = readingSdk([
+      background(1),
+      textStream('working'),
+      { ...resultMessage, subtype: 'error_during_execution' } as SdkMessage,
+    ])
+    const stopper = new AbortController()
+    const driver = new ClaudeCodeDriver({ query: sdk.query })
+    const events: TurnEvent[] = []
+    for await (const event of driver.runTurn({ prompt: 'hi', cwd: '/tmp', signal: stopper.signal })) {
+      events.push(event)
+      if (event.type !== 'result' && events.length === 1) stopper.abort()
+    }
+    await sdk.ended
+    expect(sdk.interrupts()).toBe(1)
+    expect(sdk.log).toEqual(['background 1', 'stream_event', 'result', 'input ended'])
+    expect(events.at(-1)?.type).toBe('result')
+  })
+
+  it('keeps it while work is live beside an ambient task, and the last list read is the truth', async () => {
+    const mixed = {
+      type: 'system',
+      subtype: 'background_tasks_changed',
+      session_id: SESSION,
+      tasks: [
+        { task_id: 'w', task_type: 'monitor', ambient: true },
+        { task_id: 'a', task_type: 'local_agent' },
+      ],
+    } as SdkMessage
+    const onlyWatcher = {
+      type: 'system',
+      subtype: 'background_tasks_changed',
+      session_id: SESSION,
+      tasks: [{ task_id: 'w', task_type: 'monitor', ambient: true }],
+    } as SdkMessage
+    const sdk = readingSdk([
+      mixed,
+      resultMessage,
+      textStream('the agent goes on'),
+      onlyWatcher,
+      resultMessage,
+    ])
+    await collect(new ClaudeCodeDriver({ query: sdk.query }))
+    // Not closed at the first result (one real task beside the watcher), closed
+    // at the second (the list now replaces the first: the watcher alone).
+    expect(sdk.log).toEqual(['background 2', 'result', 'stream_event', 'background 1', 'result', 'input ended'])
+  })
+
   it('lets the input go when the CLI stops without a result', async () => {
     const sdk = readingSdk([background(1), textStream('cut off')], { exits: true })
     await collect(new ClaudeCodeDriver({ query: sdk.query }))

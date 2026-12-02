@@ -1266,3 +1266,11 @@ branch and that `test:plugins` is replayed after a red vitest run.
   empty answers and wrote nothing; the migration can be asked for again.
 - **The Claude engine moves to Agent SDK 0.3.334 (Claude Code 2.1.334)**, from 0.3.237, its first
   move since the driver was written.
+
+## v0.102.0
+
+- **An independent check of v0.101.0** — the Claude engine's input kept open during background
+  work was re-read from the need, without the author's tests. No security or behaviour defect was
+  found. The driver's comments on the `system` case are corrected, and new tests cover a stop
+  before the first result with a live task and a task list mixing ambient and work tasks. The one
+  finding kept, no wait ceiling on the driver side, is in Known defects. Nothing changes on screen.
