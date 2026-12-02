@@ -744,7 +744,8 @@ export function socle(ch, map = carte(), contexte = {}) {
   for (const e of Object.values(map.ecrans)) {
     for (const f of closure(e.entrees ?? [])) ecransAtteints.add(f)
   }
-  const inconnus = ch.filter((c) => !place.has(c) && !lus.has(c) && !ecransAtteints.has(c) &&
+  // A deleted file no import closure resolves: nothing reads it, so it is never placed by a read — a doubt.
+  const inconnus = ch.filter((c) => !place.has(c) && (!isFile(c) || !lus.has(c)) && !ecransAtteints.has(c) &&
     !Object.values(map.ecrans).some((e) => e.dossiers?.some((d) => c.startsWith(d))) && !(map.tests[c]))
   if (inconnus.length) hors.forEach((t) => choisis.add(t))
   // The screen tests of a screen that every screen must replay were taken by rule 2; the rest is rule 1.
