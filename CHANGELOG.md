@@ -1274,3 +1274,12 @@ branch and that `test:plugins` is replayed after a red vitest run.
   found. The driver's comments on the `system` case are corrected, and new tests cover a stop
   before the first result with a live task and a task list mixing ambient and work tasks. The one
   finding kept, no wait ceiling on the driver side, is in Known defects. Nothing changes on screen.
+
+## v0.103.0
+
+- **The chain can play only the tests a change reaches** — `node scripts/niveaux.mjs --socle <base>`
+  prints the test files a change can reach (a changed shared frame reaches every screen), sorted,
+  one path per line, and `scripts/jouer.sh <list>` plays exactly those files and nothing else; an
+  empty list plays no test and exits 0, a red file makes it exit non-zero. Both are declared in
+  `.sdlc.yaml` (`socle_liste:`, `jouer:`), so the chain no longer replays the whole suite at each
+  step. Nothing changes on screen.
