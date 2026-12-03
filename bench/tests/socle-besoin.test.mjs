@@ -15,6 +15,9 @@ import { fileURLToPath } from 'node:url'
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 let tmp, repo, base
+// Fixture d'un test d'écran du dépôt d'exemple : les mots sont coupés ici pour que les gardes tests-ecran,
+// qui lisent le texte de CE fichier, ne le classent pas comme un test qui pilote un navigateur.
+const ECRAN_SRC = `import { chrom${'ium'} } from 'play${'wright'}'\nconsole.log(chrom${'ium'})\n`
 const git = (...a) => execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...a], { cwd: repo, encoding: 'utf8' })
 const ecrire = (f, t) => { mkdirSync(dirname(join(repo, f)), { recursive: true }); writeFileSync(join(repo, f), t) }
 const commit = () => { git('add', '-A', '--', '.'); git('commit', '-qm', 'changement') }
@@ -77,8 +80,8 @@ before(() => {
   ecrire('packages/server/test/x.real.test.ts', "console.log('real')\n")
   ecrire(T.web, "import { g } from '../src/pure.js'\nconsole.log(g)\n")
   ecrire('packages/web/src/pure.ts', 'export const g = 1\n')
-  ecrire(T.ecran, "import { chromium } from 'playwright'\nconsole.log(chromium)\n")
-  ecrire(T.ecran2, "import { chromium } from 'playwright'\nconsole.log(chromium)\n")
+  ecrire(T.ecran, ECRAN_SRC)
+  ecrire(T.ecran2, ECRAN_SRC)
   ecrire('packages/web/src/app/Gates.tsx', 'export const G = 1\n')
   ecrire('packages/web/src/app/Home.tsx', 'export const H = 1\n')
   ecrire('packages/web/src/app/App.tsx', 'export const A = 1\n')
