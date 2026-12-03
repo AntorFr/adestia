@@ -6,6 +6,8 @@
 //   node scripts/niveaux.mjs --lister ecrans|fiche <base>   print what that would play, play nothing
 //   node scripts/niveaux.mjs --liste ecrans <base>    print only the screen-test files `ecrans` would play, sorted, one per line
 //   node scripts/niveaux.mjs --fichiers-ecran         print every screen-test file, one per line (the rule suite-locale.sh uses)
+//   node scripts/niveaux.mjs --socle <base>           print every test file the change can reach (rules of AD-socle-1), sorted, one per
+//                                                     line, nothing else on stdout; only files the suite plays; nothing installed
 //   node scripts/niveaux.mjs --verifier               guard: scripts/ecrans.json against the repository
 //
 // <base> is a commit; the changed files are those of `git diff <base> HEAD`. The map of
@@ -154,7 +156,29 @@ function tokens(src) {
   return out
 }
 
-export function specifiers(src) {
+// A statement `import … from` / `export … from` whose every binding is a type (`import type`, `export type`,
+// `import { type A }`) leaves nothing at run time: with `valeurs`, it is not a specifier.
+function toutTypes(seg) {
+  if (seg[0]?.v === 'type' && seg[1] && (seg[1].t === 'id' || /^[*{]$/.test(seg[1].v))) return true
+  let value = false
+  let braces = false
+  let item = []
+  let inBrace = false
+  const flush = () => {
+    if (!item.length) return
+    if (!(item[0] === 'type' && item.length > 1 && item[1] !== 'as')) value = true
+    item = []
+  }
+  for (const t of seg) {
+    if (t.t === 'p' && t.v === '{') { inBrace = true; braces = true; continue }
+    if (t.t === 'p' && t.v === '}') { flush(); inBrace = false; continue }
+    if (inBrace) { if (t.t === 'p' && t.v === ',') flush(); else item.push(t.v) } else if (t.t === 'id' || (t.t === 'p' && t.v === '*')) value = true
+  }
+  if (braces && !value && seg.filter((t) => t.t === 'id').length === 0) value = true // `import {} from 'x'` still runs x
+  return !value
+}
+
+export function specifiers(src, valeurs = false) {
   const tk = tokens(src)
   const found = []
   const isStr = (t) => t && t.t === 'str' && t.v !== null
@@ -169,7 +193,10 @@ export function specifiers(src) {
     else if (t.v === 'import' || t.v === 'export') {
       for (let m = k + 1; m < tk.length; m++) {
         const u = tk[m]
-        if (u.t === 'id' && u.v === 'from' && isStr(tk[m + 1])) { found.push(tk[m + 1].v); break }
+        if (u.t === 'id' && u.v === 'from' && isStr(tk[m + 1])) {
+          if (!(valeurs && toutTypes(tk.slice(k + 1, m)))) found.push(tk[m + 1].v)
+          break
+        }
         if (u.t === 'id' || (u.t === 'p' && /^[*,{}]$/.test(u.v))) continue
         break
       }
@@ -179,32 +206,34 @@ export function specifiers(src) {
 }
 
 const cacheImports = new Map()
-function importsOf(rel) {
-  if (cacheImports.has(rel)) return cacheImports.get(rel)
+// `valeurs`: the imports that exist at run time only (type imports are not followed).
+function importsOf(rel, valeurs = false) {
+  const cle = `${valeurs ? 'v' : 't'}:${rel}`
+  if (cacheImports.has(cle)) return cacheImports.get(cle)
   let specs = []
   const text = readFileSync(join(root, rel), 'utf8')
   if (/\.css$/.test(rel)) {
     specs = [...text.matchAll(/@import\s+(?:url\()?['"]([^'"]+)['"]/g)].map((m) => m[1])
   } else if (/\.(ts|tsx|js|mjs|jsx)$/.test(rel)) {
-    specs = specifiers(text)
+    specs = specifiers(text, valeurs)
   }
   const out = []
   for (const s of specs) {
     const r = resolveSpec(rel, s)
     if (r) out.push(r)
   }
-  cacheImports.set(rel, out)
+  cacheImports.set(cle, out)
   return out
 }
 
-function closure(starts, follow = () => true) {
+function closure(starts, follow = () => true, valeurs = false) {
   const seen = new Set()
   const stack = starts.filter(isFile)
   while (stack.length) {
     const f = stack.pop()
     if (seen.has(f)) continue
     seen.add(f)
-    for (const n of importsOf(f)) if (follow(n)) stack.push(n)
+    for (const n of importsOf(f, valeurs)) if (follow(n)) stack.push(n)
   }
   return seen
 }
@@ -594,6 +623,135 @@ export function verifier(map = carte(), tests = fichiersDEcran()) {
   return problems
 }
 
+
+// --- the socle (AD-socle-1): the test files a change can reach --------------------------------
+// The files the suite plays (vitest, `npm run test:plugins`, `test:web-navigateur`, the two bench guards).
+const GARDES = ['bench/tests/doc-besoin.test.mjs', 'bench/tests/bench-once.test.mjs']
+function fichiersJoues() {
+  const out = []
+  const lister = (dir, re) => {
+    if (!existsSync(join(root, dir))) return
+    for (const n of readdirSync(join(root, dir))) if (re.test(n) && isFile(`${dir}/${n}`)) out.push(`${dir}/${n}`)
+  }
+  for (const pkg of existsSync(join(root, 'packages')) ? readdirSync(join(root, 'packages')) : []) {
+    const dir = join(root, 'packages', pkg, 'test')
+    if (!existsSync(dir)) continue
+    for (const f of walk(dir)) {
+      const rel = relative(root, f).split('\\').join('/')
+      if (/\.test\.tsx?$/.test(rel) && !/\.real\.test\.ts$/.test(rel)) out.push(rel)
+    }
+  }
+  if (existsSync(join(root, 'plugins'))) {
+    for (const p of readdirSync(join(root, 'plugins'))) if (statSync(join(root, 'plugins', p)).isDirectory()) lister(`plugins/${p}/test`, /\.test\.js$/)
+    lister('plugins/test', /\.test\.js$/)
+  }
+  lister('plugins/web/test-navigateur', /\.test\.js$/)
+  for (const g of GARDES) if (isFile(g)) out.push(g)
+  return [...new Set(out)].sort()
+}
+
+const dossierDeTest = (f) => /(^|\/)(test|tests|test-navigateur)\//.test(f)
+const estFichierDeTest = (f) => /\.test\.(m?js|tsx?)$/.test(f)
+const estDoc = (f) => /^docs\//.test(f) || /\.md$/.test(f) || /^\.agent\//.test(f)
+const cacheLitteraux = new Map()
+// → { chaines: Set (normalised literals), gabarits: [raw template text], ids: Set }
+function litteraux(rel) {
+  if (cacheLitteraux.has(rel)) return cacheLitteraux.get(rel)
+  const out = { chaines: new Set(), gabarits: [], ids: new Set() }
+  if (/\.(ts|tsx|js|mjs|jsx)$/.test(rel)) {
+    for (const t of tokens(readFileSync(join(root, rel), 'utf8'))) {
+      if (t.t === 'id') out.ids.add(t.v)
+      else if (t.t === 'str' && t.v !== null) { if (t.v) out.chaines.add(t.v.replace(/^(\.\/)+/, '').replace(/\/+$/, '')) }
+      else if (t.t === 'str' && t.x?.startsWith('`')) out.gabarits.push(t.x)
+    }
+  }
+  cacheLitteraux.set(rel, out)
+  return out
+}
+
+// Files a test is prepared by (rule 1(e)): every off-screen test is reached…
+const PREPARE_TOUS = (f) => f === 'vitest.config.ts' || f === 'packages/web/test/setup.ts' || /(^|\/)tsconfig[^/]*\.json$/.test(f) ||
+  /(^|\/)package\.json$/.test(f) || f === 'package-lock.json' || /^scripts\/suite-[^/]*\.sh$/.test(f) || f === '.sdlc.yaml'
+// …or, for a non-test file of a test folder, the tests that folder holds.
+function dossierPrepare(f) {
+  if (estFichierDeTest(f)) return null
+  let m = /^(packages\/[^/]+\/test)\//.exec(f) || /^(plugins\/[^/]+\/test)\//.exec(f) || /^(plugins\/web\/test-navigateur)\//.exec(f) || /^(bench\/tests)\//.exec(f)
+  return m ? m[1] : null
+}
+
+const SERT = /(^|\/)(bin\/adestia\.js|dist|dist-web|bench\/launch\.mjs)(\/|$)/
+const SCRIPT = /(^|\/)(scripts\/[\w.-]+\.(?:m?js|sh))\b/
+const lanceur = new Set(['node', 'sh', 'bash'])
+
+export function socle(ch, map = carte(), contexte = {}) {
+  const joues = fichiersJoues()
+  const ecrans = new Set(fichiersDEcran())
+  const hors = joues.filter((f) => !ecrans.has(f))
+  const choisis = new Set()
+
+  // rule 2: the screen tests `--liste ecrans` plays, through the same function
+  const { touches } = calcul(ch, map, contexte)
+  for (const f of niveau('ecrans', touches, map, joues.filter((f) => ecrans.has(f))).joues) choisis.add(f)
+
+  // rule 1
+  const infos = ch.map((c) => {
+    const parts = c.split('/')
+    return { c, base: parts[parts.length - 1], dossiers: parts.slice(1).map((_, i) => parts.slice(0, i + 1).join('/')) }
+  })
+  const tousHors = ch.some(PREPARE_TOUS)
+  const dossiers = new Set(ch.map(dossierPrepare).filter(Boolean))
+  const sources = ch.filter((c) => /^packages\/[^/]+\/src\//.test(c) || /^bin\//.test(c))
+  const lancement = isFile('bench/launch.mjs') ? closure(['bench/launch.mjs'], () => true, true) : new Set()
+  const construits = ch.filter((c) => sources.includes(c) || lancement.has(c))
+  const lus = new Set() // changed files some test reaches, reads or serves
+  const place = new Set(ch.filter((c) => estDoc(c) || estFichierDeTest(c) || PREPARE_TOUS(c) || dossierPrepare(c)))
+
+  for (const t of hors) {
+    const atteint = closure([t], () => true, true)
+    const dedans = []
+    if (ch.includes(t)) dedans.push(t) // (a)
+    for (const c of ch) if (atteint.has(c)) { dedans.push(c); lus.add(c) } // (b)
+    // (c) literals of the test and of the test files it imports
+    const L = { chaines: new Set(), gabarits: [], ids: new Set() }
+    for (const f of closure([t], dossierDeTest, true)) {
+      const l = litteraux(f)
+      l.chaines.forEach((x) => L.chaines.add(x))
+      L.gabarits.push(...l.gabarits)
+      l.ids.forEach((x) => L.ids.add(x))
+    }
+    const avecSlash = [...L.chaines].filter((x) => x.includes('/'))
+    for (const i of infos) {
+      if (L.chaines.has(i.c) || L.chaines.has(i.base) || i.dossiers.some((d) => L.chaines.has(d)) ||
+        avecSlash.some((x) => x.includes(i.c)) || L.gabarits.some((g) => g.includes(i.c) || g.includes(i.base))) { dedans.push(i.c); lus.add(i.c) }
+    }
+    // (d) launches or serves the built server and shell, or a named script
+    let sert = [...L.chaines].some((x) => SERT.test(x)) || L.gabarits.some((g) => SERT.test(g))
+    let nomme = false
+    for (const x of [...L.chaines, ...L.gabarits]) {
+      const m = SCRIPT.exec(x)
+      if (m && /\.m?js$/.test(m[2]) && isFile(m[2])) { nomme = true; for (const f of closure([m[2]], () => true, true)) if (ch.includes(f)) { dedans.push(f); lus.add(f) } }
+      else if (m) nomme = true
+    }
+    if (!sert && !nomme && ([...L.chaines].some((x) => lanceur.has(x)) || L.ids.has('execPath'))) sert = true
+    if (sert) for (const c of construits) { dedans.push(c); lus.add(c) }
+    // (e) what prepares it
+    const dos = dossierPrepare(t) ?? (/^(plugins\/[^/]+\/test|packages\/[^/]+\/test|plugins\/web\/test-navigateur|bench\/tests)\//.exec(t) ?? [])[1]
+    if (tousHors || (dos && dossiers.has(dos)) || (/^plugins\//.test(t) && ch.some((c) => /^plugins\/test\//.test(c) && !estFichierDeTest(c)))) dedans.push('(e)')
+    if (dedans.length) choisis.add(t)
+  }
+  // A changed file nothing places is a doubt: every off-screen test. What the screens reach is placed by rule 2.
+  const ecransAtteints = new Set()
+  for (const e of Object.values(map.ecrans)) {
+    for (const f of closure(e.entrees ?? [])) ecransAtteints.add(f)
+  }
+  // A deleted file no import closure resolves: nothing reads it, so it is never placed by a read — a doubt.
+  const inconnus = ch.filter((c) => !place.has(c) && (!isFile(c) || !lus.has(c)) && !ecransAtteints.has(c) &&
+    !Object.values(map.ecrans).some((e) => e.dossiers?.some((d) => c.startsWith(d))) && !(map.tests[c]))
+  if (inconnus.length) hors.forEach((t) => choisis.add(t))
+  // The screen tests of a screen that every screen must replay were taken by rule 2; the rest is rule 1.
+  return [...choisis].sort()
+}
+
 function lister(mode, base) {
   const ch = changes(base)
   const { touches, partout, places } = calcul(ch, carte(), { base })
@@ -625,6 +783,15 @@ function main(argv) {
     console.log('scripts/ecrans.json: ok')
     return 0
   }
+  if (a === '--socle') {
+    if (!b) {
+      console.error('usage: niveaux.mjs --socle <base>')
+      return 2
+    }
+    const liste = socle(changes(b), carte(), { base: b })
+    if (liste.length) console.log(liste.join('\n'))
+    return 0
+  }
   if (a === '--liste') {
     if (b !== 'ecrans' || !c) {
       console.error('usage: niveaux.mjs --liste ecrans <base>')
@@ -640,7 +807,7 @@ function main(argv) {
   const mode = listing ? b : a
   const base = listing ? c : b
   if (!['ecrans', 'fiche'].includes(mode) || !base) {
-    console.error('usage: niveaux.mjs [--lister] ecrans|fiche <base> | --liste ecrans <base> | --verifier')
+    console.error('usage: niveaux.mjs [--lister] ecrans|fiche <base> | --liste ecrans <base> | --socle <base> | --verifier')
     return 2
   }
   const p = verifier()

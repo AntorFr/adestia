@@ -2384,3 +2384,74 @@ this driver against a scripted Messages API on localhost, with the SDK's ceiling
 driver of v0.100.0 with the CLI's own empty answer); the driver's fake-SDK tests (`the input —
 open until the CLI is done`) pin when the input ends. *Data, security, i18n:* none; nothing on
 screen changes.
+
+## Decisions of adestia-tests-par-impact
+
+Since rule R37 of the SDLC chain, a product that declares its *socle* (`tests.socle_liste`) and how to
+play a list (`tests.jouer`) lets the chain play only the test files a change can affect, instead of the
+whole suite at every step. Both are declared together (`TestSuite.Check`: `{base}` in the first,
+`{fichiers}` in the second). Nothing in the product changes. The *socle* of `{base}..HEAD` is the list of
+test files whose outcome that change may alter; a file missing from it is a file the change cannot turn
+red. The rule is **in doubt, in**: what the script cannot follow is in the socle, never out of it.
+
+### AD-socle-1 — `node scripts/niveaux.mjs --socle <base>` prints the socle; it reuses the level script
+
+`tests.socle_liste: node scripts/niveaux.mjs --socle {base}` prints test files, one repository path per
+line, sorted, nothing else on stdout, no line outside the repository, nothing installed (the script's own
+import scanner, as `--liste ecrans`), run in an extraction of HEAD with the history of `{base}`, within
+10 minutes (it reads files, it plays nothing). A test file is one **the suite plays**, so that `jouer` can
+play every line: `packages/*/test/**/*.test.{ts,tsx}` except `*.real.test.ts` (vitest), `plugins/*/test/*.test.js` and
+`plugins/test/*.test.js` (`npm run test:plugins`), `plugins/web/test-navigateur/*.test.js`
+(`test:web-navigateur`), and `bench/tests/doc-besoin.test.mjs` and `bench/tests/bench-once.test.mjs` (the
+guards). Other `bench/tests` files are not played by the suite and are never listed. Screen tests
+(`estTestDEcran`) are decided by rule 2, the others by rule 1.
+
+*Rule 1 — an off-screen test is in the socle when the change can alter it:* (a) the test file itself changed;
+(b) it reaches a changed file: the closure of its imports (`import type` and type-only specifiers are not
+followed; `importsOf` of `niveaux.mjs` today follows them, the socle drops them), through sources, not stopping at
+`test/`; (c) it **reads** a changed file: a string literal of the test (or of a test file it imports in
+`test/`) equals a changed path, a folder holding it, or its base name — which covers `readFileSync`
+of `docs/*.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `scripts/*`, `.sdlc.yaml`, `package.json`; (d) it **launches or
+serves** one: a literal naming `bin/adestia.js`, `dist`, `dist-web`, `bench/launch.mjs` or a script, a spawned
+`node`/`sh`, reaches every file the built server and shell are made of (`packages/*/src`, `bench/launch.mjs` and its
+imports) or the named script; (e) what **prepares** it changed: `vitest.config.ts`, `packages/web/test/setup.ts`,
+`tsconfig*.json`, `package.json`, `package-lock.json`, `scripts/suite-*.sh`, `.sdlc.yaml`, any non-test
+file under `packages/<p>/test/` (harness, fixtures, corpus, snapshots, support) for the tests of
+`<p>`, any file under `plugins/<p>/test/` (and `plugins/test/`) for `<p>`'s tests: all tests of the
+affected set. A changed file nothing places (not a doc, not read by any test, not an import) is in
+rule 1(e): all off-screen tests. Documentation changes (`docs/`, `*.md`) reach only the tests that read them.
+
+*Rule 2 — screen tests are the ones `--liste ecrans <base>` already gives* (`calcul` and `scripts/ecrans.json`):
+the screens touched, a shared-frame file (`COQUE`, `setup.ts`, a `toujours` file) reaches every screen, an
+undeclared screen test is always in. The socle takes that list as it is, through the same function, so the
+two cannot diverge.
+
+*Rejected:* a second import scanner (the one of `niveaux.mjs` is the tested one); listing by package
+(`packages/server/**` for any server change: that is the whole suite); following dynamic paths by
+evaluation (a literal it cannot match is a reason to include, not to skip: rule 1(e) covers the unplaced
+file); selecting tests by name (`rejouer:` replays whole files for the same reason).
+
+### AD-socle-2 — `tests.jouer` is `scripts/jouer.sh {fichiers}`: a list in, one report out
+
+`tests.jouer: scripts/jouer.sh {fichiers}`; `{fichiers}` is the path of a file holding one test file per
+line. The install is done (`tests.installation`), as for `rejouer:` and `ecrans:`. A **non-empty** list: it
+types (`npm run typecheck`, a step `etape > typecheck`), builds (the server and web builds of
+`suite-ecrans.sh`, a step `etape > build`; the browser files and the served ones drive the build), then
+plays the files **seuls**: vitest files in one `vitest run` (same options as the suite: workers of the
+cgroup, `--testTimeout=30000 --hookTimeout=60000`, `ADESTIA_PATIENCE=4`, `--exclude '**/*.real.test.ts'`),
+`plugins/**` and `bench/tests/**` files in `node --test`, `plugins/web/test-navigateur` files with the
+browser of the run as `suite-attestee.sh` sets it. The report `resultats.xml` (JUnit, same test names as the suite) holds the
+steps played and the cases of those files, nothing else (a step not played is not reported red, as
+`suite-ecrans.sh`). An **empty** list (no non-blank line): a report with zero test, `1..0`, exit 0, nothing
+typed, built or played, `node_modules` untouched. A line that is not an existing playable file is an
+error (exit 2), never a green at zero test. Lint is not played: the socle is about tests, and lint of the changed files
+stays with the local level.
+
+*Rejected:* extending `rejouer.sh` (it takes test names and replays a tests-by-name plan: another input); extending
+`suite-ecrans.sh` (screens only).
+
+### AD-socle-3 — The tooling is declared; the proof is on `main`
+
+`tests.outillage` gains every script that decides or plays the socle (`scripts/jouer.sh` and the helper it
+uses; `scripts/niveaux.mjs` is already there), so a branch cannot lighten what plays its own proof. The
+`.sdlc.yaml` change is made last, once `--socle` and `jouer.sh` exist on the branch, in one commit.
