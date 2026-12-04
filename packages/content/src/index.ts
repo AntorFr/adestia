@@ -42,7 +42,6 @@ export {
 export {
   parseColumns,
   formatColumns,
-  columnRefusal,
   isUnreadable,
   DEFAULT_COLUMNS,
   type Column,

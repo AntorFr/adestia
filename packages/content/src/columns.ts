@@ -70,7 +70,7 @@ export function parseColumns(lines: readonly (string | number)[] | string | unde
 }
 
 /** The first reason a column cannot be written, or undefined when it can. */
-export function columnRefusal(column: Column): string | undefined {
+function columnRefusal(column: Column): string | undefined {
   const texts = [column.field, column.name, ...(column.values ?? [])]
   if (texts.some((text) => text.includes('|'))) return 'a « | » cannot be used here'
   if (column.field.trim() === '') return 'the field is empty'
