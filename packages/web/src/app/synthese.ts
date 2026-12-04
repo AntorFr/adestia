@@ -8,6 +8,7 @@
 
 import {
   DEFAULT_COLUMNS,
+  formatColumns,
   isUnreadable,
   parseColumns,
   readFrontmatter,
@@ -324,4 +325,85 @@ export function keepView(path: string, store: string | undefined, view: ViewStat
 /** Forgets every kept view (a reload loses them; so do the tests). */
 export function forgetViews(): void {
   views.clear()
+}
+
+// ---- the settings sheet (E-synthese-2, AD-synthese-2) ------------------------------
+
+/** A column as the sheet edits it: every part a string or a flag, the values an array. */
+export interface ColumnDraft {
+  /** Stable across moves and edits, so a row keeps its focus and its error. */
+  readonly id: number
+  readonly field: string
+  readonly name: string
+  readonly type: Column['type']
+  readonly values: readonly string[]
+  readonly editable: boolean
+}
+
+/** The words a row refusal is said in: keys of the translator. */
+export type RowReason =
+  | 'A field is needed'
+  | 'A name is needed'
+  | '« | » cannot be used here'
+  | 'Two columns on one field'
+  | 'Add at least one value'
+
+export function rowOf(id: number, column: Column): ColumnDraft {
+  return {
+    id,
+    field: column.field,
+    name: column.name,
+    type: column.type,
+    values: column.values ?? [],
+    editable: column.editable,
+  }
+}
+
+/** The first reason each row cannot be written; a row that can has no entry. */
+export function rowReasons(rows: readonly ColumnDraft[]): ReadonlyMap<number, RowReason> {
+  const reasons = new Map<number, RowReason>()
+  const seen = new Set<string>()
+  for (const row of rows) {
+    const field = row.field.trim()
+    const name = row.name.trim()
+    const texts = [row.field, row.name, ...(row.type === 'list' ? row.values : [])]
+    let reason: RowReason | undefined
+    if (field === '') reason = 'A field is needed'
+    else if (name === '') reason = 'A name is needed'
+    else if (texts.some((text) => text.includes('|'))) reason = '« | » cannot be used here'
+    else if (seen.has(field)) reason = 'Two columns on one field'
+    else if (row.type === 'list' && row.values.every((value) => value.trim() === '')) reason = 'Add at least one value'
+    if (field !== '') seen.add(field)
+    if (reason) reasons.set(row.id, reason)
+  }
+  return reasons
+}
+
+/** The rows as columns, ready for `formatColumns`; only valid rows (see `rowReasons`). */
+export function columnsOfRows(rows: readonly ColumnDraft[]): Column[] {
+  return rows.map((row) => ({
+    field: row.field.trim(),
+    name: row.name.trim(),
+    type: row.type,
+    ...(row.type === 'list' ? { values: row.values.map((value) => value.trim()).filter((value) => value !== '') } : {}),
+    editable: row.editable,
+  }))
+}
+
+/**
+ * The lines to write: the sheet's columns, then the lines that did not read, as written
+ * (the sheet shows no row for them and must not lose them).
+ */
+export function columnLines(rows: readonly ColumnDraft[], unreadable: readonly UnreadableColumn[]): string[] {
+  return formatColumns([...columnsOfRows(rows), ...unreadable])
+}
+
+/** The keys the projects of a scope carry, for the field's suggestions; the defaults are always offered. */
+export function suggestedFields(projects: readonly IndexEntry[]): string[] {
+  const skip = new Set(['type', 'title', 'template', 'scope', 'columns'])
+  const keys = new Set<string>(DEFAULT_COLUMNS.map((column) => column.field))
+  for (const project of projects) {
+    for (const key of Object.keys(project.fields)) if (!skip.has(key)) keys.add(key)
+  }
+  return [...keys].sort((a, b) => a.localeCompare(b))
 }

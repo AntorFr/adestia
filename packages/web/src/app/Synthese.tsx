@@ -16,6 +16,7 @@ import { CollectionShell } from './Collection.js'
 import { Icon } from './Icon.js'
 import { pageRoute } from './owners.js'
 import { SyntheseCell, type SyntheseCellProps } from './SyntheseCell.js'
+import { SyntheseSettings } from './SyntheseSettings.js'
 import {
   emptyFilter,
   filterActive,
@@ -185,8 +186,17 @@ export function SyntheseLayout({ path, store, fields, markdown, children }: Layo
     keepView(path, store, next)
   }
 
-  const scope = readScope(fields['scope'])
-  const reading = useMemo(() => readColumns(columnsOf(markdown, fields['columns'])), [markdown, fields])
+  // What a settings save left, kept until the page the shell hands us is the one it wrote.
+  const [applied, setApplied] = useState<{ from: string; markdown: string; scope: Scope }>()
+  const mine = applied !== undefined && applied.from === markdown ? applied : undefined
+  const pageText = mine ? mine.markdown : markdown
+  const scope = mine ? { scope: mine.scope } : readScope(fields['scope'])
+  const reading = useMemo(
+    () => readColumns(columnsOf(pageText, mine ? undefined : fields['columns'])),
+    [pageText, fields, mine],
+  )
+  const folderOfPage = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : ''
+  const settable = fetchImpl !== undefined && (writableFolders ?? []).includes(folderOfPage)
   const columns = reading.columns
 
   const projects = useMemo(
@@ -349,6 +359,26 @@ export function SyntheseLayout({ path, store, fields, markdown, children }: Layo
           <button type="button" className="adestia-btn adestia-btn--ghost adestia-btn--sm" onClick={clear}>
             {t('Clear filters')}
           </button>
+        )}
+        {settable && (
+          <span className="adestia-synthese__settings">
+            <SyntheseSettings
+              path={path}
+              store={store}
+              scope={scope.scope}
+              columns={columns}
+              unreadable={reading.unreadable.map(({ entry }) => entry)}
+              entries={entries}
+              offline={offline}
+              fetchImpl={fetchImpl}
+              t={t}
+              reload={refreshIndex}
+              saved={(written) => {
+                setApplied({ from: markdown, markdown: written.markdown, scope: written.scope })
+                void refreshIndex?.()
+              }}
+            />
+          </span>
         )}
       </div>
       {!loading && projects.length > 0 && (adding || chips.length > 0) && (
