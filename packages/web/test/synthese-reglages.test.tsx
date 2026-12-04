@@ -269,7 +269,7 @@ describe('the Project summary template (E-36)', () => {
   it('is a core template and creates, in a folder, a page of type project-summary without a trace of the model', () => {
     expect(CORE_TEMPLATES.map((c) => c.id)).toContain('core/project-summary')
     expect(templateSources([]).map((c) => c.id)).toContain('core/project-summary')
-    const seed = CORE_TEMPLATES.find((c) => c.id === 'core/project-summary')!.text
+    const seed = CORE_TEMPLATES.find((c) => c.id === 'core/project-summary')!.text ?? ''
     const page = pageFrom(seed, 'Portfolio')
     const fields = readFrontmatter(page).fields
     expect(fields['type']).toBe('project-summary')
