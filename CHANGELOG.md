@@ -1253,3 +1253,33 @@ branch and that `test:plugins` is replayed after a red vitest run.
   settings in a page, so a folder dressed by an index loses its icon and colour and, if the
   index declared an `app:`, its plugin (the folder then follows the plugin's `absorbs`) until
   the owner asks the agent to migrate. Known and accepted.
+
+## v0.101.0
+
+- **A sub-agent's tool calls get their answers again** — on the Claude engine, a sub-agent the
+  agent ran in the background, and the agent itself once woken by that sub-agent's end, read
+  "(… completed with no output)" for every call to the instance's own tools (`find_pages`,
+  `folder_settings`…): the SDK had closed the engine's input at the turn's first answer, and the
+  answers it still owed went nowhere. The driver now keeps that input open until the background
+  work is done (AD-outils-1). Nothing changes on screen.
+- **An instance whose agent ran the v0.100.0 folders migration through a sub-agent** saw only
+  empty answers and wrote nothing; the migration can be asked for again.
+- **The Claude engine moves to Agent SDK 0.3.334 (Claude Code 2.1.334)**, from 0.3.237, its first
+  move since the driver was written.
+
+## v0.102.0
+
+- **An independent check of v0.101.0** — the Claude engine's input kept open during background
+  work was re-read from the need, without the author's tests. No security or behaviour defect was
+  found. The driver's comments on the `system` case are corrected, and new tests cover a stop
+  before the first result with a live task and a task list mixing ambient and work tasks. The one
+  finding kept, no wait ceiling on the driver side, is in Known defects. Nothing changes on screen.
+
+## v0.103.0
+
+- **The chain can play only the tests a change reaches** — `node scripts/niveaux.mjs --socle <base>`
+  prints the test files a change can reach (a changed shared frame reaches every screen), sorted,
+  one path per line, and `scripts/jouer.sh <list>` plays exactly those files and nothing else; an
+  empty list plays no test and exits 0, a red file makes it exit non-zero. Both are declared in
+  `.sdlc.yaml` (`socle_liste:`, `jouer:`), so the chain no longer replays the whole suite at each
+  step. Nothing changes on screen.

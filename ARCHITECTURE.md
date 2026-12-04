@@ -1077,6 +1077,9 @@ engine environment and, in the deployment, Monsieur's: not built, written under 
   (`turns.ts`, `recoverSession`, Claude chat turns only) holds a terminal `result` while the driver
   drains, and on that exact refusal, before any text, tool, question or signature, reruns once without
   `sessionId` under the same job and stop signal; any other error is not rerun.
+- *Checked again on 2026-12-02* with SDK 0.3.334 and the stream input of AD-outils-1, without a
+  token (the refusal comes before any request to the API): the same outcome (b), the same text, the
+  `result` with `stopped` first.
 - *Where the mark is decided* (`routes/turns.ts`, in `finish`, and nowhere else): the session the turn
   resumed (`conversations.read(…).sessionId` read just before `recordOutcome`) is compared with
   `outcome.sessionId`; both defined and different, on the Claude engine, → `recordOutcome` puts
@@ -2005,6 +2008,18 @@ since `64dee0f`; it remains so. The missing-attribute report is closed.
   the settings are not those forms.
 - **`.agent/migrate-frame.mjs`: not reproduced.** The file was removed by 9960469, so its lint errors
   no longer exist.
+- **Claude's MCP health never leaves `unknown`.** The init message carries `mcp_servers` (the
+  `sdk.d.ts` of SDK 0.3.237 and 0.3.334, and a real init message of CLI 2.1.334); `ClaudeCodeDriver`
+  reads `mcpServers` (`claude-code/sdk-types.ts`), so `readHealth` is never fed and every declared
+  server stays `unknown`. The driver's tests feed `mcpServers`, which is why they pass. Seen on
+  2026-12-02, not repaired.
+- **The stdio bridge leaves when its stdin ends** (`BRIDGE_SOURCE`, `packages/server/src/shell-tools.ts`):
+  `process.stdin.on('end', () => process.exit(0))` loses a socket answer still in flight, with exit 0
+  and no output. Reproduced in Alfred's pod on 2026-12-01 with a false token. It reaches only the
+  engines that spawn the bridge (Codex, Copilot, Claude without `toolsHost`), which no instance runs
+  today. Not repaired.
+- **Contrôle v0.101.0 — sécurité** (relecture de `git diff v0.100.0 v0.101.0`, 2026-12-02, chaque point revalidé contre le code). *Aucun constat de sécurité n'est confirmé qui demande un changement de code.* Vérifié et sans défaut : le flux d'entrée ne porte que le message de l'utilisateur, dans un seul bloc `text` (même contenu que la chaîne d'avant, aucun champ venu d'ailleurs) ; l'entrée se ferme dans le `finally` quel que soit le chemin de sortie, et avant la remise du `result` ; les réponses de permission (`canUseTool`) et d'outils voyagent sur le même flux qu'avant, la posture `ask`/`open` et `unattended` (refus immédiat) sont inchangées ; `env` et `options` transmis à la CLI sont identiques à v0.100.0 (aucune variable ni option ajoutée par le diff) ; le verrou ne change que les versions et les empreintes des neuf paquets `@anthropic-ai/claude-agent-sdk*` déjà présents, sans dépendance ajoutée ni script d'installation, toutes résolues sur `registry.npmjs.org`. **Gardé — l'attente n'a plus de plafond côté pilote** : tant qu'une tâche de fond non `ambient` est vivante après un `result`, l'entrée reste ouverte, et le SDK ne la ferme plus au bout de dix minutes (`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`). Un tour sans signal d'arrêt (note planifiée, délégation entrante, `unattended`) dont la CLI ne dirait plus rien tiendrait donc son créneau jusqu'à la fin du processus. Raison : la CLI attendait déjà ses tâches de fond avant de sortir (mesuré, AD-outils-1), le tour ne dure pas plus qu'avec elle ; le plafond du SDK était précisément la perte des réponses que le correctif supprime ; un plafond du pilote serait un nouveau comportement, hors de l'AD. À rouvrir si une CLI est vue muette avec une tâche déclarée vivante. L'arrêt de l'utilisateur ferme l'entrée dans tous les cas.
+- **Contrôle v0.101.0 — qualité** (relecture de `git diff v0.100.0 v0.101.0`, 2026-12-02, chaque point revalidé contre le code). *Aucun défaut de comportement n'est confirmé.* Vérifié et sans défaut : `result`, `background_tasks_changed`, arrêt et `finally` — l'entrée se ferme à un `result` sans tâche non `ambient` vivante, ou si `stopping` ; un arrêt avant le premier résultat est clos par le résultat de l'interruption, un arrêt après lui ferme tout de suite ; le `finally` ferme dans tous les autres cas ; la liste des tâches est lue en remplacement, comme le SDK la donne ; `turns.ts` continue de lire après un premier `result` (le dernier fixe `stopped`, la session et l'usage), donc deux `result` dans un tour ne coupent rien. Types : `tasks` et `SdkUserInput` suivent le `sdk.d.ts` de 0.3.334 ; `mcpServers` reste fautif (défaut connu plus haut). Doc : AD-outils-1, CHANGELOG et status.md décrivent ce que fait le code. **Corrigé** (`2bcacd55`) : le commentaire du cas `system` du pilote et celui du type `system` de `sdk-types.ts` disaient lire « deux champs » / « un seul champ » ; ils en lisent désormais trois (version, santé MCP, tâches de fond). Commentaire seul, sans changement de comportement, donc sans test. **Tests livrés — complétés** : `claude-code.test.ts` ne couvrait pas un arrêt *avant* le premier résultat avec une tâche vivante (l'entrée close par le résultat d'interruption), ni une liste mêlant tâche `ambient` et tâche de travail ; ces deux cas y sont désormais (`a8626922`), et `claude-entree-besoin.test.ts` (écrit depuis le besoin) et `claude-entree-flux.test.ts` (fin de l'entrée sur un flux en échec) les tiennent aussi. Non corrigé, non bloquant : deux faux SDK de ces fichiers doublent ceux de `claude-code.test.ts` (réemploi de test).
 - **The chat's model select stays native (`chat/ModelPicker.tsx`)** — kept — native control, a custom listbox is a new component (AD-18). Its empty option is the `t()` value and the control carries `.adestia-select`.
 
 - **Delegation signature cards — kept, read-only view (AD-23).** A delegation
@@ -2351,3 +2366,111 @@ A cell edit reads the project's page (`GET /api/pages/<path>`, its `revision`), 
 Not stored in the page (the summary page would be rewritten by every click, and by people who may only read it): kept in memory per summary page path for the session, so open-and-back returns to the same view (a module-level map in `synthese.ts`, lost on reload). Saving them is an extension, not a rewrite: two more frontmatter keys. *Reversible*.
 
 **Dimensions.** *Security*: rights are those of pages (who may write a project's page edits its cell; a refused write shows in the cell); no secret. *Failure*: refusal, conflict, offline, unreadable column line, all in E-synthese-1. *Observability*: the cell's reason is the message; nothing logged. *Data*: no migration; a value is written only in the project's page; no deletion. *i18n*: every word in `en` and `fr`; dates in the reader's language. *Cost*: no request beyond the existing index and one `GET`+`PUT` per edit; a table of a few hundred rows is drawn whole (no virtualisation; decided: up to 500 rows must scroll and sort without a visible stall on the bench, measured by the `tableau` task; beyond that, virtualisation is a new feature).
+
+## Decisions of adestia-outils-apres-resultat
+
+### AD-outils-1 — A Claude turn's input stays open until the CLI's background work is done
+
+**Decision.** `ClaudeCodeDriver.runTurn` hands `query()` a stream of one user message, never a
+string, and ends it at a `result` while no background task is live — the SDK's
+`background_tasks_changed`, a level read with REPLACE semantics, `ambient` tasks left out — or as
+soon as a stopped turn has had a result; its `finally` ends it in every other case.
+
+**Why.** Measured on 2026-12-02. In Alfred's transcripts of 2026-11-30 and 2026-12-01, every
+`mcp__adestia__*` call made by a sub-agent the CLI ran in the background, and by the main agent
+once woken by that sub-agent's end, read "(mcp__adestia__… completed with no output)"; the calls
+made before the main result answered. Handed a string, SDK 0.3.237 closes the CLI's stdin at the
+first `result` and drops every later write without a word ("Dropping write to ended stdin
+stream"), and the in-process tools' answers, like the permission answers, travel on that stdin.
+SDK 0.3.334 waits for the CLI to report itself idle, but only up to a ceiling
+(`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`, ten minutes by default), past which the same loss comes
+back. A turn does not last longer for it: the CLI already waited for its background tasks before
+exiting (measured with a background shell command).
+
+*Rejected:* the SDK's own wait alone (its ceiling); `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` (gives up
+the parallel work, and its effect on the CLI's own asynchronous agent launches was not verified);
+the CLI's `session_state_changed: idle` as the signal (CLI 2.1.237 sends it at the first result,
+while the sub-agent still runs). *Reversed if:* the SDK keeps the CLI's stdin open for as long as
+the CLI runs, with no ceiling; the prompt can then go back to a string.
+
+**Dimensions.** *Failure:* a CLI that never reports background tasks has its input ended at the
+first result, as before. A background task that ends starts a turn that ends with a result
+(measured: the task notification, then a result); a CLI that stopped doing so would hold the turn
+open until the user stops it, and a stop after a result ends the input. *Tests:*
+`packages/drivers/test/claude-cli-background.test.ts` runs the real CLI through the real SDK and
+this driver against a scripted Messages API on localhost, with the SDK's ceiling brought down to
+1 ms so the driver alone holds the input (about 3 s, no account, no network; it fails on the
+driver of v0.100.0 with the CLI's own empty answer); the driver's fake-SDK tests (`the input —
+open until the CLI is done`) pin when the input ends. *Data, security, i18n:* none; nothing on
+screen changes.
+
+## Decisions of adestia-tests-par-impact
+
+Since rule R37 of the SDLC chain, a product that declares its *socle* (`tests.socle_liste`) and how to
+play a list (`tests.jouer`) lets the chain play only the test files a change can affect, instead of the
+whole suite at every step. Both are declared together (`TestSuite.Check`: `{base}` in the first,
+`{fichiers}` in the second). Nothing in the product changes. The *socle* of `{base}..HEAD` is the list of
+test files whose outcome that change may alter; a file missing from it is a file the change cannot turn
+red. The rule is **in doubt, in**: what the script cannot follow is in the socle, never out of it.
+
+### AD-socle-1 — `node scripts/niveaux.mjs --socle <base>` prints the socle; it reuses the level script
+
+`tests.socle_liste: node scripts/niveaux.mjs --socle {base}` prints test files, one repository path per
+line, sorted, nothing else on stdout, no line outside the repository, nothing installed (the script's own
+import scanner, as `--liste ecrans`), run in an extraction of HEAD with the history of `{base}`, within
+10 minutes (it reads files, it plays nothing). A test file is one **the suite plays**, so that `jouer` can
+play every line: `packages/*/test/**/*.test.{ts,tsx}` except `*.real.test.ts` (vitest), `plugins/*/test/*.test.js` and
+`plugins/test/*.test.js` (`npm run test:plugins`), `plugins/web/test-navigateur/*.test.js`
+(`test:web-navigateur`), and `bench/tests/doc-besoin.test.mjs` and `bench/tests/bench-once.test.mjs` (the
+guards). Other `bench/tests` files are not played by the suite and are never listed. Screen tests
+(`estTestDEcran`) are decided by rule 2, the others by rule 1.
+
+*Rule 1 — an off-screen test is in the socle when the change can alter it:* (a) the test file itself changed;
+(b) it reaches a changed file: the closure of its imports (`import type` and type-only specifiers are not
+followed; `importsOf` of `niveaux.mjs` today follows them, the socle drops them), through sources, not stopping at
+`test/`; (c) it **reads** a changed file: a string literal of the test (or of a test file it imports in
+`test/`) equals a changed path, a folder holding it, or its base name — which covers `readFileSync`
+of `docs/*.md`, `ARCHITECTURE.md`, `CHANGELOG.md`, `scripts/*`, `.sdlc.yaml`, `package.json`; (d) it **launches or
+serves** one: a literal naming `bin/adestia.js`, `dist`, `dist-web`, `bench/launch.mjs` or a script, a spawned
+`node`/`sh`, reaches every file the built server and shell are made of (`packages/*/src`, `bench/launch.mjs` and its
+imports) or the named script; (e) what **prepares** it changed: `vitest.config.ts`, `packages/web/test/setup.ts`,
+`tsconfig*.json`, `package.json`, `package-lock.json`, `scripts/suite-*.sh`, `.sdlc.yaml`, any non-test
+file under `packages/<p>/test/` (harness, fixtures, corpus, snapshots, support) for the tests of
+`<p>`, any file under `plugins/<p>/test/` (and `plugins/test/`) for `<p>`'s tests: all tests of the
+affected set. A changed file nothing places (not a doc, not read by any test, not an import) is in
+rule 1(e): all off-screen tests. Documentation changes (`docs/`, `*.md`) reach only the tests that read them.
+
+*Rule 2 — screen tests are the ones `--liste ecrans <base>` already gives* (`calcul` and `scripts/ecrans.json`):
+the screens touched, a shared-frame file (`COQUE`, `setup.ts`, a `toujours` file) reaches every screen, an
+undeclared screen test is always in. The socle takes that list as it is, through the same function, so the
+two cannot diverge.
+
+*Rejected:* a second import scanner (the one of `niveaux.mjs` is the tested one); listing by package
+(`packages/server/**` for any server change: that is the whole suite); following dynamic paths by
+evaluation (a literal it cannot match is a reason to include, not to skip: rule 1(e) covers the unplaced
+file); selecting tests by name (`rejouer:` replays whole files for the same reason).
+
+### AD-socle-2 — `tests.jouer` is `scripts/jouer.sh {fichiers}`: a list in, one report out
+
+`tests.jouer: scripts/jouer.sh {fichiers}`; `{fichiers}` is the path of a file holding one test file per
+line. The install is done (`tests.installation`), as for `rejouer:` and `ecrans:`. A **non-empty** list: it
+types (`npm run typecheck`, a step `etape > typecheck`), builds (the server and web builds of
+`suite-ecrans.sh`, a step `etape > build`; the browser files and the served ones drive the build), then
+plays the files **seuls**: vitest files in one `vitest run` (same options as the suite: workers of the
+cgroup, `--testTimeout=30000 --hookTimeout=60000`, `ADESTIA_PATIENCE=4`, `--exclude '**/*.real.test.ts'`),
+`plugins/**` and `bench/tests/**` files in `node --test`, `plugins/web/test-navigateur` files with the
+browser of the run as `suite-attestee.sh` sets it. The report `resultats.xml` (JUnit, same test names as the suite) holds the
+steps played and the cases of those files, nothing else (a step not played is not reported red, as
+`suite-ecrans.sh`). An **empty** list (no non-blank line): a report with zero test, `1..0`, exit 0, nothing
+typed, built or played, `node_modules` untouched. A line that is not an existing playable file is an
+error (exit 2), never a green at zero test. Lint is not played: the socle is about tests, and lint of the changed files
+stays with the local level.
+
+*Rejected:* extending `rejouer.sh` (it takes test names and replays a tests-by-name plan: another input); extending
+`suite-ecrans.sh` (screens only).
+
+### AD-socle-3 — The tooling is declared; the proof is on `main`
+
+`tests.outillage` gains every script that decides or plays the socle (`scripts/jouer.sh` and the helper it
+uses; `scripts/niveaux.mjs` is already there), so a branch cannot lighten what plays its own proof. The
+`.sdlc.yaml` change is made last, once `--socle` and `jouer.sh` exist on the branch, in one commit.

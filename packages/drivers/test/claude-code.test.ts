@@ -326,6 +326,200 @@ describe('stopping', () => {
   })
 })
 
+/**
+ * The prompt is the CLI's stdin: every answer the SDK owes the CLI — an
+ * in-process tool's, a permission question's — travels on it, and the SDK
+ * drops a write to a closed one without a word. So WHEN it ends is the whole
+ * question. The proof against the real CLI is `claude-cli-background.test.ts`;
+ * these pin the driver's side of it.
+ */
+describe('the input — open until the CLI is done', () => {
+  const background = (count: number): SdkMessage =>
+    ({
+      type: 'system',
+      subtype: 'background_tasks_changed',
+      session_id: SESSION,
+      tasks: Array.from({ length: count }, (_, index) => ({
+        task_id: `t${index}`,
+        task_type: 'local_agent',
+        description: 'sub-agent',
+      })),
+    }) as SdkMessage
+
+  /**
+   * A fake `query()` that reads its prompt the way the SDK does — beside the
+   * messages it yields — and logs both in one sequence. Like the CLI, it ends
+   * only once its input has ended, so a driver that never ends it hangs here
+   * rather than passing.
+   */
+  function readingSdk(script: readonly SdkMessage[], options: { exits?: boolean } = {}) {
+    const log: string[] = []
+    const sent: unknown[] = []
+    let inputEnded!: () => void
+    const ended = new Promise<void>((resolve) => {
+      inputEnded = resolve
+    })
+    let interrupts = 0
+    const query: QueryFn = (params) => {
+      void (async () => {
+        for await (const message of params.prompt) sent.push(message)
+        log.push('input ended')
+        inputEnded()
+      })()
+      return {
+        async *[Symbol.asyncIterator]() {
+          for (const message of script) {
+            log.push(
+              message.type === 'system' && message.subtype === 'background_tasks_changed'
+                ? `background ${message.tasks?.length ?? 0}`
+                : message.type,
+            )
+            yield message
+          }
+          // A CLI that dies says nothing more and does not wait for its stdin.
+          if (!options.exits) await ended
+        },
+        interrupt() {
+          interrupts += 1
+          return Promise.resolve(undefined)
+        },
+      }
+    }
+    return { query, log, sent, ended, interrupts: () => interrupts }
+  }
+
+  it("hands the CLI the user's words as a stream of one message", async () => {
+    const sdk = readingSdk([resultMessage])
+    await collect(new ClaudeCodeDriver({ query: sdk.query }), 'Bonjour')
+    expect(sdk.sent).toEqual([
+      {
+        type: 'user',
+        session_id: '',
+        parent_tool_use_id: null,
+        message: { role: 'user', content: [{ type: 'text', text: 'Bonjour' }] },
+      },
+    ])
+  })
+
+  it('ends the input at a result when no background task is live', async () => {
+    const sdk = readingSdk([textStream('Bon'), resultMessage])
+    await collect(new ClaudeCodeDriver({ query: sdk.query }))
+    expect(sdk.log).toEqual(['stream_event', 'result', 'input ended'])
+  })
+
+  it('keeps it past a result a background task outlives, to the result after it ends', async () => {
+    // Alfred's turn of 2026-12-01: the main agent launched a sub-agent in the
+    // background and answered; the sub-agent's tool calls came AFTER that
+    // result, and so did the main agent's, woken when the sub-agent ended.
+    const sdk = readingSdk([
+      background(1),
+      resultMessage,
+      textStream('the sub-agent works'),
+      background(0),
+      textStream('woken by its end'),
+      resultMessage,
+    ])
+    const events = await collect(new ClaudeCodeDriver({ query: sdk.query }))
+    expect(sdk.log).toEqual([
+      'background 1',
+      'result',
+      'stream_event',
+      'background 0',
+      'stream_event',
+      'result',
+      'input ended',
+    ])
+    // Both results still reach the desk, as they did when the input closed early.
+    expect(events.filter((event) => event.type === 'result')).toHaveLength(2)
+  })
+
+  it('does not wait on an ambient task, which is no work and may never end', async () => {
+    // A watcher or an auto-started observer: the CLI flags it `ambient`, and
+    // a turn that waited for it would hold its slot for the life of the process.
+    const watcher = {
+      type: 'system',
+      subtype: 'background_tasks_changed',
+      session_id: SESSION,
+      tasks: [{ task_id: 'w', task_type: 'monitor', description: 'watch', ambient: true }],
+    } as SdkMessage
+    const sdk = readingSdk([watcher, resultMessage])
+    await collect(new ClaudeCodeDriver({ query: sdk.query }))
+    expect(sdk.log).toEqual(['background 1', 'result', 'input ended'])
+  })
+
+  it('ends it when the turn is stopped after its result, background or not', async () => {
+    // Nothing promises another result once the user has stopped: waiting for
+    // one would hold the turn open on a CLI that may never speak again.
+    const sdk = readingSdk([background(1), resultMessage])
+    const stopper = new AbortController()
+    const driver = new ClaudeCodeDriver({ query: sdk.query })
+    for await (const event of driver.runTurn({ prompt: 'hi', cwd: '/tmp', signal: stopper.signal })) {
+      if (event.type === 'result') stopper.abort()
+    }
+    await sdk.ended
+    expect(sdk.interrupts()).toBe(1)
+    expect(sdk.log.at(-1)).toBe('input ended')
+  })
+
+  it('ends it at the interrupt\'s own result when stopped before any result, a task live', async () => {
+    // Stopped mid-work with a sub-agent alive: no result has come yet, so the
+    // stop cannot end the input itself; the result the interrupt makes the CLI
+    // report must, or the turn waits on a task nobody will hear from.
+    const sdk = readingSdk([
+      background(1),
+      textStream('working'),
+      { ...resultMessage, subtype: 'error_during_execution' } as SdkMessage,
+    ])
+    const stopper = new AbortController()
+    const driver = new ClaudeCodeDriver({ query: sdk.query })
+    const events: TurnEvent[] = []
+    for await (const event of driver.runTurn({ prompt: 'hi', cwd: '/tmp', signal: stopper.signal })) {
+      events.push(event)
+      if (event.type !== 'result' && events.length === 1) stopper.abort()
+    }
+    await sdk.ended
+    expect(sdk.interrupts()).toBe(1)
+    expect(sdk.log).toEqual(['background 1', 'stream_event', 'result', 'input ended'])
+    expect(events.at(-1)?.type).toBe('result')
+  })
+
+  it('keeps it while work is live beside an ambient task, and the last list read is the truth', async () => {
+    const mixed = {
+      type: 'system',
+      subtype: 'background_tasks_changed',
+      session_id: SESSION,
+      tasks: [
+        { task_id: 'w', task_type: 'monitor', ambient: true },
+        { task_id: 'a', task_type: 'local_agent' },
+      ],
+    } as SdkMessage
+    const onlyWatcher = {
+      type: 'system',
+      subtype: 'background_tasks_changed',
+      session_id: SESSION,
+      tasks: [{ task_id: 'w', task_type: 'monitor', ambient: true }],
+    } as SdkMessage
+    const sdk = readingSdk([
+      mixed,
+      resultMessage,
+      textStream('the agent goes on'),
+      onlyWatcher,
+      resultMessage,
+    ])
+    await collect(new ClaudeCodeDriver({ query: sdk.query }))
+    // Not closed at the first result (one real task beside the watcher), closed
+    // at the second (the list now replaces the first: the watcher alone).
+    expect(sdk.log).toEqual(['background 2', 'result', 'stream_event', 'background 1', 'result', 'input ended'])
+  })
+
+  it('lets the input go when the CLI stops without a result', async () => {
+    const sdk = readingSdk([background(1), textStream('cut off')], { exits: true })
+    await collect(new ClaudeCodeDriver({ query: sdk.query }))
+    await sdk.ended
+    expect(sdk.log).toEqual(['background 1', 'stream_event', 'input ended'])
+  })
+})
+
 describe('toolTarget', () => {
   it('prefers the most telling field', () => {
     expect(toolTarget({ description: 'later', file_path: '/a/b.md' })).toBe('/a/b.md')

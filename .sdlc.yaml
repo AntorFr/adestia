@@ -20,7 +20,7 @@ tests:
   installation: npm ci
   # What decides which screens a branch touches and plays them: the chain reads these paths from
   # origin/main, so a branch cannot lighten its own level (AD-ecrans-sans-local-3).
-  outillage: [scripts/niveaux.mjs, scripts/ecrans.json, scripts/suite-ecrans.sh, scripts/suite-locale.sh, scripts/suite-attestee.sh, scripts/suite-rapport.mjs, scripts/rejouer.sh, scripts/rejouer-plan.mjs]
+  outillage: [scripts/niveaux.mjs, scripts/ecrans.json, scripts/suite-ecrans.sh, scripts/suite-locale.sh, scripts/suite-attestee.sh, scripts/suite-rapport.mjs, scripts/rejouer.sh, scripts/rejouer-plan.mjs, scripts/jouer.sh, scripts/jouer-plan.mjs]
   # Replays the named tests, each with its whole file, from a fresh extraction ({tests}: JUnit names, space-separated, bare or quoted).
   rejouer: scripts/rejouer.sh {tests}
   # The levels between local and the suite (AD-niveaux-1): scripts/niveaux.mjs reads the files
@@ -33,3 +33,9 @@ tests:
   # no install in front: it runs in an extraction without node_modules, and needs the git history of {base}.
   ecrans_liste: node scripts/niveaux.mjs --liste ecrans {base}
   fiche: npm ci && node scripts/niveaux.mjs fiche {base}
+  # Every test file a change can reach (AD-socle-3), sorted, one path per line, nothing else (rules of AD-socle-1);
+  # no install in front: it runs in an extraction without node_modules, and needs the git history of {base}.
+  socle_liste: node scripts/niveaux.mjs --socle {base}
+  # Plays the test files of a list and nothing else (AD-socle-2); {fichiers} is the path of the list, one file per
+  # line, as `socle_liste` prints it. An empty list plays nothing: zero test cases, exit 0. It assumes `installation` is done.
+  jouer: scripts/jouer.sh {fichiers}
