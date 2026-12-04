@@ -118,11 +118,15 @@ describe.skipIf(!playwright)('New from template (E-3 button, E-36 sheet)', () =>
     await context.close()
   }, 60_000)
 
-  it('pas_de_bouton_sans_modele_livre', async () => {
+  it('sans_plugin_seul_le_modele_du_noyau_est_offert', async () => {
     const { context, page } = await visit(without.url, 'etat/plusieurs')
     await page.waitForTimeout(2500)
     expect(await page.locator('.adestia-section, .adestia-canvas').count()).toBeGreaterThan(0)
-    expect(await button(page).count()).toBe(0)
+    await button(page).click()
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('radio').first().waitFor({ timeout: 15_000 })
+    expect(await sheet.getByRole('radio').count()).toBe(1)
+    expect(await sheet.getByRole('radio', { name: /Project summary/ }).count()).toBe(1)
     await context.close()
   }, 60_000)
 })
