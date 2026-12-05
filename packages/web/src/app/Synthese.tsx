@@ -39,6 +39,7 @@ import {
   type ViewState,
 } from './synthese.js'
 import { EmptyState } from './ui/EmptyState.js'
+import { Failure } from './ui/Failure.js'
 import { Notice } from './ui/Notice.js'
 
 const SCOPE_WORDS: Record<Scope, string> = {
@@ -175,7 +176,7 @@ function ChipEditor({ column, filter, change, t }: {
 }
 
 export function SyntheseLayout({ path, store, fields, markdown, title, children }: LayoutProps) {
-  const { entries, t, indexed, locale, fetchImpl, offline, writableFolders, refreshIndex } = useContext(CollectionShell)
+  const { entries, t, indexed, indexFailed, locale, fetchImpl, offline, writableFolders, refreshIndex } = useContext(CollectionShell)
   // What a save left, kept until the index shows it (AD-synthese-4: the cell keeps the saved value).
   const [kept, setKept] = useState<{ entries: typeof entries; values: Readonly<Record<string, unknown>> }>({ entries, values: {} })
   const savedValues = kept.entries === entries ? kept.values : {}
@@ -209,7 +210,8 @@ export function SyntheseLayout({ path, store, fields, markdown, title, children 
     [projects, columns, view],
   )
   const hasFilter = columns.some((c) => view.filters[c.field] && filterActive(view.filters[c.field]!))
-  const loading = indexed === false
+  const failed = indexed === false && indexFailed === true
+  const loading = indexed === false && !failed
 
   const count = (n: number) => (n === 1 ? t('1 project') : t('%n projects').replace('%n', String(n)))
   const countText =
@@ -239,6 +241,9 @@ export function SyntheseLayout({ path, store, fields, markdown, title, children 
   ]
 
   const body = () => {
+    if (failed) {
+      return <Failure message={t('Something went wrong. Try again.')} onRetry={() => void refreshIndex?.()} t={t} />
+    }
     if (loading) return <EmptyState icon="loader-circle" text={t('Loading…')} />
     if (projects.length === 0) {
       return (
@@ -366,7 +371,7 @@ export function SyntheseLayout({ path, store, fields, markdown, title, children 
         )}
       </div>
       <div className="adestia-synthese__bar">
-        <span className="adestia-synthese__count" aria-live="polite">{loading ? '' : countText}</span>
+        <span className="adestia-synthese__count" aria-live="polite">{loading || failed ? '' : countText}</span>
         {!loading && projects.length > 0 && (
           <button
             type="button"

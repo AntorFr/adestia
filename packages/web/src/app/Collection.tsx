@@ -39,6 +39,8 @@ export interface CollectionShellValue {
   readonly t: (key: string) => string
   /** The index answered; absent means it did (a summary waits for this). */
   readonly indexed?: boolean | undefined
+  /** The index request failed and none has been read: a summary says so with Retry. */
+  readonly indexFailed?: boolean | undefined
   /** The reader's language, for dates. */
   readonly locale?: string | undefined
   /** What a summary's cell needs to write a project's page (AD-synthese-4); absent, every cell reads only. */
