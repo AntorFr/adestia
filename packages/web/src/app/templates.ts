@@ -21,11 +21,32 @@ export interface TemplateSource {
   readonly words?: Readonly<Record<string, string>> | undefined
 }
 
+/** The picture of the Project summary card: a header row and three rows of cells (160×72, as the others). */
+const SUMMARY_PICTURE =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 72' fill='none' stroke='#8a8f98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'>" +
+  "<rect x='8' y='6' width='144' height='60' rx='3'/><path d='M8 20h144M8 35h144M8 50h144M52 6v60M100 6v60'/>" +
+  "<path d='M14 13h24M58 13h30M106 13h20'/></svg>"
+
+/** The seed that creates a project summary page (E-36): the defaults columns, direct children. */
+const PROJECT_SUMMARY = [
+  '---',
+  'template:',
+  '  name: {en: Project summary, fr: Synthèse des projets}',
+  `  image: ${JSON.stringify(`data:image/svg+xml,${encodeURIComponent(SUMMARY_PICTURE)}`)}`,
+  '  description: {en: A table of the projects of a folder, fr: "Un tableau des projets d\'un dossier"}',
+  'type: project-summary',
+  'scope: children',
+  '---',
+  '',
+  'The projects of this folder, with their status and dates.',
+  '',
+].join('\n')
+
 /**
- * The core's own seeds, the same shape as a plugin's. None is shipped today:
- * `project-management` ships "Project status" through its manifest.
+ * The core's own seeds, the same shape as a plugin's. `project-management` ships
+ * "Project status" through its manifest; the core ships the page that sums them up.
  */
-export const CORE_TEMPLATES: readonly TemplateSource[] = []
+export const CORE_TEMPLATES: readonly TemplateSource[] = [{ id: 'core/project-summary', text: PROJECT_SUMMARY }]
 
 /** The seeds of the core and of the plugins that are LOADED (a disabled plugin ships none). */
 export function templateSources(plugins: readonly Pick<LoadedPlugin, 'id' | 'base' | 'templates' | 'words'>[]): readonly TemplateSource[] {

@@ -80,12 +80,15 @@ describe('storeOrder', () => {
 })
 
 describe('templateSources', () => {
-  it('lists the loaded plugins seeds, none for a plugin without the key', () => {
+  it('lists the core seed, then the loaded plugins seeds, none for a plugin without the key', () => {
     const s = templateSources([
       { id: 'pm', base: '/plugins/pm', templates: ['templates/a.md'] },
       { id: 'other', base: '/plugins/other/' },
     ] as never)
-    expect(s.map((x) => [x.id, x.url])).toEqual([['pm/templates/a.md', '/plugins/pm/templates/a.md']])
+    expect(s.map((x) => [x.id, x.url])).toEqual([
+      ['core/project-summary', undefined],
+      ['pm/templates/a.md', '/plugins/pm/templates/a.md'],
+    ])
   })
 })
 

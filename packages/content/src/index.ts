@@ -39,3 +39,13 @@ export {
   type BlockContext,
   type ResolvedBlock,
 } from './vocabulary.js'
+export {
+  parseColumns,
+  formatColumns,
+  isUnreadable,
+  DEFAULT_COLUMNS,
+  type Column,
+  type ColumnType,
+  type ColumnEntry,
+  type UnreadableColumn,
+} from './columns.js'

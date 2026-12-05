@@ -128,7 +128,7 @@ export function Canvas(props: CanvasProps) {
   if (page) {
     return (
       <CollectionShell.Provider
-        value={{ entries: pages, ask: (prompt) => channel.ask.current?.(prompt), t }}
+        value={{ entries: pages, ask: (prompt) => channel.ask.current?.(prompt), t, indexed: props.indexed, locale: props.locale, fetchImpl: props.fetchImpl, offline: props.offline === true, writableFolders: props.writableFolders ?? [], refreshIndex: props.refreshIndex }}
       >
         <Editor
           page={page}

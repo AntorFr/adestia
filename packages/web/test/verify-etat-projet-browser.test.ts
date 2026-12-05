@@ -31,7 +31,7 @@ describe.skipIf(!hasBrowser)('E-36 where the page is written, and its file name'
     const { context, page } = (await h.open(browser, instance.url, { theme: 'light', size: 'desk', locale: 'en', route: `/section/${folder}` })) as { context: any; page: any }
     await page.getByRole('button', { name: 'New from template' }).click({ timeout: 25_000 })
     const sheet = page.getByRole('dialog')
-    await sheet.getByRole('radio').first().waitFor({ timeout: 15_000 })
+    await sheet.getByRole('radio', { name: /Project status/ }).click({ timeout: 15_000 })
     await sheet.getByRole('textbox').fill(title)
     if (how === 'click') await sheet.getByRole('button', { name: 'Create' }).click()
     else await sheet.getByRole('textbox').press('Enter')
