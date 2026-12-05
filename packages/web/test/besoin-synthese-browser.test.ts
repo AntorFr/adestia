@@ -50,7 +50,7 @@ describe.skipIf(!hasBrowser)('Project summary table (P-synthese-1)', () => {
     await page.waitForFunction((t: string) => document.querySelector('.adestia-synthese__count')?.textContent?.trim() === t, text, { timeout: 20_000 })
   }
   const head = async (page: any): Promise<string[]> => (await page.locator('thead th').allInnerTexts()).map((s: string) => s.trim())
-  const body = async (page: any): Promise<string> => ((await page.locator('body').innerText()) as string).replace(/[  ]/g, ' ')
+  const body = async (page: any): Promise<string> => ((await page.locator('body').innerText()) as string).replace(/[\u00a0\u202f]/g, ' ')
   const sortBtn = (page: any, label: string) => page.locator('thead th').filter({ hasText: label }).getByRole('button')
   const ariaSort = (page: any, label: string) => page.locator('thead th').filter({ hasText: label }).getAttribute('aria-sort') as Promise<string>
   const shot = async (page: any, name: string) => {
