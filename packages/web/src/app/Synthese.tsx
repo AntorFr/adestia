@@ -370,7 +370,7 @@ export function SyntheseLayout({ path, store, fields, markdown, title, children 
         {!loading && projects.length > 0 && (
           <button
             type="button"
-            className="adestia-btn adestia-btn--ghost adestia-btn--sm"
+            className="adestia-btn"
             aria-expanded={adding}
             onClick={() => setAdding(!adding)}
           >
