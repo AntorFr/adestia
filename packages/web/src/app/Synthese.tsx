@@ -39,6 +39,7 @@ import {
   type ViewState,
 } from './synthese.js'
 import { EmptyState } from './ui/EmptyState.js'
+import { Notice } from './ui/Notice.js'
 
 const SCOPE_WORDS: Record<Scope, string> = {
   children: 'Direct children',
@@ -173,7 +174,7 @@ function ChipEditor({ column, filter, change, t }: {
   )
 }
 
-export function SyntheseLayout({ path, store, fields, markdown, children }: LayoutProps) {
+export function SyntheseLayout({ path, store, fields, markdown, title, children }: LayoutProps) {
   const { entries, t, indexed, locale, fetchImpl, offline, writableFolders, refreshIndex } = useContext(CollectionShell)
   // What a save left, kept until the index shows it (AD-synthese-4: the cell keeps the saved value).
   const [kept, setKept] = useState<{ entries: typeof entries; values: Readonly<Record<string, unknown>> }>({ entries, values: {} })
@@ -340,26 +341,9 @@ export function SyntheseLayout({ path, store, fields, markdown, children }: Layo
   return (
     <div className="adestia-synthese">
       {children}
-      {notices.map((notice) => (
-        <p key={notice} className="adestia-synthese__notice" role="status">{notice}</p>
-      ))}
-      <div className="adestia-synthese__bar">
-        <span className="adestia-synthese__count" aria-live="polite">{loading ? '' : countText}</span>
-        {!loading && projects.length > 0 && (
-          <button
-            type="button"
-            className="adestia-btn adestia-btn--ghost adestia-btn--sm"
-            aria-expanded={adding}
-            onClick={() => setAdding(!adding)}
-          >
-            <Icon name="search" />{t('Filter')}
-          </button>
-        )}
-        {hasFilter && (
-          <button type="button" className="adestia-btn adestia-btn--ghost adestia-btn--sm" onClick={clear}>
-            {t('Clear filters')}
-          </button>
-        )}
+      {notices.map((notice) => <Notice key={notice} text={notice} />)}
+      <div className="adestia-synthese__head">
+        <h1 className="adestia-synthese__title" title={title}>{title}</h1>
         {settable && (
           <span className="adestia-synthese__settings">
             <SyntheseSettings
@@ -379,6 +363,24 @@ export function SyntheseLayout({ path, store, fields, markdown, children }: Layo
               }}
             />
           </span>
+        )}
+      </div>
+      <div className="adestia-synthese__bar">
+        <span className="adestia-synthese__count" aria-live="polite">{loading ? '' : countText}</span>
+        {!loading && projects.length > 0 && (
+          <button
+            type="button"
+            className="adestia-btn adestia-btn--ghost adestia-btn--sm"
+            aria-expanded={adding}
+            onClick={() => setAdding(!adding)}
+          >
+            <Icon name="search" />{t('Filter')}
+          </button>
+        )}
+        {hasFilter && (
+          <button type="button" className="adestia-btn adestia-btn--ghost adestia-btn--sm" onClick={clear}>
+            {t('Clear filters')}
+          </button>
         )}
       </div>
       {!loading && projects.length > 0 && (adding || chips.length > 0) && (
@@ -407,7 +409,7 @@ export function SyntheseLayout({ path, store, fields, markdown, children }: Layo
           ))}
           {adding && addable.length > 0 && (
             <select
-              className="adestia-input adestia-synthese__add"
+              className="adestia-select adestia-synthese__add"
               aria-label={t('Filter on a column')}
               value=""
               onChange={(e) => {
