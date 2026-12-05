@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { writeFrontmatter, type Column } from '@antorfr/adestia-content'
 
 import { Icon } from './Icon.js'
+import { useMobile } from './useMobile.js'
 import { jsonInit, requestJson } from './request.js'
 import { draftOf, validateCell } from './synthese.js'
 
@@ -38,6 +39,7 @@ export interface SyntheseCellProps {
 }
 
 export function SyntheseCell({ column, target, value, children, numeric, fetchImpl, t, saved }: SyntheseCellProps) {
+  const mobile = useMobile()
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState('')
   const [reason, setReason] = useState<string>()
@@ -116,6 +118,10 @@ export function SyntheseCell({ column, target, value, children, numeric, fetchIm
     : undefined
 
   const label = column.name
+  // On a phone there is no hover: the control is always drawn, and takes the focus as a click would.
+  const live = editing || mobile
+  const shownDraft = editing ? draft : draftOf(column, value)
+  const onFocus = () => { if (!editing) open() }
   const common = {
     ref: control,
     'aria-label': label,
@@ -125,13 +131,14 @@ export function SyntheseCell({ column, target, value, children, numeric, fetchIm
 
   return (
     <td className={`adestia-synthese__cell${numeric ? ' adestia-synthese__num' : ''}${reason ? ' adestia-synthese__cell--refused' : ''}`}>
-      {editing ? (
+      {live ? (
         <>
           {column.type === 'list' ? (
             <select
               {...common}
               className="adestia-input adestia-synthese__control"
-              value={(column.values ?? []).includes(draft) ? draft : ''}
+              value={(column.values ?? []).includes(shownDraft) ? shownDraft : ''}
+              onFocus={onFocus}
               onChange={(e) => {
                 setDraft(e.target.value)
                 void commit(e.target.value)
@@ -149,7 +156,8 @@ export function SyntheseCell({ column, target, value, children, numeric, fetchIm
               type="text"
               inputMode={column.type === 'number' ? 'decimal' : undefined}
               placeholder={column.type === 'date' ? t('YYYY-MM-DD') : undefined}
-              value={draft}
+              value={shownDraft}
+              onFocus={onFocus}
               onChange={(e) => { setDraft(e.target.value); setReason(undefined) }}
               onBlur={(e) => { if (reason === undefined) void commit(e.target.value) }}
               onKeyDown={(e) => {
@@ -162,6 +170,11 @@ export function SyntheseCell({ column, target, value, children, numeric, fetchIm
           {reason && (
             <span className="adestia-synthese__reason" role="alert">
               <Icon name="circle-alert" />{reason}
+            </span>
+          )}
+          {!editing && message && (
+            <span className="adestia-synthese__reason" role="alert">
+              <Icon name="circle-alert" />{message}
             </span>
           )}
         </>
