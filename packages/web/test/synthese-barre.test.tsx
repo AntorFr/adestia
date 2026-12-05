@@ -59,4 +59,13 @@ describe('the project summary header, notices and filter select', () => {
     expect(select.classList.contains('adestia-select')).toBe(true)
     expect(select.classList.contains('adestia-input')).toBe(false)
   })
+
+  it('« Filter » is a bordered button of the same weight as Table settings, neither ghost nor small', () => {
+    draw({ columns: ['project-status | Status | text'] })
+    const filter = screen.getByRole('button', { name: /^Filter/ })
+    for (const cls of ['adestia-btn--ghost', 'adestia-btn--sm']) {
+      expect(filter.classList.contains(cls)).toBe(false)
+    }
+    expect(filter.classList.contains('adestia-btn')).toBe(true)
+  })
 })
