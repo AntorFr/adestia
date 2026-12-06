@@ -80,7 +80,7 @@ export function App({ fetchImpl: baseFetch = fetch }: { fetchImpl?: typeof fetch
     [],
   )
 
-  const { instance, failures, fatal, offline, needsLogin, refusedName, pages, stores, writableFolders, folders, folderSettings, refreshIndex, skin, skinScheme, loaded, ready, indexed, pageChanges } =
+  const { instance, failures, fatal, offline, needsLogin, refusedName, pages, stores, writableFolders, folders, folderSettings, refreshIndex, skin, skinScheme, loaded, ready, indexed, indexFailed, pageChanges } =
     useInstance({ fetchImpl, onLink, openPage, askRef, composeRef, blocksRef, onTrail })
 
   /**
@@ -278,7 +278,7 @@ export function App({ fetchImpl: baseFetch = fetch }: { fetchImpl?: typeof fetch
         {!bannerInChat && offlineBanner}
         <Problems instance={instance} failures={failures} loaded={loaded} folderSettings={folderSettings} t={t} locale={locale} />
 
-        <Canvas ready={ready} indexed={indexed} offline={!reachable}
+        <Canvas ready={ready} indexed={indexed} indexFailed={indexFailed} offline={!reachable}
           instance={instance}
           skin={skin}
           loaded={loaded}

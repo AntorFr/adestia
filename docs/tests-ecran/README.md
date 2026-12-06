@@ -142,6 +142,8 @@ Tests d'écran nés dans `epic/adestia-pages`, après l'inventaire par grappe : 
 - `packages/server/test/besoin-dossiers-pieces-jointes-ecran-ensemble.test.ts` — écran de la feature `adestia-dossiers-pieces-jointes` (B-38, AD-41 ; E-3), classement à faire
 - `packages/web/test/besoin-renommer-browser.test.ts` — écran de la feature `adestia-decouverte-renommer` (B-35 ; E-3, E-38), classement à faire
 - `packages/web/test/besoin-etat-projet-browser.test.ts` — écran de l'epic `adestia-pages` (E-3, E-4, E-31, E-36), classement à faire
+- `packages/web/test/besoin-synthese-browser.test.ts` — écran de la feature `adestia-synthese-projets` (E-3, E-36, E-synthese-1, E-synthese-2), classement à faire
+- `packages/web/test/besoin-synthese-etats-browser.test.ts` — écran de la feature `adestia-synthese-projets` (E-synthese-1 : téléphone, sombre, écriture refusée), classement à faire
 - `packages/web/test/besoin-popover-bandeau-tardif-browser.test.ts` — écran de l'epic `adestia-pages`, classement à faire
 - `packages/web/test/besoin-rouge-23-spinner-config.test.ts` — écran de l'epic `adestia-pages`, classement à faire
 - `packages/web/test/besoin-rouge-25-menu-rouage-browser.test.ts` — écran de l'epic `adestia-pages`, classement à faire

@@ -37,6 +37,18 @@ export interface CollectionShellValue {
   readonly entries: readonly IndexEntry[]
   readonly ask?: ((prompt: string) => void) | undefined
   readonly t: (key: string) => string
+  /** The index answered; absent means it did (a summary waits for this). */
+  readonly indexed?: boolean | undefined
+  /** The index request failed and none has been read: a summary says so with Retry. */
+  readonly indexFailed?: boolean | undefined
+  /** The reader's language, for dates. */
+  readonly locale?: string | undefined
+  /** What a summary's cell needs to write a project's page (AD-synthese-4); absent, every cell reads only. */
+  readonly fetchImpl?: typeof fetch | undefined
+  readonly offline?: boolean | undefined
+  /** The folders the user may write: a project's cell is editable when its folder is one. */
+  readonly writableFolders?: readonly string[] | undefined
+  readonly refreshIndex?: (() => Promise<void>) | undefined
 }
 
 export const CollectionShell = createContext<CollectionShellValue>({

@@ -1283,3 +1283,13 @@ branch and that `test:plugins` is replayed after a red vitest run.
   empty list plays no test and exits 0, a red file makes it exit non-zero. Both are declared in
   `.sdlc.yaml` (`socle_liste:`, `jouer:`), so the chain no longer replays the whole suite at each
   step. Nothing changes on screen.
+
+## v0.104.0
+
+- **A project summary page** — a page can now show its projects as a table whose columns the
+  user defines in "Table settings" (name first, then any field of the projects, with the scope:
+  direct children, whole depth or whole space). Columns sort and filter, a project opens with one
+  click and the sort and filter are kept on return, and values are edited in place — a number, a
+  date, a choice from a list — which writes only that field in the project's page. On a phone the
+  cell control is drawn at once, with no hover. "New from template" offers "Project summary".
+  Unreadable column definitions are left out with a notice rather than breaking the table.

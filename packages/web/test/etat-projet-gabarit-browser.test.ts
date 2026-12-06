@@ -143,11 +143,15 @@ describe.skipIf(!playwright)('Project status model with the plugin off (B-30)', 
     await browser?.close()
     await off?.stop()
   })
-  it('desactiver_le_plugin_retire_le_bouton_dans_le_dossier_du_projet', async () => {
+  it('desactiver_le_plugin_retire_le_modele_project_status_du_dossier_du_projet', async () => {
     const { context, page } = (await open(browser, off.url, { theme: 'light', size: 'desk', locale: 'en', route: '/section/projet' })) as { context: any; page: any }
     await page.locator('.adestia-section, .adestia-canvas').first().waitFor({ timeout: 20_000 })
     await page.waitForTimeout(2500)
-    expect(await page.getByRole('button', { name: 'New from template' }).count()).toBe(0)
+    // The core's own « Project summary » stays; the plugin's « Project status » is gone.
+    await page.getByRole('button', { name: 'New from template' }).click({ timeout: 20_000 })
+    const sheet = page.getByRole('dialog')
+    await sheet.getByRole('radio', { name: /Project summary/ }).waitFor({ timeout: 15_000 })
+    expect(await sheet.getByRole('radio', { name: /Project status/ }).count()).toBe(0)
     await context.close()
   }, 60_000)
 })

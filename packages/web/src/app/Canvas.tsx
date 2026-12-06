@@ -47,6 +47,7 @@ export interface CanvasProps {
   readonly ready?: boolean
   /** The index answered; a section waits for this, not for `ready`. */
   readonly indexed?: boolean
+  readonly indexFailed?: boolean
   readonly instance: InstanceInfo
   readonly skin: Skin & SkinSlots
   readonly loaded: readonly LoadedPlugin[]
@@ -128,7 +129,7 @@ export function Canvas(props: CanvasProps) {
   if (page) {
     return (
       <CollectionShell.Provider
-        value={{ entries: pages, ask: (prompt) => channel.ask.current?.(prompt), t }}
+        value={{ entries: pages, ask: (prompt) => channel.ask.current?.(prompt), t, indexed: props.indexed, indexFailed: props.indexFailed === true, locale: props.locale, fetchImpl: props.fetchImpl, offline: props.offline === true, writableFolders: props.writableFolders ?? [], refreshIndex: props.refreshIndex }}
       >
         <Editor
           page={page}

@@ -102,6 +102,8 @@ export function useInstance({ fetchImpl, onLink, openPage, askRef, composeRef, b
   const [ready, setReady] = useState(false)
   /** True only when the index ANSWERED: a failed one leaves E-3 on its loading row (B-18). */
   const [indexed, setIndexed] = useState(false)
+  /** True when the index request was answered with a failure and no index has been read yet (E-synthese-1 shows its error line). */
+  const [indexFailed, setIndexFailed] = useState(false)
   /**
    * The same list, readable the instant it exists.
    *
@@ -242,7 +244,7 @@ export function useInstance({ fetchImpl, onLink, openPage, askRef, composeRef, b
           setFolders(Array.isArray(body?.folders) ? body.folders : [])
           setFolderSettings(body?.folderSettings && typeof body.folderSettings === 'object' ? body.folderSettings : {})
           setIndexed(true)
-        }
+        } else if (!list.ok && !cancelled) setIndexFailed(true)
         if (!cancelled) setReady(true)
       } catch (error) {
         // A shell that renders an empty page when the API is unreachable makes
@@ -302,12 +304,17 @@ export function useInstance({ fetchImpl, onLink, openPage, askRef, composeRef, b
 
   /** Re-reads the index now: a folder made here does not wait for the change feed to appear. */
   const refreshIndex = useCallback(async () => {
+    setIndexFailed(false)
     const list = await requestJson<{ entries?: IndexEntry[]; stores?: StoreInfo[]; writableFolders?: string[]; folders?: string[]; folderSettings?: FolderSettingsMap }>(
       fetchImpl,
       '/api/pages/index',
     )
-    if (!list.ok) return
+    if (!list.ok) {
+      setIndexFailed(true)
+      return
+    }
     const body = list.data
+    setIndexed(true)
     setPages(Array.isArray(body?.entries) ? body.entries : [])
     setStores(Array.isArray(body?.stores) ? body.stores : [])
     setWritableFolders(Array.isArray(body?.writableFolders) ? body.writableFolders : [])
@@ -315,5 +322,5 @@ export function useInstance({ fetchImpl, onLink, openPage, askRef, composeRef, b
           setFolderSettings(body?.folderSettings && typeof body.folderSettings === 'object' ? body.folderSettings : {})
   }, [fetchImpl])
 
-  return { instance, failures, fatal, offline, needsLogin, refusedName, pages, stores, writableFolders, folders, folderSettings, refreshIndex, skin, skinScheme, loaded, ready, indexed, pageChanges }
+  return { instance, failures, fatal, offline, needsLogin, refusedName, pages, stores, writableFolders, folders, folderSettings, refreshIndex, skin, skinScheme, loaded, ready, indexed, indexFailed, pageChanges }
 }
