@@ -72,6 +72,8 @@ Outside `packages/`:
   `mcp-signin.ts` (`McpSignIn`), `mcp-refresh.ts` (`FileRefreshStore`), `background.ts`
   (`BackgroundReach`), `routes/mcp-servers.ts` (`outboundServersOf`).
 - **Schedule** — `schedule.ts` (`parseNote`, `isDue`, `stampField`), `clock.ts` (`Clock`).
+  *AD-planif-1 — the E-23 switch writes through the core.* `POST /api/schedule/notes/:id/enabled`
+  `{enabled: boolean, revision: string}` (in `routes/schedule.ts`, the note read and written by the core, never by the plugin). `revision` is the sha-256 of the note's bytes as `GET /api/plugin/planif/notes` served them. Judge, in order: id is a plain `[A-Za-z0-9._-]+` stem (400, no traversal); the note exists (404 `gone`); its bytes still hash to `revision` (409 `changed`, answer carries the current note); it has a frontmatter and is not closed by `done:`/`expired:` (422, no head is ever created). Then `stampField(source, 'enabled', 'true'|'false')` — only that line changes, the line added at the head's end when missing, the note's newline kept — written by temp file and rename in the same folder; 200 `{enabled, revision}` (the new one). Re-reading just before the rename narrows the race to that window; it is not closed (single instance, one writer in practice). Same gate as the other write routes: any signed-in person. The clock already reads `enabled` on every tick (`isDue`), so a suspended note is not started.
 - **Plugin host and extensions** — `extensions.ts` (`discoverPlugins`, `discoverSkins`,
   `registerPluginVocabulary`, `mcpServersFor`), `sources.ts` (`fetchSources`, git clones),
   `plugin-host.ts` (`runSetups`), `routes/plugin-host.ts` (`mountPluginApis`), `static.ts` (`mimeFor`,

@@ -1,10 +1,11 @@
 /**
  * Reads the schedule notes and their journal.
  *
- * Read-only, deliberately. Creating or suspending a scheduled turn goes
- * through the AGENT — it edits the note like any other file. A UI that wrote
- * these directly would be a second author on a file whose body is executed as
- * a prompt, which is exactly the surface the design puts behind a risk zone.
+ * Read-only here; the one write the screen makes, the `enabled:` switch, goes
+ * through the CORE (`POST /api/schedule/notes/<id>/enabled`), because a plugin
+ * never touches the filesystem. A yes/no does not touch the prompt — the same
+ * shape as the `expired:` the product already stamps. Creating a note or
+ * changing its text or cadence still goes through the AGENT.
  */
 
 import { readFile, readdir } from 'node:fs/promises'

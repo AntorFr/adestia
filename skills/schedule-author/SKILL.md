@@ -110,12 +110,13 @@ from.
 
 ## Why the UI never edits these directly
 
-`planif`'s view is read-only on purpose: its buttons ask the agent to change a
-note rather than writing the frontmatter themselves. A scheduled note's body
-is executed as a prompt, which makes it a security boundary, not ordinary
-content — see DESIGN.md's instructions/workspace model for the risk zoning
-this implies. Creating, editing or disabling a scheduled turn is something
-**you** do, on request, exactly like editing any other file.
+`planif`'s view writes exactly one thing: a switch that rewrites the
+`enabled:` line of a note (the owner's click, no agent). A scheduled note's
+body is executed as a prompt, so everything else stays yours: creating a note
+and editing its text or cadence is something **you** do, on request, exactly
+like editing any other file. Suspending or resuming on request is still yours
+to do too (`enabled: false` / `true`); expect the owner may have flipped it
+from the screen since you last read the note.
 
 ## Unattended, whatever the instance's posture
 

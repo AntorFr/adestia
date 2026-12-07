@@ -2971,3 +2971,5 @@ has a use on an instance address and either smells of a URL copied from one
 specific place in the interface. Absent, the contract says nothing new about
 where the instance answers — no guess, no detection, the same silence as
 before for an operator who has not set one.
+
+**2026-12-07 (the planif screen writes one line):** Monsieur reverses the read-only E-23. The 26/08 reason pointed at a risk zone of the permissions layer, removed that same day; a yes/no does not touch the prompt, the same shape as a mission writing its own `done:` and the `expired:` the product stamps (`stampField`). The screen therefore carries a switch that rewrites only `enabled:`. The write goes through a CORE route (AD-planif-1, ARCHITECTURE.md), not the plugin's API: a plugin never touches the filesystem (2026-09-05). Guarded by a revision of the note (a note changed or gone since it was read is not overwritten); closed notes (`done:`/`expired:`) get no switch; creating a note and changing its text or cadence stay with the agent. Not decided here: the clock's general switch (`schedule.enabled`).
