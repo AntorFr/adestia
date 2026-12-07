@@ -8,6 +8,7 @@
  * changing its text or cadence still goes through the AGENT.
  */
 
+import { createHash } from 'node:crypto'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -137,7 +138,8 @@ export default async function api(app, opts) {
     for (const file of files) {
       const id = file.replace(/\.md$/, '')
       try {
-        const note = parseNote(id, await readFile(join(dir, file), 'utf8'))
+        const source = await readFile(join(dir, file), 'utf8')
+        const note = parseNote(id, source)
         const last = lastRun[id]
         // A fixed-time note's next run is on the wall clock, last run or not;
         // an every-note's next only exists once there is a run to count from.
@@ -149,6 +151,9 @@ export default async function api(app, opts) {
               : null
         notes.push({
           ...note,
+          // The proof the screen sends back to the core's switch route: the
+          // sha-256 of the note's bytes, as read here.
+          revision: createHash('sha256').update(source).digest('hex'),
           lastRun: last ? new Date(last).toISOString() : null,
           nextRun: next ? new Date(next).toISOString() : null,
         })
