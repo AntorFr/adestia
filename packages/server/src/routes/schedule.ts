@@ -17,7 +17,7 @@ import { splitFrontmatter } from '../frontmatter.js'
 import { parseNote, stampField } from '../schedule.js'
 
 /** What the screen sends back to prove it read the current bytes. */
-export function noteRevision(source: string): string {
+function noteRevision(source: string): string {
   return createHash('sha256').update(source).digest('hex')
 }
 
