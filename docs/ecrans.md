@@ -798,7 +798,7 @@ closed by the tranche, each by the plugin's own word table (AD-8: tables stay co
   until the answer; no spinner); *refused or failed* (the switch returns to its previous position, a line
   under the row says why in `--danger-text` with the `circle-alert` icon, linked by `aria-describedby`;
   « note gone » and « changed since you read it » each have their sentence, and the list is read again).
-  A closed note (`done:`/`expired:`) has no switch, as it had no button: its badges say its state. An invalid
+  A note with no frontmatter keeps its switch; the core refuses it (422, no head is ever created) and the refusal line says the note has no header to change. A closed note (`done:`/`expired:`) has no switch, as it had no button: its badges say its state. An invalid
   note keeps its switch and its problem sentence. When the clock is off the switch still writes, and the head
   line « clock off — nothing will run » stays. The « ask to suspend / resume » buttons are gone (the switch
   replaces them); « ＋ Ask for a new scheduled turn » stays and keeps its prompt. Desk and phone, light and
@@ -840,7 +840,7 @@ writes the rest); E-24 reads and writes (adds and edits entries); E-25 reads and
 link, dismisses, restores); E-28 reads; E-29 reads and writes (reorders, sets aside, guarded by a
 revision); E-30 reads the camera and writes nothing but the composer's text; E-31 reads. No control is
 *hidden* by role and none is *refused* by role: the product has no role check on these screens (E-30's camera
-refusal is *shown*, in the composer; E-23's clock-off state is *shown*, as a sentence, and the screen stays read-only). The
+refusal is *shown*, in the composer; E-23's clock-off state is *shown*, as a sentence, and the screen writes nothing but a note's `enabled:` line). The
 agent writes through each plugin's API or MCP server and sees none of them as a page; the calling
 agent and the developer have no plugin screen of their own (the developer sees them through the
 bench captures).
