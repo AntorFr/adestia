@@ -1,4 +1,4 @@
-import { createElement as h, useEffect, useState } from 'react'
+import { createElement as h, useEffect, useRef, useState } from 'react'
 
 const fmt = (iso, locale) =>
   iso ? new Date(iso).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' }) : '—'
@@ -14,8 +14,12 @@ const WORDS = {
     'until %when': 'jusqu’au %when',
     suspended: 'suspendue',
     'last %last · next %next': 'dernier %last · prochain %next',
-    'Ask to suspend': 'Demander la suspension',
-    'Ask to resume': 'Demander la reprise',
+    'Saving…': 'Enregistrement…',
+    'This schedule is gone: the list is read again.': 'Cette planification a disparu : la liste est relue.',
+    'This schedule changed since you read it: the list is read again.':
+      'Cette planification a changé depuis votre lecture : la liste est relue.',
+    'This note has no header to change.': 'Cette note n’a pas d’en-tête à modifier.',
+    'The change was not saved.': 'Le changement n’a pas été enregistré.',
     '＋ Ask for a new scheduled turn': '＋ Demander une nouvelle planification',
     'clock off': 'horloge coupée',
     active: 'actives',
@@ -37,6 +41,17 @@ export function table(locale) {
   return WORDS[String(locale ?? '').slice(0, 2)] ?? {}
 }
 
+/** The shell mounts this sprite once; plugins share its names, not its code. */
+const icon = (name) =>
+  h('svg', { className: 'adestia-icon', 'aria-hidden': true, focusable: false }, h('use', { href: `#adestia-i-${name}` }))
+
+// What the core's switch route answers, said to the reader.
+const REFUSALS = {
+  404: 'This schedule is gone: the list is read again.',
+  409: 'This schedule changed since you read it: the list is read again.',
+  422: 'This note has no header to change.',
+}
+
 const words = (locale) => {
   const said = table(locale)
   return (key, values = {}) => (said[key] ?? key).replace(/%(\w+)/g, (match, name) => values[name] ?? match)
@@ -47,14 +62,51 @@ export default function view(api) {
 
   function Planif() {
     const [state, setState] = useState({ loading: true, notes: [], enabled: false })
+    // Notes being written, and the sentence a refusal left under each row.
+    const [saving, setSaving] = useState({})
+    const [refused, setRefused] = useState({})
+    // A second click is ignored before React re-renders: the ref answers at once.
+    const writing = useRef(new Set())
 
-    useEffect(() => {
+    const load = () =>
       api
         .fetch('/api/plugin/planif/notes')
         .then((r) => r.json())
         .then((d) => setState({ loading: false, ...d }))
         .catch((e) => setState({ loading: false, notes: [], enabled: false, error: e.message }))
+
+    useEffect(() => {
+      load()
     }, [])
+
+    // The switch is controlled: it only moves once the file says so, so a
+    // refusal needs no undo — the position never left the file's.
+    async function flip(note, enabled) {
+      if (writing.current.has(note.id)) return
+      writing.current.add(note.id)
+      setSaving((s) => ({ ...s, [note.id]: true }))
+      setRefused(({ [note.id]: _, ...rest }) => rest)
+      let sentence = null
+      let reread = false
+      try {
+        const response = await api.fetch(`/api/schedule/notes/${encodeURIComponent(note.id)}/enabled`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ enabled, revision: note.revision }),
+        })
+        if (response.ok) reread = true
+        else {
+          sentence = REFUSALS[response.status] ?? 'The change was not saved.'
+          reread = response.status === 404 || response.status === 409
+        }
+      } catch {
+        sentence = 'The change was not saved.'
+      }
+      if (reread) await load()
+      writing.current.delete(note.id)
+      setSaving(({ [note.id]: _, ...rest }) => rest)
+      if (sentence) setRefused((r) => ({ ...r, [note.id]: sentence }))
+    }
 
     if (state.loading) return h('p', { className: 'planif-muted' }, t('Loading…'))
     if (state.error) return h('p', { className: 'planif-problem' }, state.error)
@@ -78,8 +130,31 @@ export default function view(api) {
             { key: 'l', className: 'planif__list' },
             state.notes.map((note) =>
               h('li', { key: note.id, className: 'planif__note' }, [
+                h('div', { key: 's', className: 'planif__setting' }, [
+                  h('strong', { key: 'n', id: `planif-title-${note.id}` }, note.title),
+                  !note.done &&
+                    !note.expired &&
+                    h('span', { key: 'c', className: 'planif__control' }, [
+                      // State is never carried by position and colour alone.
+                      !note.enabled && h('span', { key: 'd', className: 'planif-off' }, t('suspended')),
+                      saving[note.id] && h('span', { key: 'g', className: 'planif-muted', role: 'status' }, t('Saving…')),
+                      // Only `enabled:` is written from here; the prompt, the
+                      // cadence and the creation stay with the AGENT.
+                      h('input', {
+                        key: 'i',
+                        type: 'checkbox',
+                        role: 'switch',
+                        className: 'adestia-toggle',
+                        'aria-labelledby': `planif-title-${note.id}`,
+                        'aria-busy': saving[note.id] ? 'true' : undefined,
+                        'aria-describedby': refused[note.id] ? `planif-refusal-${note.id}` : undefined,
+                        checked: note.enabled,
+                        disabled: Boolean(saving[note.id]),
+                        onChange: (event) => flip(note, event.target.checked),
+                      }),
+                    ]),
+                ]),
                 h('div', { key: 'r', className: 'planif__row' }, [
-                  h('strong', { key: 'n' }, note.title),
                   h('span', { key: 'e', className: 'planif-every' }, note.at ?? note.every ?? '—'),
                   // A mission's whole story, one badge at a time: a deadline
                   // ahead, or how it ended. An expired mission stays visible —
@@ -91,12 +166,14 @@ export default function view(api) {
                     !note.done &&
                     !note.expired &&
                     h('span', { key: 'u', className: 'planif-every' }, t('until %when', { when: note.until })),
-                  !note.enabled &&
-                    !note.done &&
-                    !note.expired &&
-                    h('span', { key: 'd', className: 'planif-off' }, t('suspended')),
                   note.problem && h('span', { key: 'p', className: 'planif-problem' }, note.problem),
                 ]),
+                refused[note.id] &&
+                  h(
+                    'p',
+                    { key: 'f', id: `planif-refusal-${note.id}`, className: 'planif__refusal' },
+                    [icon('circle-alert'), t(refused[note.id])],
+                  ),
                 h(
                   'div',
                   { key: 'w', className: 'planif-muted' },
@@ -105,27 +182,6 @@ export default function view(api) {
                 // The prompt itself: a scheduled turn nobody can read is a
                 // scheduled turn nobody can predict.
                 h('pre', { key: 'b', className: 'planif__body' }, note.body),
-                // A closed mission offers no buttons: its story is over, and
-                // reopening one is a conversation, not a click.
-                !note.done &&
-                  !note.expired &&
-                  h(
-                    'button',
-                    {
-                      key: 'a',
-                      className: 'planif__ask',
-                      // Edited through the AGENT, never from here: the body of
-                      // one of these runs verbatim as a prompt, and a UI writing
-                      // it directly would be a second author on an executable.
-                      onClick: () =>
-                        api.ask(
-                          note.enabled
-                            ? `Suspends la tâche planifiée « ${note.title} » (enabled: false dans sa note).`
-                            : `Réactive la tâche planifiée « ${note.title} ».`,
-                        ),
-                    },
-                    t(note.enabled ? 'Ask to suspend' : 'Ask to resume'),
-                  ),
               ]),
             ),
           ),
