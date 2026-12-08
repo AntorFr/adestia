@@ -30,8 +30,8 @@ async function notesFor(files) {
 const crlf = (text) => text.replace(/\n/g, '\r\n')
 const note = (front) => `---\n${front}\n---\n\nFais le point.\n`
 
-/** the fields a screen row is drawn from, without the title (it differs by design) */
-const read = (n) => Object.fromEntries(Object.entries(n).filter(([k]) => k !== 'title' && k !== 'id'))
+/** the fields a screen row is drawn from, without the title (it differs by design), nor the revision (a hash of the bytes, which differ between twins) */
+const read = (n) => Object.fromEntries(Object.entries(n).filter(([k]) => k !== 'title' && k !== 'id' && k !== 'revision'))
 
 test('planif API: at:, enabled: and until: of a CRLF note read as those of its LF twin', async () => {
   const cases = {
