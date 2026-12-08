@@ -39,6 +39,7 @@ Déploiement des instances Alfred, Skippy et Nestor : **non attesté ici** (dern
 - `adestia-decouverte-renommer` (AD-39, B-35, E-3/E-37) : `POST /api/folders/rename` `{path,name}` → 200 `{path, unrewritten}` / 404 / 409 / 403 / 400 / 422 (`routes/pages.ts`, `folder-links.ts`) ; bouton Rename (`app/RenameFolder.tsx`) et notice « n pages pointent encore… ». **Reste** : supprimer ou déplacer un dossier, alias de l'ancien nom (hors tranche). **Piège** : un dossier d'app, configuré ou multi-store répond 422 ; le droit exige l'écriture dans le dossier ET son parent ; un store en lecture seule garde ses liens et compte dans `unrewritten`.
 
 ## Défauts connus
+- Interrupteur d'E-23 (`adestia-planif-interrupteur`) : le plugin `planif` lit `<espace>/planif` en dur, alors que la route d'écriture et l'horloge lisent `workspace.planif` (`app.ts`, `start.ts`) ; si la clé change, l'écran liste un dossier et l'interrupteur répond « disparue » (404). Et le 422 d'une note devenue close entre la lecture et le clic affiche la phrase « sans en-tête » (le plugin ne distingue pas les deux 422).
 La liste de référence est dans [ARCHITECTURE.md](../ARCHITECTURE.md), section « Known defects ». Les défauts catalogues d'options git et de liens symboliques sont corrigés par `main` et n'y figurent plus.
 
 Compléments encore visibles dans le code :
