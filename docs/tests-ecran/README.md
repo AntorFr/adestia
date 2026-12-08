@@ -98,6 +98,7 @@ ligne `sans-porte` n'a pas de raison ; un inventaire `complet` a perdu la ligne 
 ### bench-plugins-shell
 
 - `bench/tests/plugins-besoin.test.mjs`
+- `bench/tests/planif-interrupteur-besoin.test.mjs`
 - `bench/tests/plugins-chargements-besoin.test.mjs`
 - `bench/tests/plugins-chargements-ensemble.test.mjs`
 - `bench/tests/plugins-chargements-retry-besoin.test.mjs`

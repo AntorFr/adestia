@@ -20,19 +20,9 @@ export const NOTES = {
   'int-invalide': '---\ntitle: Interrupteur invalide\nevery: 5m\n---\n\nTrop rapide.\n',
 }
 
-const two = (n) => String(n).padStart(2, '0')
-
 export default async function seed(ctx) {
   const yaml = await besoinPages(ctx)
   for (const [id, text] of Object.entries(NOTES)) await put(ctx.workspace, `planif/${id}.md`, text)
-  // Three notes due one minute ago (`at:`), each last run an hour ago, on an instance whose clock is on:
-  // the clock's next tick runs the ones that are active.
-  const due = new Date(Date.now() - 60_000)
-  const at = `${two(due.getHours())}:${two(due.getMinutes())}`
-  for (const id of ['clk-temoin', 'clk-suspendue', 'clk-reactivee']) {
-    await put(ctx.workspace, `planif/${id}.md`, `---\ntitle: Horloge ${id}\nat: ${at}\n---\n\nPrompt ${id}.\n`)
-  }
-  const hourAgo = Date.now() - 3_600_000
-  await put(ctx.dataDir, 'schedule-state.json', JSON.stringify({ lastRun: { 'clk-temoin': hourAgo, 'clk-suspendue': hourAgo, 'clk-reactivee': hourAgo } }) + '\n')
+  // The clock is on: the test writes the notes that fall due on its tick (their time depends on the hour it runs).
   return `${yaml}\nschedule:\n  enabled: true\n`
 }

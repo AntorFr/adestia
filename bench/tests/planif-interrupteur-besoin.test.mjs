@@ -103,6 +103,12 @@ describe('B-P12 · the switch writes only `enabled:`, through the core (no brows
   let clockHour
   before(async () => {
     instance = await startInstance('besoin-planif-interrupteur', 'en')
+    // Three notes due one minute ago (`at:`), each last run an hour ago: the clock's next tick runs the active ones.
+    const due = new Date(Date.now() - 60_000)
+    const at = `${String(due.getHours()).padStart(2, '0')}:${String(due.getMinutes()).padStart(2, '0')}`
+    for (const id of ['clk-temoin', 'clk-suspendue', 'clk-reactivee']) await write(instance, id, `---\ntitle: Horloge ${id}\nat: ${at}\n---\n\nPrompt ${id}.\n`)
+    const hourAgo = Date.now() - 3_600_000
+    await writeFile(instance.state, JSON.stringify({ lastRun: { 'clk-temoin': hourAgo, 'clk-suspendue': hourAgo, 'clk-reactivee': hourAgo } }) + '\n')
     // The clock's first tick comes 30 s after boot: flip now. `clk-suspendue` is suspended for good,
     // `clk-reactivee` is suspended then resumed, `clk-temoin` is left alone.
     const rev = async (id) => (await noteOf(instance, id)).revision
