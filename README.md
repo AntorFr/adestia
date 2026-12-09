@@ -116,7 +116,9 @@ Adestia's own interface.
 - **A + to create**: beside Ask on the home and in the header of a folder, it lists what can be
   created here. That is **New folder** (a name reduced to a slug, then the empty folder, which shows as a tile)
   and one line per creation an enabled plugin declares in its manifest (`creations`): Project status,
-  Journal and Liste de tâches for the official plugins; turning a plugin off removes its line. Nothing is offered where the folder is read-only. To see it:
+  Journal and Liste de tâches for the official plugins; turning a plugin off removes its line. In a folder
+  that can be written, **New page** (a core entry, with or without plugins) asks for a title only and opens
+  the empty page it writes in editing; it is not offered on the home. Nothing is offered where the folder is read-only. To see it:
   `npm run build`, then `node bench/launch.mjs --engine fake --seed plugins` (the seed that enables the official plugins).
 - **A project summary page**: a page typed `project-summary` shows the projects (pages of type `project-management`) as a table with the columns the user defines: Name (a link to the project) then one column per line of its `columns:` frontmatter (`field | Name | type | edit`, type `text`, `number`, `date` or `list: A, B, C`; without any, Status, Start and Due). `scope` is `children` (default), `subtree` or `space`. Sort on a column, cumulative filters, and a column marked `edit` is changed in place (written to the project's own page). The **Table settings** sheet sets scope and columns on a writable page; **New from template → Project summary** creates the page. To see it: `npm run build`, then `node bench/launch.mjs --engine fake --seed synthese` (`SYNTHESE_N=500` adds 500 projects and the page `masse/synthese.md`; without it that page does not exist). Open `#/page/p/synthese.md` (scope children; `p/sub.md` subtree, `p/space.md` space, `p/bad.md` unreadable lines and an unknown scope, `p/empty-here.md` empty scope; `masse/synthese.md` with the 500).
 - **Pages both hands write**: markdown files with a closed vocabulary of typed
