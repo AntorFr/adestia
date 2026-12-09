@@ -67,13 +67,22 @@ export default function view(api) {
     const [refused, setRefused] = useState({})
     // A second click is ignored before React re-renders: the ref answers at once.
     const writing = useRef(new Set())
+    // A refusal whose row the reread removed (note gone) has no row to sit
+    // under: the screen says it, above the list.
+    const [notice, setNotice] = useState(null)
 
     const load = () =>
       api
         .fetch('/api/plugin/planif/notes')
         .then((r) => r.json())
-        .then((d) => setState({ loading: false, ...d }))
-        .catch((e) => setState({ loading: false, notes: [], enabled: false, error: e.message }))
+        .then((d) => {
+          setState({ loading: false, ...d })
+          return d.notes
+        })
+        .catch((e) => {
+          setState({ loading: false, notes: [], enabled: false, error: e.message })
+          return null
+        })
 
     useEffect(() => {
       load()
@@ -86,6 +95,7 @@ export default function view(api) {
       writing.current.add(note.id)
       setSaving((s) => ({ ...s, [note.id]: true }))
       setRefused(({ [note.id]: _, ...rest }) => rest)
+      setNotice(null)
       let sentence = null
       let reread = false
       try {
@@ -102,10 +112,11 @@ export default function view(api) {
       } catch {
         sentence = 'The change was not saved.'
       }
-      if (reread) await load()
+      const notes = reread ? await load() : undefined
       writing.current.delete(note.id)
       setSaving(({ [note.id]: _, ...rest }) => rest)
-      if (sentence) setRefused((r) => ({ ...r, [note.id]: sentence }))
+      if (sentence && notes && !notes.some((n) => n.id === note.id)) setNotice(sentence)
+      else if (sentence) setRefused((r) => ({ ...r, [note.id]: sentence }))
     }
 
     if (state.loading) return h('p', { className: 'planif-muted' }, t('Loading…'))
@@ -122,6 +133,9 @@ export default function view(api) {
           state.enabled ? t('clock running') : t('clock off — nothing will run'),
         ),
       ]),
+
+      notice &&
+        h('p', { key: 'notice', className: 'planif__refusal', role: 'status' }, [icon('circle-alert'), t(notice)]),
 
       state.notes.length === 0
         ? h('p', { key: 'e', className: 'planif-muted' }, t('No scheduled note yet.'))

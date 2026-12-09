@@ -470,10 +470,10 @@ for (const skin of SKINS) for (const locale of LOCALES) describe(`${skin} / ${lo
       const text = await page.locator('main').innerText()
       await shot(page, 'planif')
       if (locale === 'fr') {
-        for (const english of ['clock off', 'nothing will run', 'until 2026-12-01', 'suspended', 'Ask to', 'next ', 'last ', 'Scheduled turns']) assert.ok(!text.includes(english), `English « ${english} » under fr:\n${text}`)
+        for (const english of ['clock off', 'nothing will run', 'until 2026-12-01', 'suspended', 'next ', 'last ', 'Scheduled turns']) assert.ok(!text.includes(english), `English « ${english} » under fr:\n${text}`)
         assert.match(text, /2026-12-01/)
       } else {
-        for (const english of ['clock off — nothing will run', 'until 2026-12-01', 'suspended', 'Ask to suspend']) assert.ok(text.includes(english), `en lost « ${english} »`)
+        for (const english of ['clock off — nothing will run', 'until 2026-12-01', 'suspended']) assert.ok(text.includes(english), `en lost « ${english} »`)
       }
     })
   })

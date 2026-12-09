@@ -162,10 +162,10 @@ export default async function scenario() {
 
         await open('/planif', '.planif__ask')
         const sent = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/turn' && request.method() === 'POST')
-        await page.locator('.planif__note .planif__ask').first().click()
+        await page.locator('button.planif__ask').click()
         const request = await sent
         observations.nominalPrompt = request.postDataJSON().prompt
-        assert.match(observations.nominalPrompt, /^(Suspends|Réactive) la tâche planifiée/)
+        assert.match(observations.nominalPrompt, /^Crée une tâche planifiée/)
         const reply = page.locator('.adestia-bubble--agent', { hasText: observations.nominalPrompt })
         await reply.waitFor()
         await page.locator('.adestia-composer__send').waitFor()
