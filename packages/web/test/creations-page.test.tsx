@@ -44,7 +44,7 @@ describe('E-38: where « New page » is offered', () => {
 })
 
 type Call = { url: string; method: string; body?: string }
-function mount(opts: { locale?: 'en' | 'fr'; writable?: string[]; pages?: any[]; put?: () => Response; variant?: 'plus' | 'empty'; folder?: string } = {}) {
+function mount(opts: { locale?: 'en' | 'fr'; writable?: string[]; pages?: any[]; put?: () => Response; variant?: 'plus' | 'buttons'; folder?: string } = {}) {
   const calls: Call[] = []
   const fetchImpl = vi.fn(async (url: any, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
@@ -118,7 +118,7 @@ describe.each([
 
 describe('E-38: the empty-state buttons of a writable folder', () => {
   it('offer New page and write the page', async () => {
-    const { calls, openPage } = mount({ variant: 'empty' })
+    const { calls, openPage } = mount({ variant: 'buttons' })
     fireEvent.click(await screen.findByRole('button', { name: /New page/ }))
     await screen.findByRole('radio', { name: /New page/ })
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Hello' } })
