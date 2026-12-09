@@ -53,7 +53,7 @@ type Step =
   | { readonly at: 'template'; readonly source: TemplateSource }
   | undefined
 
-/** The seed a `template` creation names: the plugin's own static route, listed in its `templates` or not. */
+/** The seed a `template` creation names: a core seed (no plugin), or the plugin's own static route, listed in its `templates` or not. */
 function sourceOf(creation: Creation, plugins: readonly LoadedPlugin[]): TemplateSource | undefined {
   if (!('template' in creation.action)) return undefined
   const wanted = creation.action.template
