@@ -36,7 +36,7 @@ export interface SectionProps {
   /** The stores this instance composes. Empty when there is only one. */
   readonly stores?: readonly StoreInfo[]
   readonly openSection: (path: string) => void
-  readonly openPage: (path: string, store?: string) => void
+  readonly openPage: (path: string, store?: string, editing?: boolean) => void
   /** False until the shell's index has answered: the empty state waits for it. */
   readonly ready?: boolean
   /** The shell's translator; identity in English. */

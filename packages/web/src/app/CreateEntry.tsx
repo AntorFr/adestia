@@ -29,7 +29,7 @@ export interface CreateEntryProps {
   readonly pages?: readonly IndexEntry[]
   readonly stores?: readonly StoreInfo[]
   readonly locale?: string
-  readonly openPage?: (path: string, store?: string) => void
+  readonly openPage?: (path: string, store?: string, editing?: boolean) => void
   readonly t: (key: string) => string
 }
 

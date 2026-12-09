@@ -70,7 +70,10 @@ export function App({ fetchImpl: baseFetch = fetch }: { fetchImpl?: typeof fetch
    * The editor module is fetched ALONGSIDE the page rather than at boot: it is
    * the heaviest thing the shell can load, and most sessions never open one.
    */
-  const openPage = useCallback((path: string, store?: string) => {
+  // A page just created by « New page » opens in editing (B-nouvelle-page-1); any other opening reads.
+  const [fresh, setFresh] = useState<string | undefined>()
+  const openPage = useCallback((path: string, store?: string, editing?: boolean) => {
+    setFresh(editing ? path : undefined)
     location.hash = pageRoute(path, store)
   }, [])
 
@@ -292,6 +295,7 @@ export function App({ fetchImpl: baseFetch = fetch }: { fetchImpl?: typeof fetch
           settings={settings}
           settingsPage={settingsPage}
           page={page}
+          freshPage={fresh}
           pageProblem={pageProblem}
           pageLoading={pageLoading}
           retryPage={retryPage}

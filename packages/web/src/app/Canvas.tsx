@@ -67,6 +67,8 @@ export interface CanvasProps {
   readonly settings: { page: PrefsPage; item?: string } | undefined
   readonly settingsPage: PrefsPage | undefined
   readonly page: PageDocument | undefined
+  /** The path of a page just created to be written: it opens in editing. */
+  readonly freshPage?: string | undefined
   readonly pageProblem: { path: string; status: number } | undefined
   /** The address asks for a page that has not answered yet. */
   readonly pageLoading?: boolean
@@ -79,7 +81,7 @@ export interface CanvasProps {
   readonly mount: EditorMount | undefined
   readonly section: string | undefined
   readonly channel: ChatChannel
-  readonly openPage: (path: string, store?: string) => void
+  readonly openPage: (path: string, store?: string, editing?: boolean) => void
   readonly openSection: (path: string) => void
   readonly openPlugin: (plugin: LoadedPlugin) => void
   readonly closeApp: () => void
@@ -134,6 +136,7 @@ export function Canvas(props: CanvasProps) {
         <Editor
           page={page}
           fetchImpl={props.fetchImpl}
+          {...(props.freshPage === page.path ? { startEditing: true } : {})}
           {...(props.onEditing ? { onEditing: props.onEditing } : {})}
           {...(props.incoming ? { incoming: props.incoming } : {})}
           {...(props.reloadPage ? { onReload: props.reloadPage } : {})}

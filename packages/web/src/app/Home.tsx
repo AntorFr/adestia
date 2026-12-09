@@ -49,7 +49,7 @@ export interface HomeProps {
   readonly onFolderCreated?: (path: string) => void | Promise<void>
   readonly openPlugin: (plugin: LoadedPlugin) => void
   readonly openSection: (path: string) => void
-  readonly openPage: (path: string, store?: string) => void
+  readonly openPage: (path: string, store?: string, editing?: boolean) => void
   /** Puts the cursor in the composer — what the search affordance actually does. */
   readonly focusComposer: () => void
   /** The shell's translator; identity in English. */

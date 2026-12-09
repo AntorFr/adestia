@@ -28,7 +28,7 @@ export interface NewFromTemplateProps {
   readonly stores: readonly StoreInfo[]
   readonly fetchImpl: typeof fetch
   readonly locale: Locale
-  readonly openPage: (path: string, store?: string) => void
+  readonly openPage: (path: string, store?: string, editing?: boolean) => void
   readonly t: (key: string) => string
 }
 
@@ -147,7 +147,7 @@ export function TemplateSheet({ folder, writableFolders, creation = false, sourc
       if (!alive.current) return
       if (answer.ok) {
         onClose()
-        openPage(path, store)
+        openPage(path, store, selected?.source.id === 'core/page')
         return
       }
       const body = answer.ok ? undefined : (answer.data as { candidates?: { store: string }[]; revision?: string } | undefined)
