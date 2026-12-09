@@ -291,7 +291,7 @@ function ImageCard({
       onClick={onChoose}
       onKeyDown={onKeyDown}
     >
-      {card.image ? <img className="adestia-imagecard__image" src={card.image} alt="" /> : <span className="adestia-imagecard__image adestia-imagecard__image--none" aria-hidden="true" />}
+      {card.image ? <img className="adestia-imagecard__image" src={card.image} alt="" /> : null}
       <span className="adestia-imagecard__name">{card.name}</span>
       {card.line ? <span className="adestia-imagecard__line">{card.line}</span> : null}
     </div>
