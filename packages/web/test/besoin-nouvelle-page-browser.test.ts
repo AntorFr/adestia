@@ -118,9 +118,10 @@ for (const locale of ['en', 'fr'] as const) {
         expect(answer.status()).toBeLessThan(300)
         await page.waitForURL(new RegExp(`#/page/projets/${slug}`), { timeout: T(15_000) })
         await page.getByText(title, { exact: false }).first().waitFor({ timeout: T(20_000) })
-        // E-4, read-write (docs/ecrans.md: « the page is read-write »): its Edit control is there and edits the empty page
-        await page.getByRole('button', { name: locale === 'en' ? 'Edit' : 'Modifier', exact: true }).click({ timeout: T(20_000) })
+        // E-4 opens already in editing (docs/ecrans.md E-36): no click on Edit, the editor is live, Done and Add block are there
         await page.locator('.ProseMirror[contenteditable="true"]').first().waitFor({ timeout: T(20_000) })
+        await page.getByRole('button', { name: locale === 'en' ? 'Done' : 'Terminé', exact: true }).waitFor({ timeout: T(20_000) })
+        await page.getByRole('button', { name: locale === 'en' ? 'Add block' : 'Ajouter un bloc' }).first().waitFor({ timeout: T(20_000) })
         await shot(page, `ouverte-${locale}-${size}`)
         const text = (await markdown(instance.url, `projets/${slug}.md`)) ?? ''
         expect(text).toMatch(new RegExp(`^---\\ntitle: ${title}\\n---\\n`))
