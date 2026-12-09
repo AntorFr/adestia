@@ -253,6 +253,8 @@ const FR: Readonly<Record<string, string>> = {
   'A name': 'Un nom',
   Create: 'Créer',
   'New folder': 'Nouveau dossier',
+  'New page': 'Nouvelle page',
+  'An empty page, with just a title.': 'Une page vide, avec seulement un titre.',
   'An empty folder to group pages.': 'Un dossier vide pour regrouper des pages.',
   'New…': 'Nouveau…',
   'Folder name': 'Nom du dossier',

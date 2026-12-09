@@ -20,6 +20,8 @@ export interface CreationDeclaration {
   /** Where it is offered; absent means both. */
   readonly where?: readonly ('home' | 'folder')[]
   readonly action: CreationAction
+  /** Core only: offered in a folder the caller can write (never on the home), a plugin's template keeps its own rule. */
+  readonly writableFolderOnly?: boolean
 }
 
 /** An entry of the list: a declaration, with the plugin that brought it (none for the core). */
@@ -36,10 +38,20 @@ export const CORE_CREATIONS: readonly CreationDeclaration[] = [
     where: ['home', 'folder'],
     action: { folder: true },
   },
+  {
+    id: 'page',
+    label: 'New page',
+    line: 'An empty page, with just a title.',
+    icon: 'file-text',
+    where: ['folder'],
+    writableFolderOnly: true,
+    action: { template: 'core/page' },
+  },
 ]
 
 function allowed(creation: CreationDeclaration, place: CreationPlace, writableFolders: readonly string[]): boolean {
   if (creation.where && !creation.where.includes(place.at)) return false
+  if (creation.writableFolderOnly) return place.at === 'folder' && writableFolders.includes(place.folder)
   if ('folder' in creation.action) return writableFolders.includes(place.at === 'home' ? '' : place.folder)
   // From the home a template is written in a folder the user picks: one must be writable.
   if (place.at === 'home') return writableFolders.length > 0
