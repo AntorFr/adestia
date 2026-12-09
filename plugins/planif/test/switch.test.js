@@ -174,3 +174,27 @@ test('E-23 the switch is a real checkbox: Space on the focused input flips it', 
   assert.equal(server.posts.length, 1)
   root.unmount()
 })
+
+for (const [locale, phrase] of [
+  ['fr', 'Cette planification a disparu : la liste est relue.'],
+  ['en', 'This schedule is gone: the list is read again.'],
+]) {
+  test(`E-23 gone note (${locale}): the row leaves with the reread, the screen says why above the list`, async () => {
+    const { api, server } = core({ status: 404 })
+    api.locale = locale
+    const post = api.fetch
+    api.fetch = async (url, init) => {
+      if (init?.method === 'POST') server.notes = server.notes.filter((n) => !url.includes(`/notes/${n.id}/`))
+      return post(url, init)
+    }
+    const { document, root } = await mount(view, api, '#/planif')
+    sw(document, 'Actif').click()
+    await settle()
+    assert.equal(sw(document, 'Actif'), undefined, 'row is gone after the reread')
+    const line = [...document.querySelectorAll('[role=status]')].find((p) => p.textContent.includes(phrase))
+    assert.ok(line, document.body.textContent)
+    assert.match(line.querySelector('use').getAttribute('href'), /circle-alert$/)
+    assert.ok(!line.closest('li'), 'not inside a row')
+    root.unmount()
+  })
+}
