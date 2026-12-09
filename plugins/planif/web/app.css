@@ -11,3 +11,8 @@
 .planif-on { color: var(--success-text); font-size: var(--text-sm); }
 .planif-off { color: var(--text-faint); font-size: var(--text-sm); }
 .planif-problem { color: var(--danger-text); font-size: var(--text-sm); }
+.planif__setting { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 44px; }
+.planif__control { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.planif__refusal { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; color: var(--danger-text); font-size: var(--text-sm); }
+/* Scrolled to from down the list: clear the sticky header above the screen. */
+.planif__refusal--screen { scroll-margin-top: 5rem; }

@@ -127,7 +127,7 @@ workspace:
   root: ./workspace
   pages: pages
   memory: memory
-  planif: planif
+  planif: planif   # read by the clock and the switch route; the Planifications screen always reads <workspace>/planif
   # Memory can be composed of SEVERAL places — a personal one, a circle shared
   # with other people. On screen they are one tree: a domain is not filed in a
   # store, it is the union of what each one carries, and a page's name never

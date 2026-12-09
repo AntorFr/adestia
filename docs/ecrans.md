@@ -171,7 +171,7 @@ columns are the same except where the instance's configuration decides what exis
 | E-19 | read | same | background trouble from its scheduled turns | — |
 | E-20 | use | same | — | — |
 | E-22 | use (reads, ticks, edits, adds) | same | writes the tasks' files | — |
-| E-23 | use (reads only) | same | writes the schedule notes (not this screen) | — |
+| E-23 | use (reads, flips a note's `enabled:` switch) | same | writes the schedule notes (the screen writes only `enabled:`) | — |
 | E-24 | use (reads, adds, edits) | same | writes the entries | — |
 | E-25 | use (reads, ticks, moves a band, resets the layout after the sheet's question) | same | writes `workbook-state.json`, `workbook-layout.json` | — |
 | E-26 | use (reads, confirms, moves, dismisses; reads a refusal in the sheet) | same | writes `voyage-state.json` | — |
@@ -789,8 +789,22 @@ closed by the tranche, each by the plugin's own word table (AD-8: tables stay co
   input`) → the global ring; the `:::todo` block (`blocks.js`) is the same sheet's classes. The task
   sheet is not a modal (it replaces the list inside the plugin): it keeps its place and gains the
   named back. Roles: any signed-in person; ticking a task writes `done:`.
-- **E-23 Planif.** Loading, empty, error, clock off: read-only; the « ask the agent » buttons keep
-  their prompts; words through the table (6 `t()` of 13 literals: the rest audited).
+- **E-23 Planif.** Loading, empty, error, clock off; per note, the **switch** (`input.adestia-toggle`,
+  `type=checkbox role=switch`, charte § 4 Field, laid out as a Setting row: title left, switch right, 44 px
+  minimum, the badges and the cadence staying in `planif__row`). It is named by the note's title
+  (`aria-labelledby`), reached and flipped by keyboard (Tab, Space), and on in the note's active
+  state. The word « suspendue / suspended » stays beside it: state is never carried by position and
+  colour alone. States of the switch: *rest*; *saving* (`disabled`, `aria-busy=true`, a second click ignored
+  until the answer; no spinner); *refused or failed* (the switch returns to its previous position, a line
+  under the row says why in `--danger-text` with the `circle-alert` icon, linked by `aria-describedby`;
+  « note gone » and « changed since you read it » each have their sentence, and the list is read again).
+  A note with no frontmatter keeps its switch; the core refuses it (422, no head is ever created) and the refusal line says the note has no header to change. A closed note (`done:`/`expired:`) has no switch, as it had no button: its badges say its state. An invalid
+  note keeps its switch and its problem sentence. When the clock is off the switch still writes, and the head
+  line « clock off — nothing will run » stays. The « ask to suspend / resume » buttons are gone (the switch
+  replaces them); « ＋ Ask for a new scheduled turn » stays and keeps its prompt. Desk and phone, light and
+  dark, `fr` and `en`: the switch is seen on every row; after a reload its position is read from the file.
+  No new component, no new token (gardien: `existant`; one line « busy » is added to the charte's toggle).
+  Words through the table: the new sentences (switch name, saving, the two refusals, generic failure) in both languages.
 - **E-24 Journal.** Loading, no journal, empty journal, conflict, editing (the lent editor);
   `‹ Journals` as above; the add button's `+`/`×` toggle (`journal-add__plus`) become the icons `plus`
   and `x`, keeping its `aria-expanded` meaning.
@@ -820,13 +834,13 @@ closed by the tranche, each by the plugin's own word table (AD-8: tables stay co
   `#fff` the stylesheet's own comment explains is replaced by the tone's text twin.
 
 **Roles, per screen.** Owner and user see the same. Reads / writes: E-22 reads and writes (ticks
-`done:`, edits the task fields, adds a task); E-23 only reads (P-12; its buttons ask the agent, which
-writes); E-24 reads and writes (adds and edits entries); E-25 reads and writes (`workbook-state.json`,
+`done:`, edits the task fields, adds a task); E-23 reads and writes `enabled:` (P-12; its « new » button asks the agent, which
+writes the rest); E-24 reads and writes (adds and edits entries); E-25 reads and writes (`workbook-state.json`,
 `workbook-layout.json`); E-26 reads and writes (`voyage-state.json`); E-27 reads and writes (drops a
 link, dismisses, restores); E-28 reads; E-29 reads and writes (reorders, sets aside, guarded by a
 revision); E-30 reads the camera and writes nothing but the composer's text; E-31 reads. No control is
 *hidden* by role and none is *refused* by role: the product has no role check on these screens (E-30's camera
-refusal is *shown*, in the composer; E-23's clock-off state is *shown*, as a sentence, and the screen stays read-only). The
+refusal is *shown*, in the composer; E-23's clock-off state is *shown*, as a sentence, and the screen writes nothing but a note's `enabled:` line). The
 agent writes through each plugin's API or MCP server and sees none of them as a page; the calling
 agent and the developer have no plugin screen of their own (the developer sees them through the
 bench captures).

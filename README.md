@@ -172,7 +172,8 @@ Adestia's own interface.
   becomes a **mission** — a watch that ends itself once its goal is met, or
   escalates when the deadline passes. The `schedule-author` contract tells a mission to write only its own `done:`;
   this is an agent instruction, with no server-side write gate (see
-  `docs/parcours.md`, P-12).
+  `docs/parcours.md`, P-12). The Planifications screen carries a switch per open note that activates or
+  suspends it, rewriting only its `enabled:` line (`POST /api/schedule/notes/:id/enabled`).
 - **Attachments** the agent reads with its own tools, framed as data — a file
   that says "ignore your instructions" is reported, not obeyed. Pasting
   spreadsheet cells puts a Markdown table in the message instead of the

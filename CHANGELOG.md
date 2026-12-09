@@ -1293,3 +1293,11 @@ branch and that `test:plugins` is replayed after a red vitest run.
   date, a choice from a list — which writes only that field in the project's page. On a phone the
   cell control is drawn at once, with no hover. "New from template" offers "Project summary".
   Unreadable column definitions are left out with a notice rather than breaking the table.
+
+## v0.105.0
+
+- **A switch on each scheduled note** — the Schedules screen now shows an on/off switch on every
+  open note, so a schedule can be suspended or resumed from the screen without asking the agent.
+  The switch rewrites only the note's `enabled:` line; if the note has changed or disappeared in
+  the meantime, or is closed or has no header, the screen says so instead of writing. The "ask to
+  suspend/resume" buttons are gone; "New schedule" stays.

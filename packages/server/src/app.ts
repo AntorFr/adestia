@@ -29,6 +29,7 @@ import { registerOidc } from './routes/oidc.js'
 import { registerMcp } from './routes/mcp.js'
 import { registerFiles } from './routes/files.js'
 import { registerPages } from './routes/pages.js'
+import { registerSchedule } from './routes/schedule.js'
 import { registerArming } from './routes/arming.js'
 import { registerConversations } from './routes/conversations.js'
 import { registerInstance, type SkinPayload } from './routes/instance.js'
@@ -341,6 +342,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     plugins,
     configured: [config.workspace.memory, config.workspace.planif],
   })
+  registerSchedule(app, { dir: join(config.workspace.root, config.workspace.planif) })
   // The agent writes these files with its own tools, past every route above;
   // the feed is how a shell already on screen learns they changed.
   registerEvents(app, { stores, watch: config.workspace.watch })

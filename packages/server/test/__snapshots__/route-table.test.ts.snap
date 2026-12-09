@@ -61,6 +61,7 @@ exports[`the route table > lists every route of a fully-equipped instance, the c
   "PUT /api/folders/settings",
   "GET /api/pages/*",
   "PUT /api/pages/*",
+  "POST /api/schedule/notes/:id/enabled",
   "GET /api/events",
   "GET /api/settings",
   "PUT /api/settings",
