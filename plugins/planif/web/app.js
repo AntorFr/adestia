@@ -140,7 +140,7 @@ export default function view(api) {
       ]),
 
       notice &&
-        h('p', { key: 'notice', ref: noticeRef, className: 'planif__refusal', role: 'status' }, [icon('circle-alert'), t(notice)]),
+        h('p', { key: 'notice', ref: noticeRef, className: 'planif__refusal planif__refusal--screen', role: 'status' }, [icon('circle-alert'), t(notice)]),
 
       state.notes.length === 0
         ? h('p', { key: 'e', className: 'planif-muted' }, t('No scheduled note yet.'))
