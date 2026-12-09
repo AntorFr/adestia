@@ -35,7 +35,7 @@ describe('pluginCreations', () => {
   it('respects where', () => {
     const p = pluginCreations([{ id: 'p', creations: [{ ...creation, where: ['folder'] }] }])
     expect(creationsFor({ at: 'home' }, [''], p).map((c) => c.id)).toEqual(['folder'])
-    expect(creationsFor({ at: 'folder', folder: 'a' }, ['a'], p).map((c) => c.id)).toEqual(['folder', 'meeting'])
+    expect(creationsFor({ at: 'folder', folder: 'a' }, ['a'], p).map((c) => c.id)).toEqual(['folder', 'page', 'meeting'])
   })
 })
 
