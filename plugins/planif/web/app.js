@@ -70,6 +70,11 @@ export default function view(api) {
     // A refusal whose row the reread removed (note gone) has no row to sit
     // under: the screen says it, above the list.
     const [notice, setNotice] = useState(null)
+    const noticeRef = useRef(null)
+    // The click was somewhere down the list: bring the sentence into view.
+    useEffect(() => {
+      if (notice) noticeRef.current?.scrollIntoView?.({ block: 'nearest' })
+    }, [notice])
 
     const load = () =>
       api
@@ -135,7 +140,7 @@ export default function view(api) {
       ]),
 
       notice &&
-        h('p', { key: 'notice', className: 'planif__refusal', role: 'status' }, [icon('circle-alert'), t(notice)]),
+        h('p', { key: 'notice', ref: noticeRef, className: 'planif__refusal', role: 'status' }, [icon('circle-alert'), t(notice)]),
 
       state.notes.length === 0
         ? h('p', { key: 'e', className: 'planif-muted' }, t('No scheduled note yet.'))
