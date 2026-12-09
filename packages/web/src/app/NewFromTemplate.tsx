@@ -147,7 +147,8 @@ export function TemplateSheet({ folder, writableFolders, creation = false, sourc
       if (!alive.current) return
       if (answer.ok) {
         onClose()
-        openPage(path, store, selected?.source.id === 'core/page')
+        if (selected?.source.id === 'core/page') openPage(path, store, true)
+        else openPage(path, store)
         return
       }
       const body = answer.ok ? undefined : (answer.data as { candidates?: { store: string }[]; revision?: string } | undefined)
