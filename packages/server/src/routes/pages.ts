@@ -43,7 +43,7 @@ import { rewriteLinks } from '../folder-links.js'
 import { folderSettingsOf, isFolderSettingsPath, writeFolderSettings } from '../folder-settings.js'
 import { gated } from '../io.js'
 import { allFolders, creatableRoot, isAbsorbed, writableFolders } from '../writable-folders.js'
-import { revisionOf, safePagePath, titleOf, type PageContent, type PageInfo } from '../pages.js'
+import { lexicalPagePath, revisionOf, safePagePath, titleOf, type PageContent, type PageInfo } from '../pages.js'
 import {
   candidatesOf,
   fileIn,
@@ -522,8 +522,12 @@ export function registerPages(app: FastifyInstance, options: PagesOptions): void
     '/api/pages/*',
     async (request, reply) => {
       const logical = request.params['*']
-      if (isFolderSettingsPath(logical) || !stores.some((store) => safePagePath(store, logical))) {
+      if (isFolderSettingsPath(logical) || !stores.some((store) => lexicalPagePath(store, logical))) {
         return reply.code(400).send({ error: 'not a valid page path' })
+      }
+      // Well-formed, but a link leads it out of every store: absent, not malformed.
+      if (!stores.some((store) => safePagePath(store, logical))) {
+        return reply.code(404).send({ error: 'no such page' })
       }
 
       const only = qualified(stores, request.query.store)
@@ -591,8 +595,11 @@ export function registerPages(app: FastifyInstance, options: PagesOptions): void
     Body: { markdown?: unknown; revision?: unknown }
   }>('/api/pages/*', async (request, reply) => {
     const logical = request.params['*']
-    if (isFolderSettingsPath(logical) || !stores.some((store) => safePagePath(store, logical))) {
+    if (isFolderSettingsPath(logical) || !stores.some((store) => lexicalPagePath(store, logical))) {
       return reply.code(400).send({ error: 'not a valid page path' })
+    }
+    if (!stores.some((store) => safePagePath(store, logical))) {
+      return reply.code(404).send({ error: 'no such page' })
     }
 
     const markdown = request.body?.markdown
@@ -620,9 +627,11 @@ export function registerPages(app: FastifyInstance, options: PagesOptions): void
      * fork the card, and since both copies are now drawn, the author would see
      * two cards where they corrected one — and the one they meant unchanged.
      */
-    const target = only
-      ? ({ kind: 'store', store: only, file: safePagePath(only, logical)! } as const)
-      : await targetFor(stores, logical)
+    const onlyFile = only ? safePagePath(only, logical) : undefined
+    const target =
+      only && onlyFile
+        ? ({ kind: 'store', store: only, file: onlyFile } as const)
+        : await targetFor(stores, logical)
     if (target.kind !== 'store') {
       return reply.code(409).send({
         error: 'several stores carry this folder — name one',
