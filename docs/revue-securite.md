@@ -103,8 +103,23 @@ Lu : `packages/web/src/editor/reader/render.tsx` (liseur), `editor/links.ts` (`r
 
 Surface 6b : **aucune faille confirmée**.
 
+## Surface 7 — hôte des plugins et couche MCP écrite depuis l'écran (passe 7)
+
+Lu : `plugin-host.ts`, `routes/plugin-host.ts`, `routes/static.ts`, `static.ts`, `routes/plugins.ts`, `secrets.ts`, `mcp-store.ts`, `routes/mcp-servers.ts`.
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S7-a | Un plugin inactif ou inconnu servi, ou une sortie du dossier du plugin par `/plugins/:id/*`. | Sain : seuls les plugins actifs sont dans la table, 404 identique pour inconnu et inactif, `safeJoin` refuse `..` après décodage (double décodage sans effet), `\0` refusé. |
+| S7-b | Liens symboliques sous le dossier d'un plugin ou d'un habillage, suivis par `sendFile` (garde lexicale seulement). | Défaut connu : ces dossiers sont posés par l'exploitant de l'instance, pas par une personne ni par l'agent (contrairement à S6-a). Un `%` mal formé fait lever `decodeURIComponent` : 500 sans fuite, robustesse seulement. |
+| S7-c | Secrets d'un plugin : un plugin lit-il une clé qu'il n'a pas déclarée ? | Sain : `secretsFor` ne transmet que les clés déclarées, la table entière est retirée du contexte. Un plugin reste du code de confiance dans le processus (accès à `dataDir`) : choix d'architecture, plugins hors dépôt hors périmètre. |
+| S7-d | `setup` d'un plugin exécuté au démarrage. | Sain : seulement les plugins actifs, script du dossier du plugin, délai et tampon bornés ; la manifeste est validée contre la traversée. |
+| S7-e | Masquage des secrets MCP : `env`, `headers`, `clientSecret`, `refreshToken` sont masqués à la sortie, restaurés à l'entrée. | Sain pour ces champs ; un masque sans valeur derrière est refusé. |
+| S7-f | `url` et `args` d'un serveur MCP ne sont pas masqués : une URL `https://u:p@hôte` ou `?key=…`, un argument `--token …` sont lus par toute personne connectée via `GET /api/mcp/servers`, y compris pour les serveurs venus de la config ou d'un plugin. | **Faille confirmée à la lecture (mineure)** pour l'URL (userinfo et valeurs de requête) → tâche : masquer ces parties, les restaurer si rendues telles quelles. Les `args` restent visibles : défaut connu (le motif du code, « la clé est du câblage », vaut pour eux, un secret s'y passe par `env`). |
+| S7-g | Une personne connectée ajoute un serveur MCP en `command` (stdio) : code lancé avec les droits du serveur, hors de ce que la posture `ask` demande. | Défaut connu, décision de Monsieur à lui signaler : l'écran MCP est un geste d'exploitant, partagé par toutes les personnes d'une instance ; le retirer ou le réserver à un rôle change une fonction. Hors périmètre de la lettre (posture `open`, choix de l'instance). |
+
+Surface 7 : **une faille mineure confirmée (S7-f)** ; S7-g laissé comme défaut connu avec sa raison.
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-7. Hôte des plugins, couche MCP (masquage des secrets).
 8. Délégation entrante `ask_<nom>` et retour des pairs.
 9. `npm audit --omit=dev`.
