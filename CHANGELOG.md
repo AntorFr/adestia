@@ -1308,3 +1308,10 @@ branch and that `test:plugins` is replayed after a red vitest run.
   a standard empty page, with no template to choose. It asks for a title only and opens the new
   page in editing. A taken title or a read-only folder is refused without overwriting anything,
   and the model gallery lists "New page" among the core entries.
+
+## v0.106.1
+
+- **Safer end of an MCP sign-in** — the page that ends an MCP server sign-in now shows the title
+  and detail it receives as plain text, so nothing passed to it is run in the browser. The return
+  of a sign-in is accepted only from the person who started it: a return from another identity is
+  refused before any exchange, without consuming the pending state or storing the key.

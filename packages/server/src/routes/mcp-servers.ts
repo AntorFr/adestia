@@ -154,11 +154,13 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
 
   /** A tiny page for the end of the flow — the tab closes itself where the
       browser allows it, and says what happened where it does not. */
+  const escapeHtml = (text: string): string =>
+    text.replace(/[&<>"'`]/g, (char) => `&#${char.charCodeAt(0)};`)
   const signinPage = (title: string, detail: string) =>
-    `<!doctype html><meta charset="utf-8"><title>${title}</title>` +
+    `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title>` +
     `<body style="font-family:system-ui;display:grid;place-items:center;height:90vh">` +
-    `<div style="text-align:center"><h1 style="font-size:1.2rem">${title}</h1>` +
-    `<p style="color:#666">${detail}</p></div>` +
+    `<div style="text-align:center"><h1 style="font-size:1.2rem">${escapeHtml(title)}</h1>` +
+    `<p style="color:#666">${escapeHtml(detail)}</p></div>` +
     `<script>setTimeout(()=>window.close(),1500)</script></body>`
 
   // The way BACK from the authorization server. Registered before the
@@ -171,12 +173,12 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
       if (error) {
         return reply
           .type('text/html')
-          .send(signinPage('Connexion refusée', String(error)))
+          .send(signinPage('Connexion refusée', Array.isArray(error) ? error.join(', ') : String(error)))
       }
       if (typeof state !== 'string' || typeof code !== 'string') {
         return reply.code(400).type('text/html').send(signinPage('Réponse incomplète', ''))
       }
-      const outcome = await mcpSignIn.complete(state, code)
+      const outcome = await mcpSignIn.complete(state, code, identityOf(request).userId)
       if ('problem' in outcome) {
         return reply.type('text/html').send(signinPage('Connexion échouée', outcome.problem))
       }

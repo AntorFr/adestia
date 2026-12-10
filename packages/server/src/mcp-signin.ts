@@ -279,8 +279,17 @@ export class McpSignIn {
   async complete(
     state: string,
     code: string,
+    caller?: string,
   ): Promise<{ server: string; userId: string } | { problem: string }> {
     const pending = this.#pending.get(state)
+    // Only the identity that began may finish: a state is a bearer string
+    // that crosses the browser, so anyone holding it could otherwise write a
+    // key under the starter's name. A refusal leaves the pending flow intact
+    // so a stranger cannot burn the starter's attempt. The route always
+    // passes the caller; omitting it is for in-process callers only.
+    if (pending && caller !== undefined && caller !== pending.userId) {
+      return { problem: 'this sign-in was started by someone else — start again from the card' }
+    }
     this.#pending.delete(state)
     if (!pending || Date.now() - pending.at > PENDING_TTL_MS) {
       return { problem: 'this sign-in expired — start again from the card' }
