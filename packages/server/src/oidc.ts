@@ -110,6 +110,10 @@ export function verifyPayload<T>(cookie: string, secret: string, now = Date.now(
  */
 export function safeReturnTo(value: unknown): string {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/'
+  // A browser reads `\` as `/` and drops tabs and newlines inside a URL, so
+  // `/\x.example` and `/<tab>/x.example` both leave the site.
+  // eslint-disable-next-line no-control-regex
+  if (/[\\\u0000-\u001f\u007f]/.test(value)) return '/'
   return value
 }
 
