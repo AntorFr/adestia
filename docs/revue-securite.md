@@ -74,9 +74,24 @@ Lu : `conversations.ts` (magasin) et `routes/conversations.ts`, `routes/turns.ts
 
 Surface 5 : **aucune faille confirmée** ; une réserve mineure (S5-d) à classer en fin de revue.
 
+## Surface 6 — fichiers (passe 6)
+
+Lu : `files.ts`, `routes/files.ts`, `stores.ts` (`fileIn`, `inside`, `candidatesOf`), `attachments.ts` (`safeName`, `store`, `resolve`), `routes/upload.ts`. Recherche de `realpath|lstat|symlink` dans `packages/server/src` : aucune occurrence dans ces chemins.
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S6-a | Lecture hors de l'espace par un lien symbolique : `fileIn` ne garde que le **lexical** (`resolve` + `relative`), puis `stat` et `createReadStream` suivent les liens. Un lien posé dans un dossier de l'espace (dépôt synchronisé qui en contient, ou écrit par l'agent hors posture `open`) vers un fichier de l'hôte, par exemple `user-tokens.json` du dossier de données, est servi par `GET /api/files/<lien>` avec le même contrôle que n'importe quel fichier (en `octet-stream` attaché, donc lisible). Même chemin pour les pages (`safePagePath` repose sur `fileIn`) et la liste `/api/files` (`stat` suit le lien : taille et date d'une cible extérieure). | **Faille confirmée à la lecture** (ARCHITECTURE.md › AD-7 la nommait comme défaut connu des parcours de catalogues ; elle est aussi ici, sur les routes servies à la personne). Correctif : résoudre par `realpath` et refuser (404) toute cible hors du `realpath` du dossier du magasin, pour fichiers et pages ; test : lien vers un fichier hors magasin → 404 et absent de la liste, échoue sur `main`. |
+| S6-b | Types servis : liste fermée de types inertes (aucun HTML, SVG, XML, JS) ; le reste en `octet-stream` + `attachment` ; `nosniff`, CSP `default-src 'none'; sandbox`. `?download` ne fait que durcir. | Sain. Le SVG absent est voulu et reste à garder par un test s'il n'en a pas (à vérifier au carnet de tâche). |
+| S6-c | Dossiers cachés (`.git`, `.claude`) lus par `/api/files` : refus de tout segment commençant par `.` sur le nom logique ; octets nuls refusés dans `fileIn`. | Sain (sauf S6-a : un lien non caché vers `.git/config` contourne la règle des points, même correctif). |
+| S6-d | Pièces jointes, écriture : nom nettoyé (séparateurs, points de tête, contrôles), longueur bornée, dossier = boîte de la personne + UUID de lot ; taille et nombre bornés par `@fastify/multipart`. Pas de type contrôlé, mais les octets ne sont jamais servis en retour par une route. | Sain. |
+| S6-e | Pièces jointes, lecture (`resolve`) : repris de S5-c ; le lien symbolique y est inoffensif car la boîte n'est écrite que par `store` (jamais de lien créé), sauf par l'agent, qui a déjà l'accès (posture, hors périmètre). | Sain. |
+| S6-f | Contenu écrit par l'agent puis affiché : les pages sont rendues en markdown côté shell (désinfection : surface 7 pour les plugins, à reprendre au rendu des pages dans `packages/content` / `web`). | **À relire** : le rendu markdown (HTML brut, URL `javascript:`) n'est pas dans `packages/server` ; un tour dédié le lira. |
+
+Surface 6 : **une faille confirmée (S6-a)** ; une tâche de correction ; S6-f reste à relire (rendu du markdown côté web).
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-6. Fichiers : pièces jointes, `..`, liens symboliques, types servis, contenu écrit par l'agent.
+6b. Rendu du contenu écrit par l'agent (markdown dans `packages/content` et `web` : HTML brut, schémas d'URL).
 7. Hôte des plugins, couche MCP (masquage des secrets).
 8. Délégation entrante `ask_<nom>` et retour des pairs.
 9. `npm audit --omit=dev`.
