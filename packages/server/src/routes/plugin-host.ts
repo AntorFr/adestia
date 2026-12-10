@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import type { PluginManifest } from '@antorfr/adestia-schemas'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
 
 import type { DiscoveredPlugin } from '../extensions.js'
 import type { HostProblem, PluginApiContext } from '../plugin-host.js'
@@ -77,14 +77,50 @@ export async function mountPluginApis(
         })
       }
 
+      const declaredMcp = plugin.manifest.mcpAccess ?? []
+      if (declaredMcp.length > 0 && context.outboundServers) {
+        const held = await context.outboundServers()
+        for (const name of declaredMcp) {
+          const server = held.find((entry) => entry.name === name)
+          if (!server) {
+            problems.push({
+              id: plugin.manifest.id,
+              severity: 'degraded',
+              code: 'missing-mcp-server',
+              params: { name },
+              reason: `runs without the MCP server ${name}, which this instance does not have — whatever needed it is off`,
+            })
+          } else if (server.signIn !== 'oauth') {
+            problems.push({
+              id: plugin.manifest.id,
+              severity: 'degraded',
+              code: 'mcp-server-not-oauth',
+              params: { name },
+              reason: `cannot act as the caller on the MCP server ${name}, which has no OAuth sign-in`,
+            })
+          }
+        }
+      }
+
       // The whole table never travels: `context.secrets` is replaced by the
       // narrowed one, so a plugin cannot read a key it did not declare even
-      // by accident.
-      const { secrets: _all, ...shared } = context
+      // by accident. Likewise the core's `mcpAccess` and server list are
+      // swapped for a function closed on this plugin's own declared names —
+      // and a plugin that declares none gets none.
+      const { secrets: _all, mcpAccess: core, outboundServers: _list, ...shared } = context
+      const mine = new Set(declaredMcp)
+      const access =
+        core && mine.size > 0
+          ? {
+              mcpAccess: (request: FastifyRequest, server: string) =>
+                mine.has(server) ? core(request, server) : Promise.resolve(undefined),
+            }
+          : {}
       await app.register(register as Parameters<FastifyInstance['register']>[0], {
         prefix: `/api/plugin/${plugin.manifest.id}`,
         ...shared,
         secrets: granted,
+        ...access,
         pluginDir: plugin.dir,
         pluginId: plugin.manifest.id,
       })

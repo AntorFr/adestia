@@ -32,6 +32,7 @@ import { registerPages } from './routes/pages.js'
 import { registerSchedule } from './routes/schedule.js'
 import { registerArming } from './routes/arming.js'
 import { registerConversations } from './routes/conversations.js'
+import { identityOf } from './routes/identity.js'
 import { registerInstance, type SkinPayload } from './routes/instance.js'
 import { registerInstructions } from './routes/instructions.js'
 import { registerInstructionCatalogues } from './routes/instruction-catalogues.js'
@@ -369,6 +370,16 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     dataDir: config.dataDir,
     scheduleEnabled: config.schedule.enabled,
     secrets: config.secrets,
+    outboundServers,
+    // Read per call, not at mount: an operator may add a server while it runs.
+    mcpAccess: async (request, name) => {
+      const server = (await outboundServers()).find(
+        (entry) => entry.name === name && entry.signIn === 'oauth' && entry.url,
+      )
+      if (!server?.url) return undefined
+      const token = (await mcpSignIn.tokensFor([server], identityOf(request).userId))[name]
+      return token ? { url: server.url, token } : undefined
+    },
   })
 
   // The delegation channel: inbound MCP work runs through the SAME desk as

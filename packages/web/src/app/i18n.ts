@@ -208,6 +208,10 @@ const FR: Readonly<Record<string, string>> = {
 
   'runs without the secret %name, which this instance does not provide':
     'tourne sans le secret %name, que cette instance ne fournit pas',
+  'uses the MCP server %name, which this instance does not have':
+    'utilise le serveur MCP %name, que cette instance n’a pas',
+  'uses the MCP server %name, which has no OAuth sign-in to act as the caller':
+    'utilise le serveur MCP %name, qui n’a pas de connexion OAuth pour agir au nom de l’appelant',
   'could not be fetched at %ref, and nothing is cached — what it brings is absent':
     'n’a pas pu être récupéré sur %ref, et rien n’est en cache — ce qu’il apporte est absent',
   'could not be refreshed at %ref — running on the cached copy (%head)':

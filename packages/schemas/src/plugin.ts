@@ -343,6 +343,21 @@ export interface PluginManifest {
    */
   readonly secrets?: readonly string[]
 
+  /**
+   * Names of MCP servers this plugin's SERVER SIDE acts on AS THE PERSON who
+   * calls it, on the model of `secrets`: declared, never carried. The core
+   * hands its `api` a function `mcpAccess(request, server)` that answers the
+   * server's URL and a token minted from the CALLER's own sign-in, only for a
+   * name listed here.
+   *
+   * Not `mcpServers`: that field is the servers a plugin BRINGS (objects with
+   * a command or a URL). This one only names servers the instance already
+   * has, and it is the frontier — an undeclared server is never reachable.
+   *
+   * ⚠️ Server side ONLY. No route of the core returns a token.
+   */
+  readonly mcpAccess?: readonly string[]
+
   /** Server-side facets. */
   readonly api?: string
   readonly setup?: string
