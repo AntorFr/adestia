@@ -45,9 +45,22 @@ Lu : recherche de `text/html`, `<html`, `<script`, `reply.type(` et des `send` d
 
 Surface 3 : **aucune faille nouvelle** ; la seule page HTML construite à la main appartient à la feature exclue.
 
+## Surface 4 — actions déclenchables d'un autre site (passe 4)
+
+Lu : toutes les routes `app.get|post|put|patch|delete` de `packages/server/src/routes`, `routes/oidc.ts` (cookies, analyseur `application/x-www-form-urlencoded`), `routes/restart.ts`, `routes/upload.ts`, `routes/arming.ts`, `routes/instruction-catalogues.ts`. Recherche de `origin|csrf|cors` : aucun contrôle.
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S4-a | GET qui agissent : `/api/mcp/*`, `/api/auth/driver`, `/api/events`, `/auth/refused`, `/mcp` (405) ne font que lire. `/auth/login` démarre un flux mais ne change rien chez la personne. | Sain. |
+| S4-b | Cookie de session `SameSite=Lax`, `httpOnly` : en mode `oidc`, un POST/PUT/DELETE d'un autre site n'emporte pas le cookie. DELETE/PUT/PATCH en JSON exigent un préambule CORS qui n'est jamais accordé. | Sain en `oidc` pour les requêtes d'un autre site (hors même site, ex. sous-domaine frère : défaut connu). |
+| S4-c | Modes `none` et `proxy` : aucun contrôle `Origin` ni jeton. Une page d'un autre site peut poster un formulaire (requête « simple », sans préambule) vers une route qui n'exige ni corps ni type : `POST /api/restart` (corps facultatif, `force` absent : redémarre l'instance si aucun tour ne tourne), `POST /api/auth/driver/begin`, `POST /api/instruction-catalogues/:id/refresh`, `POST /api/conversations`, `POST /api/upload` (multipart : envoi de fichiers dans la boîte de la personne). En `proxy`, le cookie du proxy part avec la requête selon son propre réglage `SameSite`. | **Faille confirmée à la lecture** : CSRF sur les routes d'écriture. Correctif : refuser toute requête qui n'est pas en GET/HEAD quand `Origin` (à défaut `Sec-Fetch-Site`) désigne un autre site que l'hôte servi ; test : POST `/api/restart` avec `Origin` étranger → 403 et aucun redémarrage, échoue sur `main`. |
+| S4-d | Fausse origine par rebond DNS (mode `none` sur un réseau local) : l'en-tête `Host` n'est pas vérifié. | À décider avec S4-c (même garde : `Host` attendu) ; sinon défaut connu de posture. |
+| S4-e | `/auth/logout` accepte un formulaire (analyseur d'URL-encoded enregistré sur toute l'application, corps jeté) : déconnexion forcée depuis un autre site impossible en Lax (cookie absent), possible hors `oidc` sans effet. | Sain ; l'analyseur global élargit toutefois les routes atteignables par formulaire : S4-c le couvre. |
+
+Surface 4 : **une faille confirmée (S4-c, avec S4-d)** ; une tâche de correction.
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-4. Actions déclenchables d'un autre site : aucune route d'écriture n'a de contrôle `Origin` ni de jeton anti-CSRF (grep `origin|csrf` : rien) ; les GET qui agissent restent à lister.
 5. Étanchéité entre personnes (pages, conversations, jetons MCP, clés, planifications).
 6. Fichiers : pièces jointes, `..`, liens symboliques, types servis, contenu écrit par l'agent.
 7. Hôte des plugins, couche MCP (masquage des secrets).
