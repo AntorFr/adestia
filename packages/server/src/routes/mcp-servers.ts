@@ -14,7 +14,7 @@ import type { McpSignIn } from '../mcp-signin.js'
 import { identityOf } from './identity.js'
 
 /** Where the callback page reports how a sign-in ended, for any page of this origin. */
-export const SIGNIN_CHANNEL = 'adestia.mcp-signin'
+const SIGNIN_CHANNEL = 'adestia.mcp-signin'
 
 interface McpServersDependencies {
   readonly config: AdestiaConfig
