@@ -130,6 +130,9 @@ a user (see Rules of access).
   in `mcp-signin.json`; each (server, person) mints from its own key, even when several servers share
   one `tokenUrl|clientId` behind a common gateway. The user connects from the connect card in E-16 Chat rail or from E-10 MCP servers. Per-person
   OIDC refresh tokens for `reboundAudience` live in `user-tokens.json`.
+  The return from the authorization server (`/api/mcp/signin/callback`) is accepted only from the identity that began the
+  sign-in (`McpSignIn.complete` compares it to the pending flow before any code exchange; a refusal writes no key and leaves
+  the pending flow intact), and its end page escapes every received text.
 - **Delegation thread** — a conversation opened by a calling agent through `ask_<name>`
   (`DelegationChannel`). Stored like a conversation, under the caller's plain name;
   `task_id` is the conversation id. The calling agent creates and continues it; the
