@@ -822,7 +822,7 @@ runtime; nothing is scanned by filename convention at build time.
   with something missing, and filing the second under the first sends somebody
   hunting for a plugin that works.
 - **MCP access is declared by NAME too, and handed per request**
-  (`mcpServers`, decided 2026-12-10). A plugin whose server side must act on an
+  (`mcpAccess`, decided 2026-12-10). A plugin whose server side must act on an
   MCP server AS THE PERSON who calls it lists that server's name in its
   manifest, on the model of `secrets`; the core gives its `api` module a
   function `mcpAccess(request, server)` that answers `{ url, token }` for a
@@ -838,7 +838,10 @@ runtime; nothing is scanned by filename convention at build time.
   not against a malicious plugin. A server that is declared but absent from the
   instance, or not `signIn: oauth`, is a DEGRADED plugin named at boot
   (`missing-mcp-server`, `mcp-server-not-oauth`), never a refusal — it mounts,
-  and `mcpAccess` answers `undefined` for it. Rejected: access for every plugin
+  and the `mcpAccess` function answers `undefined` for it. The manifest field
+  is called `mcpAccess`, not `mcpServers`: `mcpServers` already means the
+  servers a plugin BRINGS (objects with a command or a URL), and one name
+  cannot carry both senses. Rejected: access for every plugin
   to every server (an extension could then act as any person on any server it
   never named — the declaration is a frontier, not a comment); returning
   headers (presumes `Authorization: Bearer`; the URL and the token are what
