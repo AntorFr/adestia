@@ -59,9 +59,23 @@ Lu : toutes les routes `app.get|post|put|patch|delete` de `packages/server/src/r
 
 Surface 4 : **une faille confirmée (S4-c, avec S4-d)** ; une tâche de correction.
 
+## Surface 5 — étanchéité entre personnes d'une même instance (passe 5)
+
+Lu : `conversations.ts` (magasin) et `routes/conversations.ts`, `routes/turns.ts` (attache, arrêt, clé de tour), `attachments.ts` (`resolve`, boîtes), `routes/upload.ts`, `user-tokens.ts`, `mcp-signin.ts` (clés par personne), `shell-tools.ts` (jetons de tour, socket), `routes/watch.ts`, `routes/schedule.ts`, `routes/identity.ts`.
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S5-a | Lire, renommer, archiver, supprimer la conversation d'une autre personne par un identifiant forgé (`../`, `/`). | Sain : `isSafeId` garde `read`, `rename`, `archive`, `remove`, `append`, `setSession`, et le dossier est dérivé de l'identité (empreinte), jamais de la requête. |
+| S5-b | Attacher ou arrêter le tour d'une autre personne. | Sain : la clé de tour est `<userId>/c:<conversation>`, composée côté serveur avec l'identité de la requête. |
+| S5-c | Pièces jointes : un identifiant renvoyé par le navigateur nommerait la boîte d'une autre personne. | Sain : `resolve` est enraciné dans la boîte de l'appelant, `\0` et chemins absolus refusés, `..` sort de la racine donc refusé. Liens symboliques dans la boîte : repris à la surface 6. |
+| S5-d | Jetons Microsoft 365 et clés MCP : `user-tokens.json` en 0600, clé par sujet ; clés MCP par empreinte de la personne ; le jeton d'un tour est lié au contexte (personne, conversation) et meurt avec le tour ; socket en 0600. | Sain. Réserve mineure : le magasin de jetons est un objet simple indexé par le sujet ; en mode `proxy`, un sujet `__proto__` en modifierait le prototype (en `oidc` le sujet est signé). Défaut connu, à fermer avec une `Map` si une tâche touche ce fichier. |
+| S5-e | Pages, dossiers, planifications, événements `/api/events` : un seul espace de travail par instance, partagé par conception (ce n'est pas par personne) ; le flux d'événements ne porte que des chemins de pages. | Sain au regard du modèle : pas d'étanchéité promise sur les pages. À écrire dans le document final comme choix de l'instance. |
+| S5-f | Retour à l'identité `local` quand aucune identité n'est posée : atteignable en `oidc` seulement si le hook d'identité est contourné ; les routes publiques (surface 2) ne l'utilisent pas. | Sain. |
+
+Surface 5 : **aucune faille confirmée** ; une réserve mineure (S5-d) à classer en fin de revue.
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-5. Étanchéité entre personnes (pages, conversations, jetons MCP, clés, planifications).
 6. Fichiers : pièces jointes, `..`, liens symboliques, types servis, contenu écrit par l'agent.
 7. Hôte des plugins, couche MCP (masquage des secrets).
 8. Délégation entrante `ask_<nom>` et retour des pairs.
