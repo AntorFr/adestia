@@ -119,7 +119,22 @@ Lu : `plugin-host.ts`, `routes/plugin-host.ts`, `routes/static.ts`, `static.ts`,
 
 Surface 7 : **une faille mineure confirmée (S7-f)** ; S7-g laissé comme défaut connu avec sa raison.
 
+## Surface 8 — délégation entrante `ask_<nom>` et retour des pairs (passe 8)
+
+Lu : `mcp-in.ts`, `routes/mcp.ts`, `callback.ts`, `routes/callback.ts`, `delegations.ts` (clé de conversation), `conversations.ts` (`read`, `isSafeId`).
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S8-a | Jeton `/mcp` : comparaison, absence de jeton, spelling des chemins. | Sain : `timingSafeEqual`, refus au montage sans jeton, `/mcp/anything` non servi, GET en 405. |
+| S8-b | `x-adestia-caller` : nom injecté dans un chemin ou dans la vérification du rappel. | Sain : grammaire fermée `AGENT_NAME`, repli sur `agent`, `isSafeId` sur `task_id` avant tout accès disque. |
+| S8-c | Cloisonnement entre appelants : un `task_id` ne se résout que sous le nom d'appelant déclaré, mais ce nom est déclaré par l'appelant lui-même, et `job_id` n'est lié à personne. | Défaut connu : un seul jeton partagé = un seul domaine de confiance ; qui le détient peut déjà déléguer n'importe quoi. Identifiants non devinables (UUID). Laissé, raison écrite. |
+| S8-d | `/callback` : un coup forgé déclenche-t-il un tour ou un contenu lu par le modèle ? | Sain : ping sans contenu, `from` doit nommer un serveur sortant configuré, vérification par le statut du pair, texte de réveil gabarit local, `job_id` validé. Les erreurs JSON-RPC du pair ne passent pas pour « réglé ». |
+| S8-e | `/callback` : chaque coup valide d'un nom connu coûte une requête authentifiée vers le pair (30 s de délai, sans plafond de simultanéité). | Défaut connu mineur : le pair est configuré par l'exploitant, la requête n'a rien de contrôlé par l'attaquant ; le plafond de S2-d borne aussi ce flot. |
+| S8-f | `/callback` : table `seen` (S2-d) : clé `job_id` seul, sans plafond. | **Faille confirmée à la lecture (S2-d, reprise)** : relu ici, le code est tel que décrit ; une seule tâche : clé `(from, job_id)` et plafond de taille, avec test. |
+| S8-g | Retour du pair : le texte rendu par `ask_<nom>_status` d'un pair est lu par l'agent. | Défaut connu par conception : un pair configuré est de confiance au même titre que ses outils ; injection de consigne par un pair compromis hors périmètre (posture `open`/`ask` de l'instance). |
+
+Surface 8 : **une faille confirmée, S2-d/S8-f** (une tâche) ; le reste sain ou défaut connu avec sa raison.
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-8. Délégation entrante `ask_<nom>` et retour des pairs.
 9. `npm audit --omit=dev`.
