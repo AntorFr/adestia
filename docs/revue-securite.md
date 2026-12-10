@@ -16,9 +16,23 @@ Lu : `packages/server/src/auth.ts`, `oidc.ts`, `routes/oidc.ts`.
 | S1-e | `GET /auth/callback` : l'erreur renvoyée l'est en JSON (`reply.send({error})`), pas en HTML. | Sain à la lecture ; le JSON n'est pas rendu comme page. |
 | S1-f | Mode `proxy` : un en-tête double est refusé, l'absence d'en-tête donne 401. Le serveur fait confiance au proxy : un accès direct au port le contourne. | Défaut connu de posture (déploiement), à écrire. |
 
+## Surface 2 — routes publiques (passe 2 : `PUBLIC_ROUTES`, `/mcp`, `/callback`, manifeste, `sw.js`, icônes)
+
+Lu : `auth.ts` (liste), `app.ts` (garde `onRequest`), `mcp-in.ts`, `routes/mcp.ts`, `callback.ts`, `routes/callback.ts`, `routes/static.ts`, `static.ts`.
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S2-a | Une route publique par accident (préfixe, casse, slash, `?x`) : la liste est exacte (`Set.has` sur le chemin sans requête), pas de préfixe ; `/mcp/x` reste derrière la porte. | Sain. |
+| S2-b | Jeton `/mcp` deviné ou rejoué : comparaison `timingSafeEqual` après contrôle de longueur (la longueur du jeton fuit, sans conséquence), pas de jeton configuré = refus. Pas de limite de tentatives. | Sain ; l'absence de limite d'essais est un défaut connu (jeton long attendu). |
+| S2-c | `/callback` forgé sans session : `from` borné à la grammaire et à un serveur MCP déclaré, `job_id` borné, le réveil exige que le pair confirme ; l'invite de réveil est un gabarit local. Un coup forgé coûte au plus une interrogation du pair déclaré. | Sain ; amplification d'interrogations (une par `job_id` neuf, sans plafond) = défaut connu à décider. |
+| S2-d | `/callback` : la table `seen` est indexée par `job_id` seul, vidée à la requête suivante ; (1) un coup forgé avec un `job_id` deviné ou rejoué rend le vrai rappel « doublon » et muet, le filet d'interrogation tient ; (2) croissance mémoire sans plafond sous un flot d'identifiants neufs, sans authentification. | **À décider** : clé `(from, job_id)` et plafond de taille — correctif petit, test facile ; je penche pour une tâche. |
+| S2-e | `x-adestia-callback-url` : l'adresse fournie par le porteur du jeton est ensuite appelée par le serveur (SSRF vers le réseau interne). Seul le porteur du jeton peut le faire, et il peut déjà déléguer du travail arbitraire. | Défaut connu laissé, raison écrite dans `callbackUrlOf` ; à reprendre dans le document final. |
+| S2-f | Fichiers servis publiquement : manifeste, `sw.js`, icônes ne portent que le nom et la couleur de l'instance. `safeJoin` : `..` et `\0` refusés, mais `decodeURIComponent` lève sur `%` mal formé (500 au lieu de 403), et aucun contrôle de lien symbolique (`stat` les suit) — repris à la surface 6 et 7. | Robustesse : 500 sur `%` mal formé, à corriger avec la surface 6 ; liens symboliques renvoyés à la surface 6/7. |
+
+Surface 2 : **pas de faille exploitable confirmée** ; S2-d (tâche probable) et le 500 de `safeJoin` (S2-f) à classer en fin de revue.
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-2. Routes publiques : `/mcp` (jeton comparé en temps constant : lu), `/callback`, manifeste, `sw.js`, icônes.
 3. HTML ou script produit par le serveur à partir d'une entrée.
 4. Actions déclenchables d'un autre site : aucune route d'écriture n'a de contrôle `Origin` ni de jeton anti-CSRF (grep `origin|csrf` : rien) ; les GET qui agissent restent à lister.
 5. Étanchéité entre personnes (pages, conversations, jetons MCP, clés, planifications).
