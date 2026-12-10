@@ -89,9 +89,22 @@ Lu : `files.ts`, `routes/files.ts`, `stores.ts` (`fileIn`, `inside`, `candidates
 
 Surface 6 : **une faille confirmée (S6-a)** ; une tâche de correction ; S6-f reste à relire (rendu du markdown côté web).
 
+## Surface 6b — rendu du contenu écrit par l'agent (passe 6b)
+
+Lu : `packages/web/src/editor/reader/render.tsx` (liseur), `editor/links.ts` (`resolveHref`), `dangerouslySetInnerHTML` dans `web/src` (4 occurrences : `Composer`, `ChatHeader`, `Tile`, `icons.ts`), `Signatures.tsx`.
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S6-f1 | HTML brut dans une page markdown (script, gestionnaire d'événement). | Sain : le liseur est un rendu React nœud par nœud ; un nœud inconnu (dont `html`) tombe dans `default` et s'affiche en **texte** (`<p>{node.value}</p>`). Aucun `rehype-raw`, aucune injection de chaîne. |
+| S6-f2 | URL `javascript:` dans un lien ou une image de page : `resolveHref` laisse tel quel tout schéma. | Sain par le cadre : React 19 (`^19.2.8`) neutralise les URL `javascript:` en `href` et `src`. Pas de filtre propre au dépôt : le contrôle repose sur la version de React. Défaut connu, à garder par un test si une tâche touche `links.ts`. |
+| S6-f3 | `dangerouslySetInnerHTML` alimenté par une entrée. | Sain : les quatre usages reçoivent un jeu fermé du shell (`sendIcon`, `crest`, `glyphOf`, sprite), jamais un manifeste ni une page. |
+| S6-f4 | Image externe d'une page (`![](https://…)`) : requête vers un tiers à l'ouverture de la page (trace de lecture). | Défaut connu, comportement voulu d'un liseur ; la CSP de la page n'est pas posée. Hors correctif. |
+| S6-f5 | Iframe de signature : `signature.url` vient d'un événement serveur. | Voir surface 8 (provenance de l'URL) ; l'iframe n'est pas dans le contenu des pages. |
+
+Surface 6b : **aucune faille confirmée**.
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-6b. Rendu du contenu écrit par l'agent (markdown dans `packages/content` et `web` : HTML brut, schémas d'URL).
 7. Hôte des plugins, couche MCP (masquage des secrets).
 8. Délégation entrante `ask_<nom>` et retour des pairs.
 9. `npm audit --omit=dev`.
