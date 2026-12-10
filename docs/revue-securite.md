@@ -135,6 +135,22 @@ Lu : `mcp-in.ts`, `routes/mcp.ts`, `callback.ts`, `routes/callback.ts`, `delegat
 
 Surface 8 : **une faille confirmée, S2-d/S8-f** (une tâche) ; le reste sain ou défaut connu avec sa raison.
 
-## Surfaces restantes (à relire aux tours suivants)
+## Surface 9 — dépendances de production (passe 9 : `npm audit --omit=dev`, lu contre `package-lock.json`)
 
-9. `npm audit --omit=dev`.
+Lu : la sortie de `npm audit --omit=dev` du 10/12/2026 (25 avis : 2 critiques, 11 hauts, 7 modérés, 5 bas), chaque paquet rapproché de ce que le code en fait (`grep` des usages dans `packages/*/src`, versions du verrou).
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S9-a | `fastify` 5.12.1 (direct) : contournement d'authentification par URL malformée atteignant un gestionnaire 404 encapsulé, remplacement du corps par collision de validation asynchrone, contournements de validation (< 5.12.2), DoS HTTP/2 (< 5.12.5). | **Faille confirmée côté dépendance** : l'exposition réelle est faible (aucun `setNotFoundHandler`, garde d'identité posée en `onRequest` à la racine, pas de schéma asynchrone), mais c'est la porte d'identité elle-même ; correctif trivial. → tâche S9. |
+| S9-b | `zod` 4.4.3 (épinglé, direct) : épuisement mémoire sur collections contraintes de grande taille (< 4.6.6) ; les schémas valident des corps de requêtes. | Faille confirmée, atteignable par toute personne connectée → tâche S9. |
+| S9-c | `prosemirror-view` 1.42.2 (via milkdown, éditeur du web) : XSS au collage (< 1.42.3). | Faille confirmée, atteignable par le collage d'un contenu hostile dans l'éditeur → tâche S9. |
+| S9-d | `dompurify` 3.4.14, `@vue/server-renderer`, `vue`, `katex`, `micromark-extension-math` : transitifs de l'éditeur ; aucun appel direct à DOMPurify, pas de rendu Vue. | Défaut connu : chemin non atteint par le code d'Adestia ; monte avec la mise à jour de milkdown/`npm audit fix` si elle est sans effet de bord, sinon laissé. |
+| S9-e | `@modelcontextprotocol/sdk` 1.30.0 : pair de `claude-agent-sdk`. Adestia n'en importe rien : sa porte `/mcp` est écrite à la main (S8) et n'expose pas le transport du SDK. | Défaut connu : seuls des serveurs MCP internes au processus de l'agent l'utilisent, aucune surface réseau d'Adestia. Monte avec S9 si la mise à jour passe. |
+| S9-f | `proxy-addr` (critique), `body-parser`, `qs`, `hono`, `@hono/node-server`, `ip-address` : transitifs du SDK MCP ou de l'agent. Adestia ne pose pas `trustProxy` et n'utilise ni Express ni Hono. | Défaut connu : non atteints. |
+| S9-g | `cross-spawn` (critique), `glob`, `minimatch`, `brace-expansion`, `source-map-js`, `fast-uri` (transitif de fastify, monte avec S9-a), `@fastify/busboy` (CRLF dans le nom de fichier, via `@fastify/multipart`, monte avec S9-a). | `cross-spawn` : injection sous Windows seulement, l'instance tourne sous Linux : défaut connu. Les autres : DoS par motif ou chemin non alimentés par une entrée ; montent avec `npm audit fix` sans effet sur le code. |
+
+Surface 9 : **trois failles confirmées (S9-a, S9-b, S9-c), une seule tâche** (mise à jour des versions ciblées, verrou régénéré par `npm ci`-compatible `npm update`, jamais `npm install` sur la fourche git). Preuve : un test sur `package-lock.json` qui exige, pour chaque paquet nommé, la version minimale corrigée ; rouge sur `main`, vert après.
+
+## Surfaces restantes
+
+Aucune : les neuf passes sont faites. Reste à écrire le plan des tâches de correction (S1-a, S2-d, S4-c/d, S6-a, S7-f, S9) puis à valider la conception.
