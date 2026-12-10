@@ -103,7 +103,7 @@ const joinUrl = (parts: UrlParts): string =>
   `${parts.query === undefined ? '' : `?${parts.query}`}${parts.fragment}`
 
 /** `url` with its userinfo and its query values masked; the rest stays. */
-export function maskUrl(url: string): string {
+function maskUrl(url: string): string {
   const parts = splitUrl(url)
   return joinUrl({
     ...parts,
