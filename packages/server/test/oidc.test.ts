@@ -144,3 +144,27 @@ describe('session secret', () => {
     expect(sessionSecret('short')).not.toBe('short')
   })
 })
+
+describe('returnTo, what a browser reads', () => {
+  it.each([
+    '/\\evil.example',
+    '/\\/evil.example',
+    '/\t/evil.example',
+    '/\n/evil.example',
+    '/\r/evil.example',
+    '/\u0000/evil.example',
+    '/\u007f/evil.example',
+    '/pages/a\\b',
+    '\\\\evil.example',
+    '\\evil.example',
+    '',
+  ])('refuses %j', (value) => {
+    expect(safeReturnTo(value)).toBe('/')
+  })
+
+  it('keeps ordinary paths, queries and fragments', () => {
+    for (const ok of ['/', '/pages/x', '/pages/x?a=1&b=%5Cc#frag', '/a%2Fb', '/pages/é']) {
+      expect(safeReturnTo(ok)).toBe(ok)
+    }
+  })
+})
