@@ -1822,7 +1822,7 @@ they are kept in Adestia's security list, outside it.
 | Files of the workspace served inline | Sound: a closed list of inert types, the rest `octet-stream` + `attachment`; `nosniff` and `CSP default-src 'none'; sandbox`; file name escaped. |
 | Shell files | Sound: build output, no input. |
 
-The end-of-sign-in page of the MCP flow (S3-a) is outside this review: it is carried by
+The end-of-sign-in page of the MCP flow is outside this review: it is carried by
 `adestia-connexion-mcp-surete`.
 
 ### Surface 3 — actions triggered from another site
@@ -1835,7 +1835,7 @@ The end-of-sign-in page of the MCP flow (S3-a) is outside this review: it is car
 |---|---|
 | A GET that acts | Sound: the GET routes only read; `/auth/login` starts a flow and changes nothing. |
 | Cross-site write with the session cookie (`oidc`) | Sound for another site: `SameSite=Lax`, `httpOnly`; JSON writes need a CORS preflight that is never granted. |
-| Cross-site "simple" request (form post) to a write route in `none` or `proxy` mode — `POST /api/restart`, `/api/conversations`, `/api/upload`, `/auth/logout`… | **Fixed** by `adestia-revue-securite-origine`: a root guard answers 403 to any non-GET/HEAD request whose `Origin` (else `Sec-Fetch-Site`) names another site than the served host. Requests without those headers (tools, `/mcp`, peer `/callback`) pass as before. |
+| Cross-site "simple" request (form post) to a write route in `none` or `proxy` mode — `POST /api/restart`, `/api/conversations`, `/api/upload`, `/auth/logout`… | **Fixed** by `adestia-revue-securite-origine`: a root guard answers 403 to any non-GET/HEAD request whose `Origin` (else `Sec-Fetch-Site`) names another site than the served host (`X-Forwarded-Host` when a proxy sets it, else `Host`; `Sec-Fetch-Site` refuses only `cross-site`). A reverse proxy that rewrites `Host` without forwarding the original makes every write answer 403: pass `X-Forwarded-Host` or keep `Host`. Requests without those headers (tools, `/mcp`, peer `/callback`) pass as before. |
 
 ### Surface 4 — separation between people of one instance
 
