@@ -31,9 +31,22 @@ Lu : `auth.ts` (liste), `app.ts` (garde `onRequest`), `mcp-in.ts`, `routes/mcp.t
 
 Surface 2 : **pas de faille exploitable confirmée** ; S2-d (tâche probable) et le 500 de `safeJoin` (S2-f) à classer en fin de revue.
 
+## Surface 3 — HTML ou script produit par le serveur à partir d'une entrée (passe 3)
+
+Lu : recherche de `text/html`, `<html`, `<script`, `reply.type(` et des `send` de chaînes dans `packages/server/src` ; `app.ts` (redirection vers `/auth/login`), `routes/oidc.ts` (logout, callback), `routes/mcp-servers.ts`, `routes/files.ts`, `routes/mcp.ts`.
+
+| Réf | Menace | Verdict provisoire |
+|---|---|---|
+| S3-a | Page de fin de flux MCP (`signinPage`) : `error`, titre et détail recopiés sans échappement (XSS réfléchie). | Hors de cette revue : déjà posée dans `adestia-connexion-mcp-surete`. C'est la seule page HTML construite à la main par le serveur. |
+| S3-b | Erreurs, refus et pages d'`/auth/*` : toutes en JSON ou en redirection, aucune page HTML. Le message d'erreur d'un appel MCP recopie le nom de méthode, mais en JSON (`application/json`), donc non rendu comme page. | Sain. |
+| S3-c | Redirection de document vers `/auth/login?returnTo=<request.url>` : la valeur est encodée, puis filtrée par `safeReturnTo`. | Sain, sauf le contournement `/\x` (S1-a, déjà une tâche). |
+| S3-d | Fichiers de l'espace servis par `routes/files.ts` : seuls des types inertes sont affichés en ligne, le reste est en `octet-stream` avec `attachment`. En-têtes `nosniff` et `CSP default-src 'none'; sandbox`. Le nom de fichier est échappé (`"` et `\`). | Sain (reprise à la surface 6 pour la liste des types inline, en particulier SVG). |
+| S3-e | Fichiers du shell servis par `routes/static.ts` : contenu du build, pas d'entrée. | Sain ; les fichiers web de plugins sont repris à la surface 7. |
+
+Surface 3 : **aucune faille nouvelle** ; la seule page HTML construite à la main appartient à la feature exclue.
+
 ## Surfaces restantes (à relire aux tours suivants)
 
-3. HTML ou script produit par le serveur à partir d'une entrée.
 4. Actions déclenchables d'un autre site : aucune route d'écriture n'a de contrôle `Origin` ni de jeton anti-CSRF (grep `origin|csrf` : rien) ; les GET qui agissent restent à lister.
 5. Étanchéité entre personnes (pages, conversations, jetons MCP, clés, planifications).
 6. Fichiers : pièces jointes, `..`, liens symboliques, types servis, contenu écrit par l'agent.
