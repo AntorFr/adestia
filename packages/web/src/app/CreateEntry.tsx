@@ -13,7 +13,7 @@ import type { Locale } from './i18n.js'
 import { TemplateSheet } from './NewFromTemplate.js'
 import type { IndexEntry, StoreInfo } from './sections.js'
 import { jsonInit, requestJson } from './request.js'
-import { slugOf, type TemplateSource } from './templates.js'
+import { CORE_TEMPLATES, slugOf, type TemplateSource } from './templates.js'
 import { Button, NameSheet, type NameRefusal } from './ui/index.js'
 
 export interface CreateEntryProps {
@@ -29,7 +29,7 @@ export interface CreateEntryProps {
   readonly pages?: readonly IndexEntry[]
   readonly stores?: readonly StoreInfo[]
   readonly locale?: string
-  readonly openPage?: (path: string, store?: string) => void
+  readonly openPage?: (path: string, store?: string, editing?: boolean) => void
   readonly t: (key: string) => string
 }
 
@@ -53,9 +53,11 @@ type Step =
   | { readonly at: 'template'; readonly source: TemplateSource }
   | undefined
 
-/** The seed a `template` creation names: the plugin's own static route, listed in its `templates` or not. */
+/** The seed a `template` creation names: a core seed (no plugin), or the plugin's own static route, listed in its `templates` or not. */
 function sourceOf(creation: Creation, plugins: readonly LoadedPlugin[]): TemplateSource | undefined {
   if (!('template' in creation.action)) return undefined
+  const wanted = creation.action.template
+  if (!creation.plugin) return CORE_TEMPLATES.find((seed) => seed.id === wanted)
   const plugin = plugins.find((entry) => entry.id === creation.plugin)
   if (!plugin) return undefined
   const base = plugin.base.endsWith('/') ? plugin.base : `${plugin.base}/`

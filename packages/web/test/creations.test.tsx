@@ -32,7 +32,7 @@ describe('creations.ts — what the + offers', () => {
     expect(creationsFor(HOME, ['Notes'])).toEqual([])
   })
   it('offers New folder in a writable folder', () => {
-    expect(creationsFor(inFolder('Notes'), ['Notes']).map((c) => c.label)).toEqual(['New folder'])
+    expect(creationsFor(inFolder('Notes'), ['Notes']).map((c) => c.label)).toEqual(['New folder', 'New page'])
   })
   it('offers nothing in a read-only folder, even when others are writable', () => {
     expect(creationsFor(inFolder('Lore'), ['', 'Notes'])).toEqual([])

@@ -28,7 +28,7 @@ export interface NewFromTemplateProps {
   readonly stores: readonly StoreInfo[]
   readonly fetchImpl: typeof fetch
   readonly locale: Locale
-  readonly openPage: (path: string, store?: string) => void
+  readonly openPage: (path: string, store?: string, editing?: boolean) => void
   readonly t: (key: string) => string
 }
 
@@ -147,7 +147,8 @@ export function TemplateSheet({ folder, writableFolders, creation = false, sourc
       if (!alive.current) return
       if (answer.ok) {
         onClose()
-        openPage(path, store)
+        if (selected?.source.id === 'core/page') openPage(path, store, true)
+        else openPage(path, store)
         return
       }
       const body = answer.ok ? undefined : (answer.data as { candidates?: { store: string }[]; revision?: string } | undefined)
@@ -291,7 +292,7 @@ function ImageCard({
       onClick={onChoose}
       onKeyDown={onKeyDown}
     >
-      {card.image ? <img className="adestia-imagecard__image" src={card.image} alt="" /> : <span className="adestia-imagecard__image adestia-imagecard__image--none" aria-hidden="true" />}
+      {card.image ? <img className="adestia-imagecard__image" src={card.image} alt="" /> : null}
       <span className="adestia-imagecard__name">{card.name}</span>
       {card.line ? <span className="adestia-imagecard__line">{card.line}</span> : null}
     </div>

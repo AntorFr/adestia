@@ -42,11 +42,24 @@ const PROJECT_SUMMARY = [
   '',
 ].join('\n')
 
+/** The seed of New page (E-36): a title and nothing else; no picture, no `type`, an empty body. */
+const PAGE = [
+  '---',
+  'template:',
+  '  name: {en: New page, fr: Nouvelle page}',
+  '  description: {en: "An empty page, with just a title.", fr: "Une page vide, avec seulement un titre."}',
+  '---',
+  '',
+].join('\n')
+
 /**
  * The core's own seeds, the same shape as a plugin's. `project-management` ships
  * "Project status" through its manifest; the core ships the page that sums them up.
  */
-export const CORE_TEMPLATES: readonly TemplateSource[] = [{ id: 'core/project-summary', text: PROJECT_SUMMARY }]
+export const CORE_TEMPLATES: readonly TemplateSource[] = [
+  { id: 'core/project-summary', text: PROJECT_SUMMARY },
+  { id: 'core/page', text: PAGE },
+]
 
 /** The seeds of the core and of the plugins that are LOADED (a disabled plugin ships none). */
 export function templateSources(plugins: readonly Pick<LoadedPlugin, 'id' | 'base' | 'templates' | 'words'>[]): readonly TemplateSource[] {

@@ -87,6 +87,7 @@ describe('templateSources', () => {
     ] as never)
     expect(s.map((x) => [x.id, x.url])).toEqual([
       ['core/project-summary', undefined],
+      ['core/page', undefined],
       ['pm/templates/a.md', '/plugins/pm/templates/a.md'],
     ])
   })

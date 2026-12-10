@@ -1301,3 +1301,10 @@ branch and that `test:plugins` is replayed after a red vitest run.
   The switch rewrites only the note's `enabled:` line; if the note has changed or disappeared in
   the meantime, or is closed or has no header, the screen says so instead of writing. The "ask to
   suspend/resume" buttons are gone; "New schedule" stays.
+
+## v0.106.0
+
+- **New page in the + of a folder** — the + of a folder you can write in now offers "New page":
+  a standard empty page, with no template to choose. It asks for a title only and opens the new
+  page in editing. A taken title or a read-only folder is refused without overwriting anything,
+  and the model gallery lists "New page" among the core entries.
