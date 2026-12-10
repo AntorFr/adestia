@@ -69,6 +69,91 @@ function maskMap(
 }
 
 /**
+ * A URL split by hand, never through `URL`: that would percent-encode the mask
+ * and the restored values, and a round trip must give back the same bytes.
+ */
+interface UrlParts {
+  readonly head: string // scheme and "//", or '' when there is no authority
+  readonly userinfo: string | undefined
+  readonly host: string // host, port and path
+  readonly query: string | undefined
+  readonly fragment: string
+}
+
+function splitUrl(url: string): UrlParts {
+  const hash = url.indexOf('#')
+  const fragment = hash === -1 ? '' : url.slice(hash)
+  const rest = hash === -1 ? url : url.slice(0, hash)
+  const mark = rest.indexOf('?')
+  const query = mark === -1 ? undefined : rest.slice(mark + 1)
+  const base = mark === -1 ? rest : rest.slice(0, mark)
+  const scheme = /^[a-z][a-z0-9+.-]*:\/\//i.exec(base)
+  const head = scheme ? scheme[0] : ''
+  const after = base.slice(head.length)
+  const slash = after.search(/[/]/)
+  const authority = slash === -1 ? after : after.slice(0, slash)
+  const path = slash === -1 ? '' : after.slice(slash)
+  const at = authority.lastIndexOf('@')
+  if (!head || at === -1) return { head, userinfo: undefined, host: after, query, fragment }
+  return { head, userinfo: authority.slice(0, at), host: authority.slice(at + 1) + path, query, fragment }
+}
+
+const joinUrl = (parts: UrlParts): string =>
+  `${parts.head}${parts.userinfo === undefined ? '' : `${parts.userinfo}@`}${parts.host}` +
+  `${parts.query === undefined ? '' : `?${parts.query}`}${parts.fragment}`
+
+/** `url` with its userinfo and its query values masked; the rest stays. */
+export function maskUrl(url: string): string {
+  const parts = splitUrl(url)
+  return joinUrl({
+    ...parts,
+    userinfo: parts.userinfo === undefined || parts.userinfo === '' ? parts.userinfo : MCP_MASK,
+    query: parts.query
+      ?.split('&')
+      .map((pair) => {
+        const eq = pair.indexOf('=')
+        return eq === -1 || eq === pair.length - 1 ? pair : `${pair.slice(0, eq)}=${MCP_MASK}`
+      })
+      .join('&'),
+  })
+}
+
+/** A proposed `url` with the masks put back from the stored one. */
+function unmaskUrl(proposed: string, stored: string | undefined, issues: string[]): string {
+  const parts = splitUrl(proposed)
+  const held = stored === undefined ? undefined : splitUrl(stored)
+  let userinfo = parts.userinfo
+  if (userinfo === MCP_MASK) {
+    if (held?.userinfo === undefined) {
+      issues.push('url credentials are still the mask, and there is no stored value behind them')
+    } else {
+      userinfo = held.userinfo
+    }
+  }
+  const storedPairs = (held?.query ?? '').split('&').map((pair) => {
+    const eq = pair.indexOf('=')
+    return eq === -1 ? ([pair, ''] as const) : ([pair.slice(0, eq), pair.slice(eq + 1)] as const)
+  })
+  const used = new Set<number>()
+  const query = parts.query
+    ?.split('&')
+    .map((pair) => {
+      const eq = pair.indexOf('=')
+      if (eq === -1 || pair.slice(eq + 1) !== MCP_MASK) return pair
+      const key = pair.slice(0, eq)
+      const index = storedPairs.findIndex(([name], at) => name === key && !used.has(at))
+      if (index === -1) {
+        issues.push(`url query "${key}" is still the mask, and there is no stored value behind it`)
+        return pair
+      }
+      used.add(index)
+      return `${key}=${storedPairs[index]![1]}`
+    })
+    .join('&')
+  return joinUrl({ ...parts, userinfo, query })
+}
+
+/**
  * A server as the browser may see it.
  *
  * Every `env` and `header` value goes, not just the ones that look like a
@@ -85,7 +170,7 @@ export function maskServer(server: McpServerConfig): Record<string, unknown> {
     ...(signIn ? { signIn } : {}),
     ...(command ? { command } : {}),
     ...(args ? { args } : {}),
-    ...(url ? { url } : {}),
+    ...(url ? { url: maskUrl(url) } : {}),
     ...(env ? { env: maskMap(env) } : {}),
     ...(headers ? { headers: maskMap(headers) } : {}),
     ...(auth
@@ -136,6 +221,10 @@ export function unmaskServer(
         return [key, kept]
       }),
     )
+  }
+
+  if (typeof proposed['url'] === 'string') {
+    restored['url'] = unmaskUrl(proposed['url'], stored?.url, issues)
   }
 
   const auth = proposed['auth']
