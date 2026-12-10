@@ -10,11 +10,11 @@ const parse = (v: string) => v.replace(/^[^\d]*/, '').split('.').map(Number)
 const atLeast = (v: string, min: string) => {
   const a = parse(v)
   const b = parse(min)
-  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]
+  for (let i = 0; i < 3; i++) if (a[i]! !== b[i]!) return a[i]! > b[i]!
   return true
 }
 
-const FLOORS: Record<string, string> = { fastify: '5.12.5', zod: '4.6.6', 'prosemirror-view': '1.42.3' }
+const FLOORS = { fastify: '5.12.5', zod: '4.6.6', 'prosemirror-view': '1.42.3' }
 
 describe('S9 · paquets de production à avis atteignable', () => {
   for (const [name, min] of Object.entries(FLOORS)) {
