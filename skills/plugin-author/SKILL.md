@@ -742,7 +742,8 @@ again rather than guessing:
 ```js
 const channel = new BroadcastChannel('adestia.mcp-signin')
 channel.onmessage = ({ data }) => {
-  // { server, ok, problem? } — `server` may be absent on a failure
+  // { server, ok, problem? } — `server` is absent on a failure only when the
+  // flow is unknown, expired, or began as another person
   if (data.server === 'notes' && data.ok) reload()
 }
 // and channel.close() when the view goes away
