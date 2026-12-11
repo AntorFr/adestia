@@ -33,6 +33,7 @@ export const COOKIE_LIMIT = 4000
  * reads it but `GET /auth/refused` and the sign-out.
  */
 export interface RefusedPayload {
+  readonly kind?: 'refused'
   readonly displayName: string
   readonly userId: string
   /** The id token, so the provider can tell whose session to end. */
@@ -41,6 +42,7 @@ export interface RefusedPayload {
 }
 
 export interface LoginState {
+  readonly kind?: 'login'
   readonly state: string
   readonly codeVerifier: string
   readonly returnTo: string
@@ -48,6 +50,7 @@ export interface LoginState {
 }
 
 export interface SessionPayload extends Identity {
+  readonly kind?: 'session'
   readonly expiresAt: number
   /**
    * The login left a refresh token behind, so this session is BACKED by the
@@ -79,7 +82,17 @@ export function signPayload(payload: object, secret: string): string {
   return `${body}.${signature}`
 }
 
-export function verifyPayload<T>(cookie: string, secret: string, now = Date.now()): T | undefined {
+/**
+ * Verify a cookie's signature and expiry; given a `kind`, also that it is of
+ * the kind the caller reads. A cookie of another kind is the same as no
+ * cookie: signed with our key does not mean meant for this reader.
+ */
+export function verifyPayload<T>(
+  cookie: string,
+  secret: string,
+  now = Date.now(),
+  kind?: CookieKind,
+): T | undefined {
   const [body, signature] = cookie.split('.')
   if (!body || !signature) return undefined
 
@@ -95,10 +108,38 @@ export function verifyPayload<T>(cookie: string, secret: string, now = Date.now(
       expiresAt?: number
     }
     if (typeof payload.expiresAt === 'number' && payload.expiresAt <= now) return undefined
-    return payload as T
+    if (kind === undefined) return payload as T
+    const record = payload as Record<string, unknown> | null
+    if (typeof record !== 'object' || record === null || Array.isArray(record)) return undefined
+    if (record['kind'] !== undefined && record['kind'] !== kind) return undefined
+    return GUARDS[kind](record) ? (payload as T) : undefined
   } catch {
     return undefined
   }
+}
+
+type CookieKind = 'session' | 'login' | 'refused'
+
+const isString = (value: unknown): value is string => typeof value === 'string'
+
+/**
+ * One guard per kind, on the SHAPE of the content: a cookie signed before
+ * `kind` existed carries none and must stay valid, so the shape is what tells
+ * the kinds apart. An explicit `kind` of another sort is refused outright.
+ */
+const GUARDS: Record<CookieKind, (value: Record<string, unknown>) => boolean> = {
+  session: (v) =>
+    isString(v['userId']) &&
+    isString(v['displayName']) &&
+    Array.isArray(v['groups']) &&
+    v['groups'].every(isString),
+  login: (v) =>
+    isString(v['state']) && isString(v['codeVerifier']) && isString(v['returnTo']),
+  refused: (v) =>
+    isString(v['userId']) &&
+    isString(v['displayName']) &&
+    !('groups' in v) &&
+    (v['idToken'] === undefined || isString(v['idToken'])),
 }
 
 /**

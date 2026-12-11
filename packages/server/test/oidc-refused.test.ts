@@ -90,6 +90,24 @@ const signInAs = async (user: string) => {
   })
 }
 
+const kindOf = (cookie: string | undefined) =>
+  cookie === undefined ? undefined : JSON.parse(Buffer.from(cookie.split('.')[0]!, 'base64url').toString()).kind
+
+describe('the cookies the callback sets carry their kind', () => {
+  it('tags the refused cookie refused and the session cookie session', async () => {
+    await boot()
+    expect(kindOf(cookieValue(await signInAs('visiteur'), REFUSED_COOKIE))).toBe('refused')
+    expect(kindOf(cookieValue(await signInAs('alice'), SESSION_COOKIE))).toBe('session')
+  })
+
+  it('does not accept the refused cookie as a session, end to end', async () => {
+    await boot()
+    const refused = cookieValue(await signInAs('visiteur'), REFUSED_COOKIE)!
+    const answer = await app!.inject({ url: '/api/instance', cookies: { [SESSION_COOKIE]: refused } })
+    expect(answer.statusCode).toBe(401)
+  })
+})
+
 describe('a refused account at the callback', () => {
   it('redirects to / with adestia_refused and no session', async () => {
     await boot()

@@ -85,6 +85,18 @@ describe('safeJoin', () => {
   it('refuses a null byte', () => {
     expect(safeJoin('/srv/p', '/app.js%00.png')).toBeUndefined()
   })
+
+  it('refuses a malformed percent escape instead of throwing', () => {
+    for (const bad of ['/%', '/%E0%A4%A', '/ok/%zz', '%', '/a%2']) {
+      expect(() => safeJoin('/srv/p', bad), bad).not.toThrow()
+      expect(safeJoin('/srv/p', bad), bad).toBeUndefined()
+    }
+  })
+
+  it('still resolves a valid encoded path', () => {
+    expect(safeJoin('/srv/p', '/web/a%20b.js')).toBe('/srv/p/web/a b.js')
+    expect(safeJoin('/srv/p', '/caf%C3%A9.js')).toBe('/srv/p/café.js')
+  })
 })
 
 describe('plugin files', () => {
@@ -133,6 +145,60 @@ describe('plugin files', () => {
     const app = await build()
     const response = await app.inject({ url: '/plugins/on/%2e%2e%2f%2e%2e%2fsecret.txt' })
     expect(response.statusCode).toBe(403)
+    await app.close()
+  })
+})
+
+describe('a malformed percent escape in a public path', () => {
+  // The router decodes a wildcard once before the handler sees it, so the
+  // escape that reaches safeJoin malformed is a DOUBLE-encoded one (`%25zz`
+  // arrives as `%zz`). A raw malformed escape (`/%`) never reaches the handler:
+  // the router refuses it with its own 400. Neither may be a 500.
+  it('is refused with 403 under /plugins/<id>/ when the router leaves it malformed', async () => {
+    const app = await build()
+    for (const url of ['/plugins/on/%25', '/plugins/on/a%25zz', '/plugins/on/web/%25E0%25A4%25A']) {
+      const response = await app.inject({ url })
+      expect(response.statusCode, url).toBe(403)
+      expect(response.json(), url).toEqual({ error: 'forbidden' })
+    }
+    await app.close()
+  })
+
+  it('is refused with 403 under /skin/ when the router leaves it malformed', async () => {
+    const app = Fastify()
+    registerStatic(app, { plugins: [], webRoot: join(root, 'web'), skinDir: join(root, 'skin-dressed') })
+    await app.ready()
+    expect((await app.inject({ url: '/skin/%25' })).statusCode).toBe(403)
+    expect((await app.inject({ url: '/skin/assets/%25E0%25A4%25A' })).statusCode).toBe(403)
+    await app.close()
+  })
+
+  it('never answers a raw malformed escape with a 500, on the shell or a plugin', async () => {
+    const app = await build()
+    for (const url of ['/%', '/%E0%A4%A', '/assets/%zz', '/plugins/on/%', '/plugins/on/%E0%A4%A']) {
+      const response = await app.inject({ url })
+      expect(response.statusCode, url).toBeGreaterThanOrEqual(400)
+      expect(response.statusCode, url).toBeLessThan(500)
+    }
+    await app.close()
+  })
+
+  it('keeps the 404 for an unknown plugin, whatever the path', async () => {
+    const app = await build()
+    expect((await app.inject({ url: '/plugins/ghost/%25zz' })).statusCode).toBe(404)
+    await app.close()
+  })
+
+  it('still serves a valid encoded path', async () => {
+    await writeFile(join(root, 'web', 'a b.js'), 'console.log(2)\n')
+    await writeFile(join(root, 'plugins', 'on', 'web', 'a b.js'), 'export default 1\n')
+    const app = await build()
+    const shell = await app.inject({ url: '/a%20b.js' })
+    expect(shell.statusCode).toBe(200)
+    expect(shell.body).toContain('console.log(2)')
+    const plugin = await app.inject({ url: '/plugins/on/web/a%20b.js' })
+    expect(plugin.statusCode).toBe(200)
+    expect(plugin.body).toContain('export default 1')
     await app.close()
   })
 })
