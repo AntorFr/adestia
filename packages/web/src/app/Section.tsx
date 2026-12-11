@@ -303,7 +303,7 @@ export function Section({
       {/* The section's own livery, worn where you land — the same plate the
           tile you came from was wearing, so the move reads as a descent
           rather than a jump to somewhere unrelated. */}
-      <header className="adestia-chead">
+      <header className={headerAction ? 'adestia-chead adestia-chead--actions' : 'adestia-chead'}>
         <span className="adestia-chead__icon" aria-hidden="true">
           {knownIcon(tile?.icon) ? <Icon name={knownIcon(tile?.icon)!} /> : tile?.icon ? tile.icon : <Icon name="folder" />}
         </span>

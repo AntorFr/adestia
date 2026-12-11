@@ -512,3 +512,19 @@
   .adestia-chead { flex-wrap: wrap; }
   .adestia-chead > div:not(.adestia-chead__actions) { flex: 1 1 8rem; }
 }
+
+/* E-3 header (AD-entete-1): the header's own width decides, never the window. The title block
+   keeps 14rem and breaks between words; the controls drop under it when the line is full, and
+   fold to their icon below 40rem of header. Only Section sets the modifier (with controls). */
+.adestia-chead--actions { container-type: inline-size; flex-wrap: wrap; }
+.adestia-chead--actions > div:not(.adestia-chead__actions) { flex: 1 1 14rem; min-width: 0; }
+.adestia-chead--actions .adestia-chead__title { overflow-wrap: break-word; }
+.adestia-chead--actions .adestia-chead__lede { overflow-wrap: break-word; }
+.adestia-chead--actions .adestia-chead__actions { flex-wrap: wrap; justify-content: flex-end; }
+@container (min-width: 40rem) {
+  /* Replaces the global 820px fold of adestia-btn--fold on this header only. */
+  .adestia-chead--actions .adestia-btn--fold .adestia-btn__word { display: inline; }
+}
+@container (max-width: 39.99rem) {
+  .adestia-chead--actions .adestia-btn--fold .adestia-btn__word { display: none; }
+}
