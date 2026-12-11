@@ -82,7 +82,17 @@ export function signPayload(payload: object, secret: string): string {
   return `${body}.${signature}`
 }
 
-export function verifyPayload<T>(cookie: string, secret: string, now = Date.now()): T | undefined {
+/**
+ * Verify a cookie's signature and expiry; given a `kind`, also that it is of
+ * the kind the caller reads. A cookie of another kind is the same as no
+ * cookie: signed with our key does not mean meant for this reader.
+ */
+export function verifyPayload<T>(
+  cookie: string,
+  secret: string,
+  now = Date.now(),
+  kind?: CookieKind,
+): T | undefined {
   const [body, signature] = cookie.split('.')
   if (!body || !signature) return undefined
 
@@ -98,13 +108,17 @@ export function verifyPayload<T>(cookie: string, secret: string, now = Date.now(
       expiresAt?: number
     }
     if (typeof payload.expiresAt === 'number' && payload.expiresAt <= now) return undefined
-    return payload as T
+    if (kind === undefined) return payload as T
+    const record = payload as Record<string, unknown> | null
+    if (typeof record !== 'object' || record === null || Array.isArray(record)) return undefined
+    if (record['kind'] !== undefined && record['kind'] !== kind) return undefined
+    return GUARDS[kind](record) ? (payload as T) : undefined
   } catch {
     return undefined
   }
 }
 
-export type CookieKind = 'session' | 'login' | 'refused'
+type CookieKind = 'session' | 'login' | 'refused'
 
 const isString = (value: unknown): value is string => typeof value === 'string'
 
@@ -126,24 +140,6 @@ const GUARDS: Record<CookieKind, (value: Record<string, unknown>) => boolean> = 
     isString(v['displayName']) &&
     !('groups' in v) &&
     (v['idToken'] === undefined || isString(v['idToken'])),
-}
-
-/**
- * Verify a cookie AND that it is of the kind the caller reads. A cookie of
- * another kind is the same as no cookie: signed with our key does not mean
- * meant for this reader.
- */
-export function readPayload<T>(
-  cookie: string,
-  secret: string,
-  kind: CookieKind,
-  now = Date.now(),
-): T | undefined {
-  const payload = verifyPayload<unknown>(cookie, secret, now)
-  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return undefined
-  const record = payload as Record<string, unknown>
-  if (record['kind'] !== undefined && record['kind'] !== kind) return undefined
-  return GUARDS[kind](record) ? (payload as T) : undefined
 }
 
 /**
