@@ -137,6 +137,11 @@ is labelled with the destination. Plugins with sub-screens add their own back (E
 | E-32 | Offline banner | above the open screen, whichever it is, while the server does not answer (it pushes the screen down, it does not cover it) | `app/Offline.tsx`, `app/App.tsx` | Say "The server is not responding"; goes away by itself when it answers (`adestia-ajouts`, B-19) | P-16 |
 | E-33 | Remove-server confirmation | **Remove** on E-10 | `app/mcp/ConfirmRemove.tsx`, `app/mcp/ServerDetail.tsx`, `app/ui/Sheet.tsx` | Name the server and ask; **Cancel** / **Remove** (`adestia-ajouts`, B-20) | P-16 |
 
+
+### E-3 header: the title keeps its width (`B-entete-1`, `AD-entete-1`)
+
+Rule, read on the header itself and never on the window: the header of E-3 is a flex row (plate, title block, controls) that wraps. The title block asks for at least `14rem` (`flex: 1 1 14rem`, a few words), so when plate, title block and controls no longer fit on one line the controls (Folder settings, New from template, **+**, Rename; same order, same accessible names) drop under the title block, right-aligned, instead of shrinking it. The title breaks only between words (`overflow-wrap: break-word`, not `anywhere`): a word is cut only when longer than the line. Below `40rem` of header width (a container query on the header, `container-type: inline-size`, not the 820 px media query) the controls fold to icons only, as `adestia-btn--fold` already does on a phone; above it they keep their words. A side panel open or not, a phone or a desk: only the header's width counts. Scope: the modifier `adestia-chead--actions`, set by `Section` only when `headerAction` is given; the five other screens that share `adestia-chead` (configuration, plugins, settings, delegations, instruction editor) have no controls, take no modifier and are drawn as today. No new component, no token: existing `Button`, `adestia-btn--fold`.
+
 ## Roles × screens × actions
 
 No route distinguishes an owner from a user: `packages/server/src/auth.ts` resolves an
