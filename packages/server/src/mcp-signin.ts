@@ -51,6 +51,8 @@ interface Pending {
   readonly verifier: string
   readonly redirectUri: string
   readonly at: number
+  /** A same-origin path the window goes on to once connected. */
+  readonly returnTo?: string | undefined
 }
 
 /** An authorization left unfinished is forgotten after this long. */
@@ -238,6 +240,7 @@ export class McpSignIn {
     userId: string,
     origin: string,
     instanceName: string,
+    returnTo?: string,
   ): Promise<{ authorizeUrl: string } | { problem: string }> {
     if (server.signIn !== 'oauth' || !server.url) {
       return { problem: 'this server declares no sign-in' }
@@ -257,6 +260,7 @@ export class McpSignIn {
       verifier,
       redirectUri: registration.redirectUri,
       at: now,
+      ...(returnTo ? { returnTo } : {}),
     })
 
     const authorize = new URL(registration.authorizationEndpoint)
@@ -280,7 +284,9 @@ export class McpSignIn {
     state: string,
     code: string,
     caller?: string,
-  ): Promise<{ server: string; userId: string } | { problem: string }> {
+  ): Promise<
+    { server: string; userId: string; returnTo?: string } | { problem: string; server?: string }
+  > {
     const pending = this.#pending.get(state)
     // Only the identity that began may finish: a state is a bearer string
     // that crosses the browser, so anyone holding it could otherwise write a
@@ -294,8 +300,9 @@ export class McpSignIn {
     if (!pending || Date.now() - pending.at > PENDING_TTL_MS) {
       return { problem: 'this sign-in expired — start again from the card' }
     }
+    const failed = (problem: string) => ({ problem, server: pending.server })
     const registration = (await this.#read()).registrations[pending.server]
-    if (!registration) return { problem: 'no registration for this server any more' }
+    if (!registration) return failed('no registration for this server any more')
 
     const body = new URLSearchParams()
     body.set('grant_type', 'authorization_code')
@@ -320,13 +327,13 @@ export class McpSignIn {
         body: body.toString(),
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
       })
-      if (!response.ok) return { problem: `the token exchange was refused (${response.status})` }
+      if (!response.ok) return failed(`the token exchange was refused (${response.status})`)
       payload = (await response.json()) as { access_token?: string; refresh_token?: string }
     } catch (error) {
-      return { problem: `the token exchange failed: ${(error as Error).message}` }
+      return failed(`the token exchange failed: ${(error as Error).message}`)
     }
     if (!payload.refresh_token) {
-      return { problem: 'the server granted no refresh token — the connection would die within the hour' }
+      return failed('the server granted no refresh token — the connection would die within the hour')
     }
 
     await this.#write((held) => {
@@ -335,7 +342,11 @@ export class McpSignIn {
     // A key from a previous life may sit in this person's minter cache;
     // dropping the minter makes the next turn start from the fresh key.
     this.#minters.delete(userKey(pending.server, pending.userId))
-    return { server: pending.server, userId: pending.userId }
+    return {
+      server: pending.server,
+      userId: pending.userId,
+      ...(pending.returnTo ? { returnTo: pending.returnTo } : {}),
+    }
   }
 
   /** Whether this person has a key for this server. */

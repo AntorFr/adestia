@@ -13,6 +13,9 @@ import { maskServer, unmaskServer, type McpServerView, type McpStore } from '../
 import type { McpSignIn } from '../mcp-signin.js'
 import { identityOf } from './identity.js'
 
+/** Where the callback page reports how a sign-in ended, for any page of this origin. */
+export const SIGNIN_CHANNEL = 'adestia.mcp-signin'
+
 interface McpServersDependencies {
   readonly config: AdestiaConfig
   readonly driver: Driver
@@ -152,16 +155,30 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
     return `${proto}://${host}`
   }
 
-  /** A tiny page for the end of the flow — the tab closes itself where the
-      browser allows it, and says what happened where it does not. */
+  /** A tiny page for the end of the flow. It broadcasts the outcome to this
+      origin (the window is `noopener`, and providers forbid framing), then
+      goes on to `next` or closes itself where the browser allows it. */
   const escapeHtml = (text: string): string =>
     text.replace(/[&<>"'`]/g, (char) => `&#${char.charCodeAt(0)};`)
-  const signinPage = (title: string, detail: string) =>
+  const inScript = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c')
+  const signinPage = (
+    title: string,
+    detail: string,
+    outcome: { server?: string; ok: boolean; problem?: string },
+    next?: string,
+  ) =>
     `<!doctype html><meta charset="utf-8"><title>${escapeHtml(title)}</title>` +
     `<body style="font-family:system-ui;display:grid;place-items:center;height:90vh">` +
     `<div style="text-align:center"><h1 style="font-size:1.2rem">${escapeHtml(title)}</h1>` +
     `<p style="color:#666">${escapeHtml(detail)}</p></div>` +
-    `<script>setTimeout(()=>window.close(),1500)</script></body>`
+    `<script>try{const c=new BroadcastChannel(${inScript(SIGNIN_CHANNEL)});` +
+    `c.postMessage(${inScript(outcome)});c.close()}catch{}` +
+    (next ? `location.replace(${inScript(next)})` : `setTimeout(()=>window.close(),1500)`) +
+    `</script></body>`
+
+  /** Only a path on this origin: `/x`, never `//host` or a scheme — no open redirect. */
+  const samePath = (value: unknown): string | undefined =>
+    typeof value === 'string' && /^\/(?![/\\])[^\s\\]*$/.test(value) ? value : undefined
 
   // The way BACK from the authorization server. Registered before the
   // parameterized route below only for the reader — Fastify ranks the static
@@ -171,41 +188,61 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
     async (request, reply) => {
       const { state, code, error } = request.query
       if (error) {
+        const problem = Array.isArray(error) ? error.join(', ') : String(error)
         return reply
           .type('text/html')
-          .send(signinPage('Connexion refusée', Array.isArray(error) ? error.join(', ') : String(error)))
+          .send(signinPage('Connexion refusée', problem, { ok: false, problem }))
       }
       if (typeof state !== 'string' || typeof code !== 'string') {
-        return reply.code(400).type('text/html').send(signinPage('Réponse incomplète', ''))
+        return reply
+          .code(400)
+          .type('text/html')
+          .send(signinPage('Réponse incomplète', '', { ok: false, problem: 'incomplete answer' }))
       }
       const outcome = await mcpSignIn.complete(state, code, identityOf(request).userId)
       if ('problem' in outcome) {
-        return reply.type('text/html').send(signinPage('Connexion échouée', outcome.problem))
+        return reply.type('text/html').send(
+          signinPage('Connexion échouée', outcome.problem, {
+            ok: false,
+            problem: outcome.problem,
+            ...(outcome.server ? { server: outcome.server } : {}),
+          }),
+        )
       }
       return reply
         .type('text/html')
         .send(
-          signinPage('Connecté', `${outcome.server} est maintenant relié à votre compte.`),
+          signinPage(
+            'Connecté',
+            `${outcome.server} est maintenant relié à votre compte.`,
+            { server: outcome.server, ok: true },
+            outcome.returnTo,
+          ),
         )
     },
   )
 
   // Where the card and the tile send the person: a redirect into the
   // server's own authorization flow, state and PKCE held on this side.
-  app.get<{ Params: { name: string } }>('/api/mcp/signin/:name', async (request, reply) => {
-    const server = (await outboundServers()).find((entry) => entry.name === request.params.name)
-    if (!server || server.signIn !== 'oauth') {
-      return reply.code(404).send({ error: 'no such sign-in server' })
-    }
-    const begun = await mcpSignIn.begin(
-      server,
-      identityOf(request).userId,
-      originOf(request),
-      config.name ?? 'Adestia',
-    )
-    if ('problem' in begun) return reply.code(502).send({ error: begun.problem })
-    return reply.redirect(begun.authorizeUrl)
-  })
+  // `?then=/path` carries the window on to a page of this origin once connected.
+  app.get<{ Params: { name: string }; Querystring: { then?: string } }>(
+    '/api/mcp/signin/:name',
+    async (request, reply) => {
+      const server = (await outboundServers()).find((entry) => entry.name === request.params.name)
+      if (!server || server.signIn !== 'oauth') {
+        return reply.code(404).send({ error: 'no such sign-in server' })
+      }
+      const begun = await mcpSignIn.begin(
+        server,
+        identityOf(request).userId,
+        originOf(request),
+        config.name ?? 'Adestia',
+        samePath(request.query.then),
+      )
+      if ('problem' in begun) return reply.code(502).send({ error: begun.problem })
+      return reply.redirect(begun.authorizeUrl)
+    },
+  )
 
   /**
    * Adding and editing, which only the shell's own layer allows.

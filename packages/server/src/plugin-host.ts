@@ -16,6 +16,8 @@ import { access, constants } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { promisify } from 'node:util'
 
+import type { FastifyRequest } from 'fastify'
+
 import type { DiscoveredPlugin } from './extensions.js'
 import type { PagesService } from './stores.js'
 
@@ -122,4 +124,13 @@ export interface PluginApiContext {
   readonly scheduleEnabled: boolean
   /** The instance's whole secret table; each plugin sees only what it declared. */
   readonly secrets?: Readonly<Record<string, string>>
+  /**
+   * The CALLER's live access to a `signIn: oauth` MCP server — its URL and a
+   * token minted from that person's own key — or undefined when they never
+   * connected. Per request: the token is the caller's, never the instance's.
+   */
+  readonly mcpAccess?: (
+    request: FastifyRequest,
+    server: string,
+  ) => Promise<{ readonly url: string; readonly token: string } | undefined>
 }

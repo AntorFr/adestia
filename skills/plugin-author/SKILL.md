@@ -833,6 +833,14 @@ The host also hands you `workspaceRoot`, `dataDir`, `pluginDir`, `pluginId` and
 `scheduleEnabled` — nothing that reaches the driver, the secret store, or
 another plugin's data.
 
+**A person's MCP sign-in** is reached through `opts.mcpAccess(request, server)`:
+the `url` of a `signIn: oauth` server and a token minted from the CALLER's own
+key, or `undefined` when they never connected. Ask per request; never keep the
+token. To connect someone, send their window to
+`/api/mcp/signin/<server>?then=/api/plugin/<id>/…` — the callback page
+broadcasts `{ server, ok, problem? }` on the `BroadcastChannel`
+`adestia.mcp-signin`, then goes on to `then` (a path of this origin only).
+
 **A tool you ship runs OUTSIDE the server**, so it gets no service: give it the
 store directories on its command line and build one over them, the way
 `listening-post`'s `pagesOverDirs` does. Do not re-derive a walk.
