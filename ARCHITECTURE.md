@@ -193,7 +193,7 @@ and every turn — chat, scheduled, delegated, callback wake — goes through th
   a driver only names paths (`skillsPath`, `agentsPath`) and how to hand secrets over (`env`).
 - **Shell / plugin** — `web/src/plugins/contract.ts` on the front; on the server
   `plugin-host.ts` mounts each plugin's `api.mjs` under `/api/plugin/<id>/`, behind the
-  same auth hook, and hands it only the secrets its manifest declares (`secretsFor`).
+  same auth hook, and hands it only the secrets its manifest declares (`secretsFor`). Likewise `mcpAccess` (manifest, names only, distinct from `mcpServers`): the core's `mcpAccess(request, server)` is swapped for one closed on the plugin's names (`routes/plugin-host.ts`), and answers `{url, token}` from the caller's own sign-in (`McpSignIn.tokensFor`), per request, or `undefined`; a declaration the instance cannot honour is a `degraded` problem (`missing-mcp-server`, `mcp-server-not-oauth`). Why: DESIGN.md, « MCP access is declared by NAME too ».
 - **Shell / skin** — CSS custom properties on `:root[data-skin=<id>]`, plus an optional
   module mounted in `SkinSlot`. The shell also hands that module the instance's locale
   (`SkinFactoryContext.locale`, AD-5), an optional input; a skin that ignores it works unchanged.

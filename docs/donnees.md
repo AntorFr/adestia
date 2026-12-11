@@ -133,6 +133,10 @@ a user (see Rules of access).
   The return from the authorization server (`/api/mcp/signin/callback`) is accepted only from the identity that began the
   sign-in (`McpSignIn.complete` compares it to the pending flow before any code exchange; a refusal writes no key and leaves
   the pending flow intact), and its end page escapes every received text.
+  A plugin whose manifest lists a server in `mcpAccess` (names only, distinct from `mcpServers`, the servers it brings) gets `mcpAccess(request, server)`:
+  `{url, token}` minted at each call from the CALLER's own key, `undefined` for a name not declared, a server not `signIn: oauth`, or a person not connected.
+  At mount, a declared server the instance lacks is a `degraded` problem `missing-mcp-server`, a non-oauth one `mcp-server-not-oauth`. No route returns a token.
+  `GET /api/mcp/signin/:name?then=/path` keeps a same-site path (one leading `/`, no `//`, no `\`, no space) in the pending flow, never in `state`; after a SUCCESSFUL connection the end page goes there. The end page, success or failure, first posts `{server?, ok, problem?}` on the `BroadcastChannel` `adestia.mcp-signin`.
 - **Delegation thread** — a conversation opened by a calling agent through `ask_<name>`
   (`DelegationChannel`). Stored like a conversation, under the caller's plain name;
   `task_id` is the conversation id. The calling agent creates and continues it; the
@@ -154,7 +158,7 @@ a user (see Rules of access).
 - **Plugin and its data** — a folder with `adestia-plugin.json` in a plugins root or a
   source; active per `extensions.apps|features|tools`. Its API is mounted under
   `/api/plugin/<id>/` and receives `workspaceRoot`, `dataDir`, `pages` (a `PagesService`),
-  `scheduleEnabled` and only the secrets it declared. Its data lives in pages (most
+  `scheduleEnabled`, only the secrets it declared, and — if it declares `mcpAccess` names — a `mcpAccess(request, server)` closed on those names (see Per-person MCP sign-in). Its data lives in pages (most
   plugins, through `PagesService`) or in `<dataDir>/<plugin id>/` (`listening-post`:
   `queue.json`), and atelier and voyages keep the state of their screens' gestures beside the
   file they draw (`workbook-state.json`, `workbook-layout.json`, `voyage-state.json`); the bundled plugins' files are listed in Files on disk. The planif plugin (E-23 Planif) reads `<workspace>/planif` (hard-coded, not
@@ -234,7 +238,7 @@ subject.
 - `/callback` is public and grants nothing: a content-free `{from, job_id}` that only wakes
   the agent after the named outbound server confirms the job.
 - A plugin API receives only the secrets its manifest declares, but also the absolute
-  `dataDir` and `workspaceRoot`, and runs in the server process.
+  `dataDir` and `workspaceRoot`, and runs in the server process. Declaring a name in `mcpAccess` lets it act on that MCP server as whoever calls it: the same trust level as secrets.
 - In `permissions.mode: open` (the default) the engine runs unasked — Claude Code with
   `bypassPermissions`, Copilot with `--allow-all-tools`, Codex with `danger-full-access` —
   in the workspace, as the same OS user as the server, with `process.env` plus its
