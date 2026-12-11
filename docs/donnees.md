@@ -226,6 +226,9 @@ subject.
   `GET /auth/refused` reads and `POST /auth/logout` clears. `auth.oidc.postLogoutRedirectUri`
   (default: origin of `redirectUri` plus `/`; `""` sends none) is where the provider returns
   the browser after ending its session.
+  Each signed cookie (`adestia_session`, the login cookie, `adestia_refused`) carries a `kind`
+  (`session`, `login`, `refused`); a cookie of another kind than the one read is treated as absent
+  (no session, never a 500). A session cookie signed before `kind` existed has none and stays valid.
 - Every signed-in identity can use every route: there is no owner/user distinction and no
   group check beyond `allowedGroups` — arming the credential, editing MCP servers, settings,
   catalogues, instructions, restarting, reading every delegation.

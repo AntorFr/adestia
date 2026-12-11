@@ -331,3 +331,71 @@ describe('returnTo through the login round trip', () => {
     expect(await roundTrip('/pages/x')).toBe('/pages/x')
   })
 })
+
+describe('a signed cookie of another kind presented as the session', () => {
+  const exp = () => Date.now() + DEFAULT_SESSION_TTL_MS
+  const refusedCookie = () => signPayload({ displayName: 'Refusé', userId: 'r', expiresAt: exp() }, SECRET)
+  const loginCookie = () =>
+    signPayload({ state: 's', codeVerifier: 'v', returnTo: '/', expiresAt: exp() }, SECRET)
+
+  it.each([
+    ['refused', refusedCookie],
+    ['login', loginCookie],
+    ['explicit kind refused', () => signPayload({ kind: 'refused', displayName: 'R', userId: 'r', groups: ['staff'], expiresAt: exp() }, SECRET)],
+    ['explicit kind login', () => signPayload({ kind: 'login', displayName: 'R', userId: 'r', groups: ['staff'], expiresAt: exp() }, SECRET)],
+  ])('gives no identity, not a 500 (%s)', async (_name, make) => {
+    await build()
+    const response = await app.inject({ url: '/api/instance', cookies: { [SESSION_COOKIE]: make() } })
+    expect(response.statusCode).toBe(401)
+  })
+
+  it('still admits a session signed before kind existed, and one with kind session', async () => {
+    await build()
+    const old = await app.inject({
+      url: '/api/instance',
+      cookies: { [SESSION_COOKIE]: sessionCookie({ userId: 'abc', displayName: 'Chloé', groups: ['staff'] }) },
+    })
+    expect(old.statusCode).toBe(200)
+    const tagged = await app.inject({
+      url: '/api/instance',
+      cookies: { [SESSION_COOKIE]: sessionCookie({ userId: 'abc', displayName: 'Chloé', groups: ['staff'] }, { kind: 'session' }) },
+    })
+    expect(tagged.statusCode).toBe(200)
+  })
+
+  it('does not take a session cookie for the login in progress, nor a refused one for either', async () => {
+    await build()
+    const session = sessionCookie({ userId: 'abc', displayName: 'C', groups: [] })
+    const callback = await app.inject({
+      url: '/auth/callback?code=x&state=s',
+      cookies: { adestia_login: session },
+    })
+    expect(callback.statusCode).toBe(400)
+    const refused = await app.inject({ url: '/auth/refused', cookies: { adestia_refused: session } })
+    expect(refused.statusCode).toBe(401)
+    const loginAsRefused = await app.inject({
+      url: '/auth/callback?code=x&state=s',
+      cookies: { adestia_login: refusedCookie() },
+    })
+    expect(loginAsRefused.statusCode).toBe(400)
+    const logout = await app.inject({ method: 'POST', url: '/auth/logout', cookies: { adestia_refused: session } })
+    expect(logout.statusCode).toBeLessThan(500)
+  })
+
+  it('sets the login cookie with kind login', async () => {
+    const { OidcClient } = await import('../src/oidc.js')
+    const begin = vi.spyOn(OidcClient.prototype, 'beginLogin').mockImplementation(async (returnTo) => ({
+      url: 'https://id.invalid/authorize',
+      state: { state: 's', codeVerifier: 'v', returnTo, expiresAt: Date.now() + 60_000 },
+    }))
+    try {
+      await build()
+      const login = await app.inject({ url: '/auth/login' })
+      const cookie = login.cookies.find((c) => c.name === 'adestia_login')!
+      const payload = JSON.parse(Buffer.from(cookie.value.split('.')[0]!, 'base64url').toString())
+      expect(payload.kind).toBe('login')
+    } finally {
+      begin.mockRestore()
+    }
+  })
+})

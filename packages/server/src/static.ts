@@ -39,7 +39,13 @@ export function mimeFor(path: string): string {
  * Belt and braces, on the one surface where a mistake reads files.
  */
 export function safeJoin(root: string, requested: string): string | undefined {
-  const decoded = decodeURIComponent(requested)
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(requested)
+  } catch {
+    // A malformed `%` escape is a refusal like any other bad path, not a 500.
+    return undefined
+  }
   if (decoded.includes('\0')) return undefined
   const target = resolve(root, `.${decoded.startsWith('/') ? decoded : `/${decoded}`}`)
   const rel = relative(root, target)

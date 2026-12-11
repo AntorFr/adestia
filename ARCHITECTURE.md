@@ -1807,6 +1807,8 @@ they are kept in Adestia's security list, outside it.
 | `/mcp` token guessed | Sound: `timingSafeEqual` after a length check; no configured token means refusal. |
 | Forged `/callback` | Sound: `from` is bounded by the grammar and must name a declared MCP server, `job_id` is bounded, the wake-up requires the peer to confirm, the wake-up prompt is a local template. |
 | `/callback` made mute or heavy by a forged or replayed `job_id`, or by a flood of new ones | **Fixed** by `adestia-revue-securite-rappel`: the dedupe table is keyed by `(from, job_id)` and capped at 1000 entries. |
+| A signed cookie of another kind (a refused-login or login cookie) presented as `adestia_session`, throwing in the identity read | **Fixed** by `adestia-erreurs-500-cookies`: `verifyPayload` takes the kind the caller reads and refuses the others as an absent cookie; cookies carry `kind`, a session cookie without one stays valid. |
+| A malformed `%` escape in a public path (`/plugins/*`, `/skin/*`, shell) throwing in `safeJoin` | **Fixed** by `adestia-erreurs-500-chemin-public`: `safeJoin` returns `undefined`, the routes answer their 403. |
 | Public static files (manifest, `sw.js`, icons) | Sound: they carry only the instance's name and colour. |
 
 ### Surface 2 — HTML produced by the server
