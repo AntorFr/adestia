@@ -8,7 +8,7 @@
  */
 
 import { type FastifyInstance } from 'fastify'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { buildApp, type AppDependencies } from '../src/app.js'
 import { DEFAULT_SESSION_TTL_MS, parseConfig } from '../src/config.js'
@@ -287,5 +287,47 @@ describe('how long a session lasts', () => {
       cookies: { [SESSION_COOKIE]: sessionCookie(ALICE, { backed: true }) },
     })
     expect(response.statusCode).toBe(200)
+  })
+})
+
+describe('returnTo through the login round trip', () => {
+  // The provider is not reachable here: the two methods that talk to it are
+  // replaced, and everything Adestia owns (query -> safeReturnTo -> signed
+  // cookie -> callback redirect) runs for real.
+  const roundTrip = async (query: string): Promise<string | undefined> => {
+    const { OidcClient } = await import('../src/oidc.js')
+    const begin = vi.spyOn(OidcClient.prototype, 'beginLogin').mockImplementation(async (returnTo) => ({
+      url: 'https://id.invalid/authorize',
+      state: { state: 's', codeVerifier: 'v', returnTo, expiresAt: Date.now() + 60_000 },
+    }))
+    const complete = vi.spyOn(OidcClient.prototype, 'completeLogin').mockResolvedValue({
+      identity: { userId: 'u', displayName: 'U', groups: [] },
+    } as never)
+    try {
+      await build()
+      const login = await app.inject({ url: `/auth/login?returnTo=${query}` })
+      expect(login.statusCode).toBe(302)
+      const setCookie = login.cookies.find((c) => c.name !== SESSION_COOKIE)!
+      const callback = await app.inject({
+        url: '/auth/callback?code=x&state=s',
+        cookies: { [setCookie.name]: setCookie.value },
+      })
+      expect(callback.statusCode).toBe(302)
+      return callback.headers['location'] as string
+    } finally {
+      begin.mockRestore()
+      complete.mockRestore()
+    }
+  }
+
+  it.each(['/%5Cevil.example', '/%5C/evil.example', '/%09/evil.example', '/%0A/evil.example', '//evil.example', 'https://evil.example'])(
+    'never sends %s on to another site',
+    async (query) => {
+      expect(await roundTrip(query)).toBe('/')
+    },
+  )
+
+  it('still honours a same-site path', async () => {
+    expect(await roundTrip('/pages/x')).toBe('/pages/x')
   })
 })

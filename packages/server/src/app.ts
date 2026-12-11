@@ -141,6 +141,49 @@ export interface AppDependencies {
   readonly restart?: (() => void) | undefined
 }
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
+function headerValue(value: string | string[] | undefined): string | undefined {
+  const first = Array.isArray(value) ? value[0] : value
+  const one = first?.split(',')[0]?.trim()
+  return one === undefined || one === '' ? undefined : one
+}
+
+/**
+ * True when a state-changing request was issued by a page of another site.
+ *
+ * `Origin` is compared with the host being served (`X-Forwarded-Host` when a
+ * proxy sets it, else `Host`); without `Origin`, the browser's own
+ * `Sec-Fetch-Site` decides. A request carrying neither (tools, `/mcp` and
+ * `/callback` peers) is not a browser page and passes. Not a CSRF token, not
+ * a `Host` check (DNS rebinding stays a known posture defect).
+ */
+function isCrossSiteWrite(request: FastifyRequest): boolean {
+  if (SAFE_METHODS.has(request.method)) return false
+  const origin = headerValue(request.headers.origin)
+  if (origin !== undefined) {
+    const served = headerValue(request.headers['x-forwarded-host']) ?? headerValue(request.headers.host)
+    let originHost: string
+    try {
+      originHost = new URL(origin).host
+    } catch {
+      return true // `null` or garbage: a sandboxed or opaque origin
+    }
+    return served === undefined || originHost.toLowerCase() !== served.toLowerCase()
+  }
+  const site = headerValue(request.headers['sec-fetch-site'])
+  return site === 'cross-site'
+}
+
+/** Refuses writes triggered from another site, before any route or session runs. */
+function installOriginGuard(app: FastifyInstance): void {
+  app.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
+    if (!isCrossSiteWrite(request)) return undefined
+    await reply.code(403).send({ error: 'cross-site request refused' })
+    return reply
+  })
+}
+
 /** The gate: every route mounted after this is behind the identity check. */
 function installIdentityGate(
   app: FastifyInstance,
@@ -278,6 +321,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
   // — and a gate that runs before the session is resolved sees every signed-in
   // user as anonymous. Hook order is the whole correctness of this file.
   app.decorateRequest('identity', null)
+  installOriginGuard(app)
   await registerOidc(app, config, userTokens)
   installIdentityGate(app, config, await shellPathsOf(webRoot))
 

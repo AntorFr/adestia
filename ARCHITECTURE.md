@@ -1784,6 +1784,129 @@ test of the four states with the clipboard stubbed (and its absence falling back
 test (the file exists with a `name` and `description`, and `deliverSkills` ships it), a bench
 scenario `bench/scenarios/copy-block.mjs` for the pictures.
 
+## Security review of the existing code (adestia-revue-securite)
+
+Nine reading passes over `packages/server`, the web shell and the production dependencies, rearranged
+here as eight surfaces. For each: what was read, the threat considered, the verdict — *sound*, or
+*fixed* by the named task. Each fix was written test first: the test fails on the `main` it was
+written against. Findings that no task fixed are not described in this repository (it is public);
+they are kept in Adestia's security list, outside it.
+
+### Surface 1 — identity gate and public routes
+
+*Read:* `auth.ts`, `oidc.ts`, `routes/oidc.ts`; the public-route list, the `onRequest` guard in
+`app.ts`, `mcp-in.ts`, `routes/mcp.ts`, `callback.ts`, `routes/callback.ts`, `routes/static.ts`,
+`static.ts`.
+
+| Threat | Verdict |
+|---|---|
+| Open redirect through `returnTo` (`/\evil.example`, read by browsers as `//`) | **Fixed** by `adestia-revue-securite-redirection`: `safeReturnTo` refuses backslash and control characters; fallback `/`. |
+| A route public by accident (prefix, case, trailing slash, query) | Sound: the list is matched exactly on the path without its query; `/mcp/x` stays behind the gate. |
+| Session key missing or short | Sound: a random key is drawn, as documented. |
+| Error output of `/auth/callback` rendered as a page | Sound: JSON only. |
+| `/mcp` token guessed | Sound: `timingSafeEqual` after a length check; no configured token means refusal. |
+| Forged `/callback` | Sound: `from` is bounded by the grammar and must name a declared MCP server, `job_id` is bounded, the wake-up requires the peer to confirm, the wake-up prompt is a local template. |
+| `/callback` made mute or heavy by a forged or replayed `job_id`, or by a flood of new ones | **Fixed** by `adestia-revue-securite-rappel`: the dedupe table is keyed by `(from, job_id)` and capped at 1000 entries. |
+| Public static files (manifest, `sw.js`, icons) | Sound: they carry only the instance's name and colour. |
+
+### Surface 2 — HTML produced by the server
+
+*Read:* every `text/html`, `<script`, `reply.type(` and string `send` in `packages/server/src`;
+`app.ts` (document redirect), `routes/oidc.ts`, `routes/mcp-servers.ts`, `routes/files.ts`,
+`routes/mcp.ts`, `routes/static.ts`.
+
+| Threat | Verdict |
+|---|---|
+| Entry reflected into a page | Sound: errors and refusals are JSON or redirects; a method name echoed by an MCP error travels as `application/json`. |
+| Document redirect to `/auth/login?returnTo=<url>` | Sound: the value is encoded then filtered by `safeReturnTo` (with the surface 1 fix). |
+| Files of the workspace served inline | Sound: a closed list of inert types, the rest `octet-stream` + `attachment`; `nosniff` and `CSP default-src 'none'; sandbox`; file name escaped. |
+| Shell files | Sound: build output, no input. |
+
+The end-of-sign-in page of the MCP flow is outside this review: it is carried by
+`adestia-connexion-mcp-surete`.
+
+### Surface 3 — actions triggered from another site
+
+*Read:* every `app.get|post|put|patch|delete` under `routes/`, the cookies and the
+`application/x-www-form-urlencoded` parser of `routes/oidc.ts`, `routes/restart.ts`,
+`routes/upload.ts`, `routes/arming.ts`, `routes/instruction-catalogues.ts`.
+
+| Threat | Verdict |
+|---|---|
+| A GET that acts | Sound: the GET routes only read; `/auth/login` starts a flow and changes nothing. |
+| Cross-site write with the session cookie (`oidc`) | Sound for another site: `SameSite=Lax`, `httpOnly`; JSON writes need a CORS preflight that is never granted. |
+| Cross-site "simple" request (form post) to a write route in `none` or `proxy` mode — `POST /api/restart`, `/api/conversations`, `/api/upload`, `/auth/logout`… | **Fixed** by `adestia-revue-securite-origine`: a root guard answers 403 to any non-GET/HEAD request whose `Origin` (else `Sec-Fetch-Site`) names another site than the served host (`X-Forwarded-Host` when a proxy sets it, else `Host`; `Sec-Fetch-Site` refuses only `cross-site`). A reverse proxy that rewrites `Host` without forwarding the original makes every write answer 403: pass `X-Forwarded-Host` or keep `Host`. Requests without those headers (tools, `/mcp`, peer `/callback`) pass as before. |
+
+### Surface 4 — separation between people of one instance
+
+*Read:* `conversations.ts` and its routes, `routes/turns.ts`, `attachments.ts`, `routes/upload.ts`,
+`user-tokens.ts`, `mcp-signin.ts`, `shell-tools.ts`, `routes/watch.ts`, `routes/schedule.ts`,
+`routes/identity.ts`.
+
+| Threat | Verdict |
+|---|---|
+| Reading, renaming, archiving or deleting another person's conversation by a forged id | Sound: `isSafeId` guards every access; the folder derives from the identity, never from the request. |
+| Attaching to or stopping another person's turn | Sound: the turn key `<userId>/c:<conversation>` is composed server-side. |
+| Attachments of another person | Sound: `resolve` is rooted in the caller's box; `\0` and absolute paths refused. |
+| Tokens and keys | Sound: Microsoft 365 tokens in a 0600 file keyed by subject; MCP keys by person fingerprint; the turn token is bound to (person, conversation) and dies with the turn; the socket is 0600. |
+| Pages, folders, schedules, `/api/events` | Sound against the model: one workspace per instance, shared by design; the event stream carries page paths only. |
+| Fallback to the `local` identity | Sound: not reachable in `oidc` without bypassing the identity hook; public routes do not use it. |
+
+### Surface 5 — files and content written by the agent
+
+*Read:* `files.ts`, `routes/files.ts`, `stores.ts` (`fileIn`, `inside`, `candidatesOf`),
+`attachments.ts`, `routes/upload.ts`; in the web shell `editor/reader/render.tsx`,
+`editor/links.ts`, the four `dangerouslySetInnerHTML` uses, `Signatures.tsx`.
+
+| Threat | Verdict |
+|---|---|
+| Reading outside the workspace through a symbolic link (files, page routes, listing; also bypassing the hidden-folder rule) | **Fixed** by `adestia-revue-securite-liens-symboliques`: `fileIn` resolves by `realpath` and refuses (404) any target outside the real path of the store; a link inside the store is still served. |
+| Served types | Sound: no HTML, SVG, XML or JS is ever served inline. |
+| Hidden folders (`.git`, `.claude`) | Sound: any segment starting with `.` refused; NUL refused. |
+| Attachment writes | Sound: name cleaned, length bounded, box + batch UUID, size and count bounded; the bytes are never served back by a route. |
+| Raw HTML or script in a markdown page | Sound: the reader is a node-by-node React render; an unknown node (`html`) is shown as text; no `rehype-raw`. |
+| `dangerouslySetInnerHTML` fed by an input | Sound: the four uses receive closed shell sets (send icon, crest, glyphs, sprite), never a manifest or a page. |
+| Signature iframe | Sound: the URL comes from a server event, not from page content. |
+
+### Surface 6 — plugins and the MCP layer written from the screen
+
+*Read:* `plugin-host.ts`, `routes/plugin-host.ts`, `routes/static.ts`, `static.ts`,
+`routes/plugins.ts`, `secrets.ts`, `mcp-store.ts`, `routes/mcp-servers.ts`.
+
+| Threat | Verdict |
+|---|---|
+| Inactive or unknown plugin served; escape from a plugin folder | Sound: only active plugins are in the table, identical 404 for unknown and inactive, `..` refused after decoding, `\0` refused. |
+| A plugin reading a secret it did not declare | Sound: `secretsFor` hands over only declared keys. |
+| `setup` run at boot | Sound: active plugins only, script of the plugin's folder, bounded delay and buffer, manifest validated against traversal. |
+| MCP secrets shown back (`env`, `headers`, `clientSecret`, `refreshToken`) | Sound: masked on output, restored on input; a mask with no value behind it is refused. |
+| Credentials or keys in the `url` of an MCP server, listed to any signed-in person | **Fixed** by `adestia-revue-securite-url-mcp`: userinfo and query-parameter values are masked on output, restored when returned unchanged; a URL without secret is rendered as is. |
+
+### Surface 7 — inbound delegation and peer return
+
+*Read:* `mcp-in.ts`, `routes/mcp.ts`, `callback.ts`, `routes/callback.ts`, `delegations.ts`,
+`conversations.ts` (`read`, `isSafeId`).
+
+| Threat | Verdict |
+|---|---|
+| `/mcp` token: comparison, absence, path spelling | Sound: `timingSafeEqual`, refusal at mount without a token, `/mcp/anything` not served, GET answers 405. |
+| `x-adestia-caller` injected into a path or into the callback check | Sound: closed grammar `AGENT_NAME`, fallback `agent`, `isSafeId` on `task_id` before any disk access. |
+| A forged `/callback` triggering a turn or content read by the model | Sound: contentless ping, `from` must name a configured outgoing server, check by the peer's status, local wake-up template, validated `job_id`; the peer's JSON-RPC errors never count as settled. |
+| Dedupe table of `/callback` (mute callback, unbounded memory) | **Fixed** by `adestia-revue-securite-rappel` (see surface 1). |
+
+### Surface 8 — dependencies
+
+*Read:* `npm audit --omit=dev` of 2026-12-10 against `package-lock.json`, each package matched with
+what the code does with it.
+
+| Threat | Verdict |
+|---|---|
+| `fastify` advisories (malformed-URL authentication bypass, body replacement, validation bypasses, HTTP/2 denial of service) | **Fixed** by `adestia-revue-securite-dependances`: `fastify` ≥ 5.12.5. |
+| `zod` memory exhaustion on large constrained collections, schemas validating request bodies | **Fixed** by the same task: `zod` ≥ 4.6.6, no longer pinned to the vulnerable version. |
+| `prosemirror-view` XSS on paste (editor, via milkdown) | **Fixed** by the same task: `prosemirror-view` ≥ 1.42.3. |
+| Other advisories of the audit | Matched against the code: none reaches an Adestia input path. |
+
+A test reads `package-lock.json` and requires the minimum version of each of the three packages.
+
 ## Refactoring targets
 
 Each target: what, where, why it costs, the tranche that owns it, and its outcome
