@@ -696,6 +696,7 @@ export default async function api(app, opts) {
   app.get('/mine', async (request, reply) => {
     const access = await opts.mcpAccess(request, 'notes')
     if (!access) return reply.code(401).send({ error: 'not connected' })
+    // present it as `Authorization: Bearer <token>` — the only scheme served
     return callServer(access.url, access.token) // { url, token }
   })
 }
@@ -706,6 +707,8 @@ What follows from that, and each is the point:
 - **Ask on every request, and do not keep the token.** It is minted from the
   caller's own sign-in at the moment you ask. Held in a variable at mount, in a
   cache or in a log line, it becomes one person's access served to another.
+- **A plugin that declares no name receives no `opts.mcpAccess` at all**
+  (calling it throws): declare the name first.
 - **`undefined` means "not connected" OR "not declared"** — you cannot tell
   them apart, on purpose. Answer the first with a way to connect (below); an
   undeclared name is a bug in your manifest, not a state to handle.
@@ -728,7 +731,8 @@ add `?then=/some/path` and, after a SUCCESSFUL connection, the window carries
 on to that path of this site — say `/api/plugin/yours/connect` to finish what
 they started. Only a path of this site is followed: one leading `/`, no `//`,
 no `\`, no space, no scheme. Anything else is ignored and the window closes as
-before; so does a failure.
+before; so does a failure. A server name the instance does not have, or that is
+not `signIn: oauth`, answers 404 `{"error":"no such sign-in server"}`.
 
 **Hearing the outcome.** The return page announces it, success or failure,
 on a `BroadcastChannel` named `adestia.mcp-signin`, before it follows `then` or
