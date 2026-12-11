@@ -23,7 +23,7 @@ import {
   safeReturnTo,
   sessionSecret,
   signPayload,
-  verifyPayload,
+  readPayload,
   type LoginState,
   type RefusedPayload,
   type SessionPayload,
@@ -57,7 +57,7 @@ export async function registerOidc(
 
   app.addHook('onRequest', async (request: FastifyRequest, reply) => {
     const raw = request.cookies[SESSION_COOKIE]
-    const payload = raw ? verifyPayload<SessionPayload>(raw, secret) : undefined
+    const payload = raw ? readPayload<SessionPayload>(raw, secret, 'session') : undefined
     if (!payload) return
 
     /**
@@ -92,7 +92,7 @@ export async function registerOidc(
         switchAccount: request.query.switch === '1',
       })
       return reply
-        .setCookie(LOGIN_COOKIE, signPayload(state, secret), {
+        .setCookie(LOGIN_COOKIE, signPayload({ ...state, kind: 'login' }, secret), {
           httpOnly: true,
           sameSite: 'lax',
           secure,
@@ -109,7 +109,7 @@ export async function registerOidc(
 
   app.get('/auth/callback', async (request, reply) => {
     const raw = request.cookies[LOGIN_COOKIE]
-    const login = raw ? verifyPayload<LoginState>(raw, secret) : undefined
+    const login = raw ? readPayload<LoginState>(raw, secret, 'login') : undefined
     if (!login) {
       return reply.code(400).send({ error: 'no sign-in was in progress; start again from /' })
     }
@@ -134,6 +134,7 @@ export async function registerOidc(
       const refused = (hint: string | undefined): string =>
         signPayload(
           {
+            kind: 'refused',
             displayName: identity.displayName,
             userId: identity.userId,
             ...(hint ? { idToken: hint } : {}),
@@ -170,6 +171,7 @@ export async function registerOidc(
     // provider grants the scope and returns no token.
     const backed = Boolean(userTokens && outcome.refreshToken)
     const payload: SessionPayload = {
+      kind: 'session',
       ...outcome.identity,
       expiresAt: Date.now() + oidc.sessionTtlMs,
       ...(backed ? { backed: true } : {}),
@@ -187,7 +189,7 @@ export async function registerOidc(
 
   app.get('/auth/refused', async (request, reply) => {
     const raw = request.cookies[REFUSED_COOKIE]
-    const refused = raw ? verifyPayload<RefusedPayload>(raw, secret) : undefined
+    const refused = raw ? readPayload<RefusedPayload>(raw, secret, 'refused') : undefined
     if (!refused) return reply.code(401).send({ error: 'no refused sign-in' })
     return reply.header('cache-control', 'no-store').send({ displayName: refused.displayName })
   })
@@ -212,7 +214,7 @@ export async function registerOidc(
   app.post('/auth/logout', async (request, reply) => {
     // Read before it is cleared: it may carry the hint the provider wants.
     const rawRefused = request.cookies[REFUSED_COOKIE]
-    const refused = rawRefused ? verifyPayload<RefusedPayload>(rawRefused, secret) : undefined
+    const refused = rawRefused ? readPayload<RefusedPayload>(rawRefused, secret, 'refused') : undefined
     reply.clearCookie(SESSION_COOKIE, { path: '/' })
     reply.clearCookie(REFUSED_COOKIE, { path: '/' })
     // A browser that posted a form is sent somewhere; a fetch gets its JSON.

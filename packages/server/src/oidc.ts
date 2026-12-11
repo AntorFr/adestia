@@ -33,6 +33,7 @@ export const COOKIE_LIMIT = 4000
  * reads it but `GET /auth/refused` and the sign-out.
  */
 export interface RefusedPayload {
+  readonly kind?: 'refused'
   readonly displayName: string
   readonly userId: string
   /** The id token, so the provider can tell whose session to end. */
@@ -41,6 +42,7 @@ export interface RefusedPayload {
 }
 
 export interface LoginState {
+  readonly kind?: 'login'
   readonly state: string
   readonly codeVerifier: string
   readonly returnTo: string
@@ -48,6 +50,7 @@ export interface LoginState {
 }
 
 export interface SessionPayload extends Identity {
+  readonly kind?: 'session'
   readonly expiresAt: number
   /**
    * The login left a refresh token behind, so this session is BACKED by the
@@ -99,6 +102,48 @@ export function verifyPayload<T>(cookie: string, secret: string, now = Date.now(
   } catch {
     return undefined
   }
+}
+
+export type CookieKind = 'session' | 'login' | 'refused'
+
+const isString = (value: unknown): value is string => typeof value === 'string'
+
+/**
+ * One guard per kind, on the SHAPE of the content: a cookie signed before
+ * `kind` existed carries none and must stay valid, so the shape is what tells
+ * the kinds apart. An explicit `kind` of another sort is refused outright.
+ */
+const GUARDS: Record<CookieKind, (value: Record<string, unknown>) => boolean> = {
+  session: (v) =>
+    isString(v['userId']) &&
+    isString(v['displayName']) &&
+    Array.isArray(v['groups']) &&
+    v['groups'].every(isString),
+  login: (v) =>
+    isString(v['state']) && isString(v['codeVerifier']) && isString(v['returnTo']),
+  refused: (v) =>
+    isString(v['userId']) &&
+    isString(v['displayName']) &&
+    !('groups' in v) &&
+    (v['idToken'] === undefined || isString(v['idToken'])),
+}
+
+/**
+ * Verify a cookie AND that it is of the kind the caller reads. A cookie of
+ * another kind is the same as no cookie: signed with our key does not mean
+ * meant for this reader.
+ */
+export function readPayload<T>(
+  cookie: string,
+  secret: string,
+  kind: CookieKind,
+  now = Date.now(),
+): T | undefined {
+  const payload = verifyPayload<unknown>(cookie, secret, now)
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) return undefined
+  const record = payload as Record<string, unknown>
+  if (record['kind'] !== undefined && record['kind'] !== kind) return undefined
+  return GUARDS[kind](record) ? (payload as T) : undefined
 }
 
 /**
