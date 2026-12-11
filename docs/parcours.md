@@ -470,9 +470,11 @@ Claire, who has just installed Adestia on her own machine (core functions only),
 
 4b. In a folder she can write, Claire also finds **New page** on the list: she types a title, confirms, and the empty page opens in editing, listed in the folder (B-nouvelle-page-1). A title already used in the folder is refused under the field; in a read-only folder, and on the home, the entry is not there.
 
+4c. Claire's folder gets a long name, and she keeps the side panel open on a narrow screen: the header of the folder keeps its title readable, cut between words only, and its buttons sit under it, as icons when the header is narrow (B-entete-1). Her four buttons stay in the same order with their names.
+
 5. A typo in the name of a folder just made is corrected from the interface: in the folder's header, **Rename** opens the same name sheet, preset to the current name (B-35). Once confirmed, the folder has its new name and its pages, sub-folders and links keep working. If the new name is already taken, or the folder cannot be renamed, the sheet says why under the field and nothing is written; if some pages could not be rewritten (read-only store), a line under the header says how many still point to the old name, and **Details** lists them (B-35).
 
-Needs: B-32, B-33, B-34, B-35, B-nouvelle-page-1
+Needs: B-32, B-33, B-34, B-35, B-nouvelle-page-1, B-entete-1
 
 ### P-22 — An agent makes a folder with its attachments
 A user asks the agent for a folder of a subject (a dossier on the boiler: a summary text, the invoice PDF, two photos).
