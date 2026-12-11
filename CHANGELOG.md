@@ -1324,3 +1324,10 @@ branch and that `test:plugins` is replayed after a red vitest run.
   MCP server url is listed without its credentials or query values and restored on save, and
   three packages are updated. The security section of ARCHITECTURE.md records the eight surfaces
   reviewed.
+
+## v0.106.3
+
+- **Malformed requests are refused instead of failing with a 500** — a signed cookie of another
+  kind (session, login, refusal) is treated as an absent cookie instead of throwing, and a
+  malformed percent escape in a public path is answered with a 403. Cookies already issued stay
+  valid.
