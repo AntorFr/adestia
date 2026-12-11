@@ -194,16 +194,19 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
     '/api/mcp/signin/callback',
     async (request, reply) => {
       const { state, code, error } = request.query
+      const named =
+        typeof state === 'string' ? mcpSignIn.serverOf(state, identityOf(request).userId) : undefined
+      const server = named ? { server: named } : {}
       if (error) {
         const problem = Array.isArray(error) ? error.join(', ') : String(error)
         return reply
           .type('text/html')
           .send(
-            signinPage('Connexion refusée', problem, { ok: false, problem }),
+            signinPage('Connexion refusée', problem, { ok: false, problem, ...server }),
           )
       }
       if (typeof state !== 'string' || typeof code !== 'string') {
-        return reply.code(400).type('text/html').send(signinPage('Réponse incomplète', '', { ok: false, problem: 'incomplete answer' }))
+        return reply.code(400).type('text/html').send(signinPage('Réponse incomplète', '', { ok: false, problem: 'incomplete answer', ...server }))
       }
       const outcome = await mcpSignIn.complete(state, code, identityOf(request).userId)
       if ('problem' in outcome) {

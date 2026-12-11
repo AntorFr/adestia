@@ -274,6 +274,18 @@ export class McpSignIn {
   }
 
   /**
+   * The server a flow in progress belongs to, for the page that reports a
+   * refusal. Only to the person who began it — a state is a bearer string —
+   * and it leaves the flow as it is.
+   */
+  serverOf(state: string, caller?: string): string | undefined {
+    const pending = this.#pending.get(state)
+    if (!pending || Date.now() - pending.at > PENDING_TTL_MS) return undefined
+    if (caller !== undefined && caller !== pending.userId) return undefined
+    return pending.server
+  }
+
+  /**
    * The browser came back: trade the code for the person's keys.
    *
    * The refresh token is the WHOLE point — an access token alone dies within
