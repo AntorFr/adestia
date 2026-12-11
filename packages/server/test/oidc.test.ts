@@ -168,3 +168,38 @@ describe('returnTo, what a browser reads', () => {
     }
   })
 })
+
+describe('a signed cookie is read only as the kind it is', () => {
+  const secret = 'a-test-secret-long-enough-to-pass'
+  const exp = DEFAULT_SESSION_TTL_MS + Date.now()
+  const session = { userId: 'u', displayName: 'U', groups: ['g'], expiresAt: exp }
+  const login = { state: 's', codeVerifier: 'v', returnTo: '/', expiresAt: exp }
+  const refused = { userId: 'u', displayName: 'U', expiresAt: exp }
+  const read = (payload: object, kind: 'session' | 'login' | 'refused') =>
+    verifyPayload(signPayload(payload, secret), secret, Date.now(), kind)
+
+  it('reads a cookie of the kind asked, with or without an explicit kind', () => {
+    expect(read(session, 'session')).toBeTruthy()
+    expect(read({ ...session, kind: 'session' }, 'session')).toBeTruthy()
+    expect(read(login, 'login')).toBeTruthy()
+    expect(read({ ...login, kind: 'login' }, 'login')).toBeTruthy()
+    expect(read(refused, 'refused')).toBeTruthy()
+    expect(read({ ...refused, kind: 'refused' }, 'refused')).toBeTruthy()
+  })
+
+  it('refuses a cookie of another kind, by shape or by explicit kind', () => {
+    expect(read(refused, 'session')).toBeUndefined()
+    expect(read(login, 'session')).toBeUndefined()
+    expect(read(session, 'refused')).toBeUndefined()
+    expect(read(session, 'login')).toBeUndefined()
+    expect(read({ ...session, kind: 'refused' }, 'session')).toBeUndefined()
+    expect(read({ ...refused, kind: 'session' }, 'refused')).toBeUndefined()
+    expect(read({ ...login, kind: 'session' }, 'login')).toBeUndefined()
+  })
+
+  it('refuses a payload that is not an object or has the wrong types', () => {
+    for (const payload of [[], { ...session, groups: 'g' }, { ...session, groups: [1] }, { ...session, userId: 3 }]) {
+      expect(read(payload, 'session')).toBeUndefined()
+    }
+  })
+})
