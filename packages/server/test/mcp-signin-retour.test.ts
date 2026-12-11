@@ -257,3 +257,73 @@ describe('the outcome is announced on adestia.mcp-signin', () => {
     await app.close()
   })
 })
+
+describe('a refusal or an incomplete answer names the server, to the person who began it', () => {
+  const refusal = (app: App, state: string) =>
+    app.inject({ method: 'GET', url: `/api/mcp/signin/callback?error=access_denied&state=${state}` })
+
+  it('provider refusal with the person\'s state names the server, and follows no then', async () => {
+    const app = await boot()
+    const { state } = await begin(app, '/api/plugin/x/connect')
+    const res = await refusal(app, state)
+    expect(posted(res.body)).toEqual({ server: 'home-assistant', ok: false, problem: 'access_denied' })
+    expect(follows(res.body)).toBe(false)
+    expect(res.body).not.toContain('/api/plugin/x/connect')
+    await app.close()
+  })
+
+  it('an answer without a code names the server', async () => {
+    const app = await boot()
+    const { state } = await begin(app)
+    const res = await app.inject({ method: 'GET', url: `/api/mcp/signin/callback?state=${state}` })
+    expect(res.statusCode).toBe(400)
+    expect(posted(res.body)).toEqual({ server: 'home-assistant', ok: false, problem: 'incomplete answer' })
+    await app.close()
+  })
+
+  it('naming the server leaves the flow alive: the same state still completes', async () => {
+    const app = await boot()
+    const { state } = await begin(app, '/api/plugin/x/connect')
+    await refusal(app, state)
+    const res = await callback(app, state, 'good')
+    expect(posted(res.body)).toEqual({ server: 'home-assistant', ok: true })
+    expect(follows(res.body)).toBe(true)
+    await app.close()
+  })
+
+  it('an unknown state names nothing', async () => {
+    const app = await boot()
+    const res = await refusal(app, 'nope')
+    expect(posted(res.body)).toEqual({ ok: false, problem: 'access_denied' })
+    await app.close()
+  })
+
+  it('a state array or a hostile state value is not a name', async () => {
+    const app = await boot()
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/mcp/signin/callback?error=x&state=a&state=b',
+    })
+    expect(posted(res.body)).toEqual({ ok: false, problem: 'x' })
+    await app.close()
+  })
+
+  it('another person holding the state is not told the server; an expired flow neither', async () => {
+    const dataDir = await tmpDir('adestia-retour-')
+    const service = new McpSignIn(dataDir, idp())
+    const server = { name: 'home-assistant', url: 'https://ha.example/', identity: 'user', signIn: 'oauth' } as never
+    const started = await service.begin(server, 'alice', 'https://alfred.example', 'Alfred')
+    if ('problem' in started) throw new Error(started.problem)
+    const state = new URL(started.authorizeUrl).searchParams.get('state')!
+    expect(service.serverOf(state, 'alice')).toBe('home-assistant')
+    expect(service.serverOf(state, 'mallory')).toBeUndefined()
+    expect(service.serverOf('other', 'alice')).toBeUndefined()
+    const real = Date.now
+    Date.now = () => real() + 24 * 3600 * 1000
+    try {
+      expect(service.serverOf(state, 'alice')).toBeUndefined()
+    } finally {
+      Date.now = real
+    }
+  })
+})
