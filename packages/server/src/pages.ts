@@ -19,7 +19,7 @@ import { extname } from 'node:path'
 import type { Diagnostic } from '@antorfr/adestia-content'
 
 import { splitFrontmatter } from './frontmatter.js'
-import { fileIn, type Store } from './stores.js'
+import { fileIn, lexicalIn, type Store } from './stores.js'
 
 
 export interface PageInfo {
@@ -76,6 +76,16 @@ export function safePagePath(store: Store, requested: string): string | undefine
   const target = fileIn(store, requested)
   if (!target) return undefined
   return extname(target) === '.md' ? target : undefined
+}
+
+/**
+ * The same, judged on the NAME alone, links not followed: is it a well-formed
+ * markdown path. Lets a route answer "malformed" (400) apart from "a link
+ * leads out of the store" (404, from `safePagePath`).
+ */
+export function lexicalPagePath(store: Store, requested: string): string | undefined {
+  const target = lexicalIn(store, requested)
+  return target && extname(target) === '.md' ? target : undefined
 }
 
 /** The frontmatter title if there is one, else the file name. */

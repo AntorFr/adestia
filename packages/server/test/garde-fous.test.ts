@@ -20,9 +20,9 @@ describe('garde-fous du serveur', () => {
   it('zod est déclaré par le serveur, au lockfile identique', () => {
     const pkg = JSON.parse(read('packages/server/package.json'))
     const lock = JSON.parse(read('package-lock.json'))
-    expect(pkg.dependencies.zod).toBe('4.4.3')
-    expect(lock.packages['packages/server'].dependencies.zod).toBe('4.4.3')
-    expect(lock.packages['node_modules/zod'].version).toBe('4.4.3')
+    expect(pkg.dependencies.zod).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(lock.packages['packages/server'].dependencies.zod).toBe(pkg.dependencies.zod)
+    expect(lock.packages['node_modules/zod'].version).toBe(pkg.dependencies.zod)
   })
 
   it('unused-exports liste fichier:nom, aucun fichier web, et le décompte est dans ARCHITECTURE.md', () => {

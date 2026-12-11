@@ -14,7 +14,7 @@ import { matchesDataFile } from '@antorfr/adestia-schemas'
 
 import type { DiscoveredPlugin } from '../extensions.js'
 import { attachmentsOf, collectFiles, inlineTypeOf, safeFilePath } from '../files.js'
-import { candidatesOf, type Store } from '../stores.js'
+import { candidatesOf, realInside, realRelative, type Store } from '../stores.js'
 
 export interface FilesOptions {
   /** The same stores the pages API composes: an attachment is a file next to a page. */
@@ -100,6 +100,14 @@ export function registerFiles(app: FastifyInstance, options: FilesOptions): void
       const found = named.length > 0 ? named : await candidatesOf(stores, asked)
       const first = found[0]
       if (!first) return reply.code(404).send({ error: 'no such file' })
+
+      // The dot rule again, on where a link REALLY leads: a link to `.git/config`
+      // inside the store must not read what its own name could not.
+      const real = realInside(first.store, first.file)
+      const where = real ? realRelative(first.store, real) : undefined
+      if (where === undefined || where.split('/').some((segment) => segment.startsWith('.'))) {
+        return reply.code(404).send({ error: 'no such file' })
+      }
 
       let info
       try {

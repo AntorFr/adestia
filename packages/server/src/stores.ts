@@ -30,7 +30,7 @@
  * of another.
  */
 
-import { createReadStream } from 'node:fs'
+import { createReadStream, lstatSync, realpathSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
@@ -83,6 +83,51 @@ function under(at: string, path: string): boolean {
 function inside(dir: string, target: string): boolean {
   const rel = relative(dir, target)
   return rel !== '' && !rel.startsWith('..') && !rel.startsWith(`..${sep}`)
+}
+
+/**
+ * The real location of a path that may not exist yet: the real path of its
+ * nearest existing ancestor, with the missing tail put back. A dangling link
+ * is NOT missing — writing through it would create its target — so it is
+ * refused (undefined).
+ */
+function realOf(target: string): string | undefined {
+  let head = target
+  let tail = ''
+  for (;;) {
+    try {
+      return tail === '' ? realpathSync(head) : join(realpathSync(head), tail)
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return undefined
+    }
+    try {
+      lstatSync(head)
+      return undefined // exists but does not resolve: a dangling link
+    } catch {
+      /* really absent: go up */
+    }
+    const parent = dirname(head)
+    if (parent === head) return undefined
+    tail = tail === '' ? basename(head) : join(basename(head), tail)
+    head = parent
+  }
+}
+
+/**
+ * The real path of `target` if, once every symbolic link is followed, it still
+ * lies inside the real directory of the store; else undefined. A link to
+ * somewhere else in the store stays served.
+ */
+export function realInside(store: Store, target: string): string | undefined {
+  const root = realOf(store.dir)
+  const real = realOf(target)
+  return root && real && inside(root, real) ? real : undefined
+}
+
+/** The path of `real` relative to the store's real directory, `/`-separated. */
+export function realRelative(store: Store, real: string): string | undefined {
+  const root = realOf(store.dir)
+  return root && inside(root, real) ? relative(root, real).split(sep).join('/') : undefined
 }
 
 /**
@@ -164,6 +209,15 @@ export function foreignRoots(stores: readonly Store[], home: string): readonly s
  * first, and the result must still resolve inside that store's own directory.
  */
 export function fileIn(store: Store, logical: string): string | undefined {
+  const target = lexicalIn(store, logical)
+  return target && realInside(store, target) ? target : undefined
+}
+
+/**
+ * The same, without following links: is the NAME well-formed and inside the
+ * store. For answering "malformed" (400) apart from "refused or absent" (404).
+ */
+export function lexicalIn(store: Store, logical: string): string | undefined {
   // A NUL truncates a path at the syscall boundary: `a.md\0.png` reaches the
   // kernel as `a.md`, so a check made on the whole string would have approved
   // something other than what gets opened.
@@ -247,6 +301,8 @@ async function walk(
         return below
       }
       if (keep && !keep(entry.name)) return []
+      // A link is listed only if it still resolves inside the store.
+      if (entry.isSymbolicLink() && !realInside(store, join(store.dir, next))) return []
       return [{ path: prefix ? `${prefix}/${next}` : next, store, file: join(store.dir, next) }]
     }),
   )

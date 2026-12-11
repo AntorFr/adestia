@@ -33,7 +33,7 @@ import { stat } from 'node:fs/promises'
 import { dirname, extname } from 'node:path'
 
 import { gated } from './io.js'
-import { fileIn, listAll, type Store } from './stores.js'
+import { lexicalIn, listAll, type Store } from './stores.js'
 
 
 export interface WorkspaceFile {
@@ -105,6 +105,9 @@ function kindOf(path: string): FileKind {
  * workspace's plumbing and the agent's business — being able to fetch
  * `.git/config` through an interface that browses attachments would be a way
  * to read a token out of a remote URL.
+ *
+ * Lexical only: the answer says whether the NAME is well-formed (400 apart from
+ * 404). Links are followed, and refused, by `fileIn` in `candidatesOf`.
  */
 export function safeFilePath(store: Store, requested: string): string | undefined {
   const cleaned = requested.replace(/^\/+/, '')
@@ -115,7 +118,7 @@ export function safeFilePath(store: Store, requested: string): string | undefine
   if (cleaned === '' || cleaned.split('/').some((segment) => segment.startsWith('.'))) {
     return undefined
   }
-  return fileIn(store, cleaned)
+  return lexicalIn(store, cleaned)
 }
 
 /** A listed file, as an interface needs it. */

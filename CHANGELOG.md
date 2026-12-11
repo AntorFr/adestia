@@ -1315,3 +1315,12 @@ branch and that `test:plugins` is replayed after a red vitest run.
   and detail it receives as plain text, so nothing passed to it is run in the browser. The return
   of a sign-in is accepted only from the person who started it: a return from another identity is
   refused before any exchange, without consuming the pending state or storing the key.
+
+## v0.106.2
+
+- **Security review of the existing code** — writes from a foreign origin are refused before the
+  sign-in and identity checks, a post-login return address can no longer leave the site, files
+  and pages reached through a symbolic link outside their store are neither listed nor served, an
+  MCP server url is listed without its credentials or query values and restored on save, and
+  three packages are updated. The security section of ARCHITECTURE.md records the eight surfaces
+  reviewed.
