@@ -248,7 +248,7 @@ export function parsePluginManifest(input: unknown, folderName: string): PluginM
   for (const field of ['view', 'blocks', 'chrome', 'api', 'setup']) {
     checkRelativePath(input, field, issues, 'plugin folder')
   }
-  for (const field of ['styles', 'bin', 'skills', 'agents', 'types', 'absorbs', 'secrets', 'dataFiles']) {
+  for (const field of ['styles', 'bin', 'skills', 'agents', 'types', 'absorbs', 'secrets', 'mcpAccess', 'dataFiles']) {
     checkStringArray(input, field, issues)
   }
   for (const [index, agent] of (Array.isArray(input['agents']) ? input['agents'] : []).entries()) {

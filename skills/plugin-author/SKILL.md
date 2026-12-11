@@ -676,6 +676,79 @@ a secret no longer. Nothing declared here ever reaches it — if your view needs
 the result of a keyed call, put the call in your API and let the view ask
 YOUR endpoint.
 
+## Acting as the caller on an MCP server
+
+A plugin's server side sometimes needs to call an MCP server the instance
+already has — as the PERSON who is calling it, not as the instance. It
+**declares** the server's name, on the model of `secrets`:
+
+```json
+{ "mcpAccess": ["notes"] }
+```
+
+Not `mcpServers`: that field is the servers your plugin BRINGS. `mcpAccess`
+only names servers the instance already has, and it is the boundary — a server
+you did not list is never reachable from your plugin.
+
+```js
+// api.mjs — `opts.mcpAccess(request, server)` answers for THIS caller.
+export default async function api(app, opts) {
+  app.get('/mine', async (request, reply) => {
+    const access = await opts.mcpAccess(request, 'notes')
+    if (!access) return reply.code(401).send({ error: 'not connected' })
+    // present it as `Authorization: Bearer <token>` — the only scheme served
+    return callServer(access.url, access.token) // { url, token }
+  })
+}
+```
+
+What follows from that, and each is the point:
+
+- **Ask on every request, and do not keep the token.** It is minted from the
+  caller's own sign-in at the moment you ask. Held in a variable at mount, in a
+  cache or in a log line, it becomes one person's access served to another.
+- **A plugin that declares no name receives no `opts.mcpAccess` at all**
+  (calling it throws): declare the name first.
+- **`undefined` means "not connected" OR "not declared"** — you cannot tell
+  them apart, on purpose. Answer the first with a way to connect (below); an
+  undeclared name is a bug in your manifest, not a state to handle.
+- **The server must be `signIn: oauth`.** Without that there is no per-person
+  token to hand over.
+- **A declaration the instance cannot honour degrades the plugin, and says so
+  at boot.** The plugin still mounts. A server the instance lacks is reported
+  as `missing-mcp-server`, one that is not `signIn: oauth` as
+  `mcp-server-not-oauth`, each with the `name` — in the startup problems, next
+  to `missing-secret`. The list of servers is read at each call, so one added
+  while the instance runs is found without a restart.
+
+⚠️ **Server side only, and the same level as secrets.** Your `web/` code never
+receives a token and no route of the core returns one. A plugin is trusted code
+running in the server: once it declares a server it can act on it as whoever
+calls it, so declare only what you use, and let your view ask YOUR endpoint.
+
+**Sending a person to connect.** Open `/api/mcp/signin/<server>` in a window;
+add `?then=/some/path` and, after a SUCCESSFUL connection, the window carries
+on to that path of this site — say `/api/plugin/yours/connect` to finish what
+they started. Only a path of this site is followed: one leading `/`, no `//`,
+no `\`, no space, no scheme. Anything else is ignored and the window closes as
+before; so does a failure. A server name the instance does not have, or that is
+not `signIn: oauth`, answers 404 `{"error":"no such sign-in server"}`.
+
+**Hearing the outcome.** The return page announces it, success or failure,
+on a `BroadcastChannel` named `adestia.mcp-signin`, before it follows `then` or
+closes. A plugin view that opened the window listens, and asks your endpoint
+again rather than guessing:
+
+```js
+const channel = new BroadcastChannel('adestia.mcp-signin')
+channel.onmessage = ({ data }) => {
+  // { server, ok, problem? } — `server` is absent on a failure only when the
+  // flow is unknown, expired, or began as another person
+  if (data.server === 'notes' && data.ok) reload()
+}
+// and channel.close() when the view goes away
+```
+
 ## The two core APIs a view can read
 
 Before writing an API of your own, check whether the core already answers the

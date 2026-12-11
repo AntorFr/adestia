@@ -20,6 +20,8 @@ import type { InstanceInfo } from './useInstance.js'
  */
 const SAID: Readonly<Record<string, string>> = {
   'missing-secret': 'runs without the secret %name, which this instance does not provide',
+  'missing-mcp-server': 'uses the MCP server %name, which this instance does not have',
+  'mcp-server-not-oauth': 'uses the MCP server %name, which has no OAuth sign-in to act as the caller',
   'source-unreachable': 'could not be fetched at %ref, and nothing is cached — what it brings is absent',
   'source-stale': 'could not be refreshed at %ref — running on the cached copy (%head)',
   'source-missing': 'is declared as an extension source but is not a directory on this instance',

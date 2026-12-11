@@ -821,6 +821,45 @@ runtime; nothing is scanned by filename convention at build time.
   contract: a refusal means the extension is off, a degradation means it runs
   with something missing, and filing the second under the first sends somebody
   hunting for a plugin that works.
+- **MCP access is declared by NAME too, and handed per request**
+  (`mcpAccess`, decided 2026-12-10). A plugin whose server side must act on an
+  MCP server AS THE PERSON who calls it lists that server's name in its
+  manifest, on the model of `secrets`; the core gives its `api` module a
+  function `mcpAccess(request, server)` that answers `{ url, token }` for a
+  declared server the caller has connected to, and `undefined` otherwise — a
+  server never declared, or one this person never connected to. The plugin
+  cannot tell those two apart, and need not. The access is the CALLER's, read
+  from the request at each call (`mcp-signin` keys, minted on demand), so two
+  people get two tokens, and the plugin must ask per request rather than keep
+  what it got. It is a function, not a value, because the token is short-lived
+  and per person: nothing exists at mount time to hand over. Same boundary as
+  secrets and the same honest limit: a plugin runs inside the server and
+  already receives `dataDir`, so the declaration protects against a mistake,
+  not against a malicious plugin. A server that is declared but absent from the
+  instance, or not `signIn: oauth`, is a DEGRADED plugin named at boot
+  (`missing-mcp-server`, `mcp-server-not-oauth`), never a refusal — it mounts,
+  and the `mcpAccess` function answers `undefined` for it. The manifest field
+  is called `mcpAccess`, not `mcpServers`: `mcpServers` already means the
+  servers a plugin BRINGS (objects with a command or a URL), and one name
+  cannot carry both senses. Rejected: access for every plugin
+  to every server (an extension could then act as any person on any server it
+  never named — the declaration is a frontier, not a comment); returning
+  headers (presumes `Authorization: Bearer`; the URL and the token are what
+  only the core owns, the scheme is the plugin's to write); a route that hands
+  the token to the browser (a bearer for someone's mail would leave the server:
+  no core route ever returns it, and a plugin's `web/` reads its own endpoint).
+  What a plugin does WITH the access — probing a consent step, a vendor header,
+  an error code — is site-specific and lives in a site plugin, never here.
+  **Two small surfaces serve a plugin that sends a person to connect**:
+  `/api/mcp/signin/<server>?then=/path` goes on to that path of the same site
+  once connected — never after a failure, never anywhere else (a single
+  relative path, no scheme, no `//`, no backslash, no whitespace) — and the page
+  that ends the sign-in announces `{ server, ok, problem? }` on the
+  `BroadcastChannel` named `adestia.mcp-signin`, success or failure. The window
+  is opened `noopener` and the identity providers refuse framing, so a message
+  to an opener or an iframe cannot work; a same-origin channel asks nothing but
+  that the callback lands back here, which it always does. Open pages update
+  an indicator without polling.
 - **`absorbs` is a NAME, not a path.** A plugin declares the folder its tile
   already stands for, so the same content is not offered twice. It matches
   wherever that run of segments sits and covers everything beneath it: a plugin

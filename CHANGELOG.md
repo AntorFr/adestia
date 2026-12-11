@@ -1331,3 +1331,13 @@ branch and that `test:plugins` is replayed after a red vitest run.
   kind (session, login, refusal) is treated as an absent cookie instead of throwing, and a
   malformed percent escape in a public path is answered with a 403. Cookies already issued stay
   valid.
+
+## v0.107.0
+
+- **A plugin acts with the MCP connection of the person who calls it** — a plugin manifest can
+  declare `mcpAccess` with the names of the MCP servers it needs, and the server hands the plugin,
+  for those names only, the url and token of the caller's own connection (nothing is kept, and
+  nothing is served for an undeclared server). A missing or non-OAuth server is reported as a
+  problem when the plugin is mounted. The sign-in page can send the person back to a site path
+  (`?then=`) and announces the outcome to open tabs. The `plugin-author` skill documents the
+  contract.
