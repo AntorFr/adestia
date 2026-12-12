@@ -1341,3 +1341,11 @@ branch and that `test:plugins` is replayed after a red vitest run.
   problem when the plugin is mounted. The sign-in page can send the person back to a site path
   (`?then=`) and announces the outcome to open tabs. The `plugin-author` skill documents the
   contract.
+
+## v0.107.1
+
+- **A section page keeps its title readable** — in the header of a section page the title keeps
+  at least 14rem and its short words are no longer split; when the room runs out, the buttons
+  (Folder settings, New from template, +, Rename) drop below the title in the same order. Below
+  40rem of header width the buttons show their icons only, and above it they keep their text even
+  in a window narrower than 820px. A read-only folder shows no buttons and no empty line.
