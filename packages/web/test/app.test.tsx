@@ -50,7 +50,7 @@ function apiFetch(
       return Promise.resolve({
         ok: true,
         status: 200,
-        json: () => Promise.resolve({ ...found, markdown: '' }),
+        json: () => Promise.resolve({ ...found, markdown: '', revision: 'r1', editable: true, diagnostics: [] }),
       } as unknown as Response)
     }
     return Promise.resolve({
