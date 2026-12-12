@@ -39,6 +39,20 @@ function apiFetch(
         json: () => Promise.resolve(instance.body ?? INSTANCE),
       } as unknown as Response)
     }
+    const target = String(url)
+    if (target.startsWith('/api/pages/') && !target.startsWith('/api/pages/index')) {
+      // A page, as the server spells it: never the index's body (it has no `path`).
+      const path = decodeURIComponent(target.slice('/api/pages/'.length).split('?')[0] ?? '')
+      const found = (pages ?? []).find((page) => page.path === path)
+      if (found === undefined) {
+        return Promise.resolve({ ok: false, status: 404 } as unknown as Response)
+      }
+      return Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve({ ...found, markdown: '' }),
+      } as unknown as Response)
+    }
     return Promise.resolve({
       ok: true,
       status: 200,
