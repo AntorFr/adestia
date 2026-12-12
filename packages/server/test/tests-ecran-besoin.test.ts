@@ -109,6 +109,7 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
       'packages/web/test/besoin-dossiers-reglages-ecran-bords-browser.test.ts',
       'packages/web/test/besoin-dossiers-reglages-ecran-browser.test.ts',
       'packages/web/test/besoin-dossiers-reglages-ecran-complement-browser.test.ts',
+      'packages/web/test/besoin-entete-section-browser.test.ts',
       'packages/web/test/besoin-nouvelle-page-browser.test.ts',
       'packages/web/test/besoin-pages-structure-browser.test.ts',
       'packages/web/test/besoin-popover-bandeau-tardif-browser.test.ts',
@@ -127,6 +128,7 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
       'packages/web/test/pages-structure-edition-browser.test.ts',
       'packages/web/test/recette-formulaires-browser.test.ts',
       'packages/web/test/reglages-undo-browser.test.ts',
+      'packages/web/test/verif-entete-section-browser.test.ts',
       'packages/web/test/verify-formulaires-browser.test.ts',
       'packages/web/test/version-hors-image-ecran-browser.test.ts',
     ])
