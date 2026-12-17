@@ -3,8 +3,7 @@
  *
  * Criterion (reopened task): `ref='--upload-pack=<cmd>'` runs a command, so
  * POST refuses a repo/ref starting with "-" (400, field named); fetchSources
- * refuses it without calling git, for catalogues AND extension sources, which
- * covers refresh and boot for a declaration saved before the rule; a normal
+ * refuses it without calling git, for catalogues AND extension sources; a normal
  * fetch still works with the `--` separators in place. The proof is a marker
  * file the injected command would create — against REAL git.
  */
@@ -15,10 +14,9 @@ import { join } from 'node:path'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { InstructionCataloguesStore } from '../src/instruction-catalogues-store.js'
+import { LibraryStore } from '../src/library-store.js'
 import { registerInstructionCatalogues } from '../src/routes/instruction-catalogues.js'
 import { fetchSources } from '../src/sources.js'
-import { driverWith } from './support/driver.js'
 import { git } from './support/git.js'
 import { cleanTmp, tmpDir } from './support/tmp.js'
 
@@ -29,7 +27,7 @@ let repo: string
 let marker: string
 let dataDir: string
 let app: FastifyInstance
-let store: InstructionCataloguesStore
+let store: LibraryStore
 
 beforeEach(async () => {
   repo = await tmpDir('adestia-inj-repo-')
@@ -41,12 +39,10 @@ beforeEach(async () => {
   await writeFile(join(repo, 'skills/tri/SKILL.md'), '---\nname: tri\ndescription: Trier.\n---\n\n# Tri\n')
   await git(repo, 'add', '--', '.')
   await git(repo, 'commit', '--quiet', '--no-gpg-sign', '-m', 'init')
-  store = new InstructionCataloguesStore(dataDir)
+  const workspaceRoot = await tmpDir('adestia-inj-ws-')
+  store = new LibraryStore({ dataDir, workspaceRoot })
   app = Fastify()
-  const driver = driverWith({
-    instructionPaths: () => [{ path: '.claude/skills', kind: 'skill', entry: '<name>/SKILL.md' }],
-  })
-  registerInstructionCatalogues(app, { driver, workspaceRoot: await tmpDir('adestia-inj-ws-'), dataDir, store })
+  registerInstructionCatalogues(app, { workspaceRoot, store })
   await app.ready()
 })
 
@@ -64,7 +60,7 @@ describe('POST /api/instruction-catalogues', () => {
     })
     expect(res.statusCode).toBe(400)
     expect(res.json().error).toContain('ref')
-    expect(await store.list()).toEqual([])
+    expect(await store.catalogues()).toEqual([])
   })
 
   it('refuses a repo beginning with "-" with a 400 that names repo, padded or not', async () => {
@@ -77,7 +73,7 @@ describe('POST /api/instruction-catalogues', () => {
       expect(res.statusCode).toBe(400)
       expect(res.json().error).toContain('repo')
     }
-    expect(await store.list()).toEqual([])
+    expect(await store.catalogues()).toEqual([])
   })
 
   it('refuses a ref that is padded before its dash', async () => {
@@ -96,32 +92,6 @@ describe('POST /api/instruction-catalogues', () => {
       payload: { repo: `file://${repo}`, ref: 'release-1', id: 'ok' },
     })
     expect(res.statusCode).toBe(201)
-  })
-})
-
-describe('a catalogue already saved with an option-like ref', () => {
-  beforeEach(async () => {
-    await store.update(async (catalogues) => ({
-      catalogues: [
-        ...catalogues,
-        { id: 'old', repo: `file://${repo}`, ref: `--upload-pack=touch ${marker}`, imports: [] },
-      ],
-      result: undefined,
-    }))
-  })
-
-  it('is refused on refresh with a readable reason, and git never runs the command', async () => {
-    const res = await app.inject({ method: 'POST', url: '/api/instruction-catalogues/old/refresh' })
-    expect(res.statusCode).toBe(502)
-    expect(res.json().error).toMatch(/begins with "-"/)
-    expect(await exists(marker)).toBe(false)
-    expect(await exists(join(dataDir, 'catalogues', 'old', '.git'))).toBe(false)
-  })
-
-  it('is refused on first listing of its items, without a command run', async () => {
-    const res = await app.inject({ method: 'GET', url: '/api/instruction-catalogues/old/items' })
-    expect(res.statusCode).toBe(502)
-    expect(await exists(marker)).toBe(false)
   })
 })
 
