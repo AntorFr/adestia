@@ -557,6 +557,8 @@ Needs: B-42, B-43, B-44, B-46, B-48, B-49, B-50, B-52, B-53
 6. On E-10, editing `suivi-tickets` and saving: it loses « venu de suivi », E-40 reads « Pas autorisé ». Removing it there: E-33 shows the extra line; E-40 reads « Pas autorisé ».
 7. Removing `suivi` (E-40): the sheet says « … et l'accès à suivi-tickets »; E-10 no longer lists it.
 8. The agent imports with the program authorised, authorises and withdraws by its tools (B-52).
+9. Opening `casse`: its card reads « Déclaration illisible : … » with no switch; imported, E-40 shows the same line and no **Autoriser**.
+10. With a server `suivi-tickets` already added on E-10, importing `suivi` with the switch on: « Importé sans le programme suivi-tickets : un serveur de ce nom existe déjà dans vos serveurs MCP. »; on E-40, **Autoriser** gives the same refusal with the link **Serveurs MCP**.
 
 ### P-26 — Import an agent and its companions from a team catalogue
 *(`adestia-bibliotheque`)* The team's agents are eleven-line files pointing at a long definition and `steps/`, `templates/`, `tools/` folders.
