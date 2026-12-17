@@ -325,7 +325,7 @@ The owner reads and corrects what the agent is told, and imports skills from git
 5. A landed member's card on E-11 names its package as source and opens its E-41; it stays delivered (no Save, no delete).
 6. A restart re-lands each package at its pinned commit (B-46), within the 20 s limit kept from before; it never brings an upstream change.
 
-Needs: B-1, B-6, B-7, B-8, B-10, B-13, B-15, B-16
+Needs: B-1, B-6, B-7, B-8, B-10, B-13, B-15, B-16, B-46, B-50
 
 ### P-10 — Edit the configuration from the browser and restart
 The owner changes a setting of the instance without a shell on the machine.
