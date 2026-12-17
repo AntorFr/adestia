@@ -167,3 +167,4 @@ Tests d'écran nés dans `epic/adestia-pages`, après l'inventaire par grappe : 
 - `packages/web/test/version-hors-image-ecran-browser.test.ts` — écran E-15 de la feature `adestia-version-hors-image` (ligne de version du menu ⚙), classement à faire
 - `bench/tests/folders-migration-ensemble.test.mjs` — écran de la feature `adestia-dossiers-migration-agent` (B-41 ; E-3, deux tests d'écran ; le reste du fichier passe par les portes sans navigateur), classement à faire
 - `packages/web/test/besoin-desarchiver-ecran-browser.test.ts` — écran E-16 de la feature `adestia-desarchiver-conversation` (B-desarchiver-1, B-desarchiver-2 ; vue des conversations archivées), classement à faire
+- `packages/web/test/besoin-desarchiver-bords-browser.test.ts` — écran E-16 de la feature `adestia-desarchiver-conversation` (B-desarchiver-1 ; bords de la vue des archivées : 404, alerte, Échap, tour agent), classement à faire
