@@ -1653,6 +1653,9 @@ The member held elsewhere: a Notice « <holder> apporte déjà <n>, dans une aut
 | E-40 | the holder of a shared member is removed | « partagé avec » names the new holder (or disappears when no other import holds the member) |
 
 Matrix, the column « Calling agent » for E-41's rename: it renames by `instruction_rename` and is told which of the owner's files still name the old name; for E-40's companion page: it reads the companions as files, through the rewritten links.
+
+| Screen | Given / when | Then |
+|---|---|---|
 | E-40 | a companion's file page loads, is refused, or offline | the shared loading row « Chargement… »; 401/403 « Vous n'avez pas accès à ce fichier. » without Retry (refused, not hidden: the row stays listed); offline and not yet read: the read failure « Le serveur ne répond pas. » with **Réessayer**, disabled until E-32 goes |
 | E-41 | the rename sheet offline | the mentions already read stay; not yet read: « Impossible de lire vos fichiers. »; **Renommer** disabled |
 | E-41 | a name is taken **and** another block shows first | only the first notice; **Renommer le vôtre…** and « Renommez d'abord… » are not shown until that block is gone (removing the holder, or nothing for too large) |
