@@ -1640,8 +1640,7 @@ view is not remembered: closing the list and opening it again shows the live lis
 **Components** (verdict of the design-system guardian, 2026-12-17: 6 existing, 2 new). The foot
 button is `Button` ghost with icon `archive`; the return is `BackButton`; the Unarchive button is
 `Button` neutral `--sm` with icon and label; empty, loading and failure are `EmptyState`,
-`Loading` and `Failure` (with its `circle-alert`: the mockup's FAILED vignette omits it, the
-component wins); the alert line under a row is the Field's error line `.adestia-field__error`
+`Loading` and `Failure` (with its `circle-alert`, as the mockup draws it); the alert line under a row is the Field's error line `.adestia-field__error`
 with `circle-alert` (as `adestia-attachments__error` in `Composer.tsx`) — no view-specific
 error class, and never colour alone. **New:** the archived row, a variant of the list's row in
 `conversations.css` (« Archived row », `docs/charte.md` § 4), and the icon `archive-restore`, added
