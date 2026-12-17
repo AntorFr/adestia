@@ -188,6 +188,21 @@ The folder model: settings apart from content. Six needs, from Monsieur's brief 
 - **B-synthese-4** — The table sorts by one column (ascending, descending, none) and filters by any number of columns, all together. Sort and filter belong to the view, not to the page: they are not written anywhere, and they survive opening a project and coming back, not a reload. *(P-synthese-1)*
 - **B-synthese-5** — An editable column changes in place and the value is written in the project's page, and only there. A value that does not fit the column (a number that is not a number, a date that is not `YYYY-MM-DD`, a word outside a list) is refused in the cell with the reason and nothing is written; a value already on a page outside the list is shown as written, marked, never hidden, and the cell offers the list. A column that is not editable, a page the user may not write, and the offline state show read-only cells. *(P-synthese-1)*
 
+### What `adestia-bibliotheque` adds
+
+The library: what the instance takes from instruction catalogues arrives, is kept up to date and leaves **as packages**, read the way the engines read them. Ten needs, from Monsieur's brief of 2026-12-17 (the epic's discussion). They change visible behaviour (an import lands more than one file, a refresh no longer applies an upstream change by itself), so `B-1` does not bind them. Choices still open are marked `[À TRANCHER]` in `ARCHITECTURE.md` › Decisions of `adestia-bibliotheque`. Catalogues are named generically here (« a team catalogue », « a company catalogue »): this repository is public.
+
+- **B-42** — A catalogue is read the way the engines read it: by its **manifests** — plugins in the Agent Plugins format (`plugin.json` at a plugin's root), the Claude format (`.claude-plugin/plugin.json`), the Copilot format (`.github/plugin/plugin.json`, `plugin.json`) and the Codex format (`.codex-plugin/plugin.json`), and the marketplaces that list them (`.claude-plugin/marketplace.json`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json`) — then by **file shape** for what no manifest covers (a `SKILL.md`, an agent file, a root `CLAUDE.md`/`AGENTS.md`, as today). What the scan finds is a list of **packages**: a plugin (its skills, its agents, its rules), an agent with its companion files, a lone skill, a lone instruction. One plugin published in several formats (a packaged tree per engine, a canonical tree) is **one** package with several forms, never several homonymous items. *(P-25, P-26)*
+- **B-43** — Importing a package is **one gesture**, and it lands every member the active engine can read: a plugin's twenty skills and its agent together, an agent with the files its body links to (a long definition, `steps/`, `templates/`, `tools/`). Once landed, every relative link inside a member leads to a file that exists in the workspace: the agent uses its companions and its skills without a broken link. Companion files never appear where the engine would take them for agents, skills or instructions. *(P-25, P-26)*
+- **B-44** — The **dependencies** a package's files declare are read: a Claude plugin's `dependencies`, an agent's `skills:`, a skill's `agent:`, and the relative links from one item to another item of a catalogue. At import, what the package needs and the instance lacks is **proposed** (listed, checked by default, each one removable before confirming); what it needs that no declared catalogue offers is named as missing. *(P-25, P-26)*
+- **B-45** — Each member is counted by the packages that need it. **Removing** a package removes the members only it needed and leaves, named, those another import still needs; removing a member alone, or a package another import depends on, is refused with the list of who needs it. A removal leaves no orphan file (no companion, no member nobody needs, no rewritten link to a removed file). *(P-28)*
+- **B-46** — Each import is **pinned to a commit** of its repository, with the fingerprint of every file it landed. A restart re-lands the pinned commit, never the head of the ref: what the agent reads changes only on an owner's gesture. *(P-27)*
+- **B-47** — An **upstream update** shows before it applies: the library says, per package, that its ref has moved, and shows what changes — members added, changed (with the text difference), removed; dependencies gained or lost; power gained or lost (B-49). **Apply** moves the pin and lands the change in one go; not applying leaves the package as it was, update still shown. *(P-27)*
+- **B-48** — The engines' zones are up to date for the three engines (`claude-code`, `copilot-cli`, `codex-cli`): skills where each engine reads them today (Codex: `.agents/skills`, its documented place), agents for all three (Codex: `.codex/agents/<name>.toml`), and rules targeted by path for the two engines that have them (Claude `.claude/rules/*.md` with `paths:`, Copilot `.github/instructions/*.instructions.md` with `applyTo`). A member the active engine cannot read is shown with the reason and is not landed. *(P-25, P-29)*
+- **B-49** — What gives the agent **power** — hooks, MCP servers, executable files — never arrives without a human. The library shows, per package, each piece of power it carries; the import lands none of it by itself `[À TRANCHER: excluded, or consented piece by piece]`. An update that adds or changes a piece of power asks again. *(P-25, P-27)*
+- **B-50** — A **Library** screen (E-40) shows the imported packages: name, catalogue, kind, members, state (up to date, update available, missing upstream, partly landed on this engine), and dependencies in both directions; a package page (E-41) shows its members and where each one landed, its pinned commit, its power and its update; an import sheet (E-42) browses a catalogue's packages. The catalogues themselves are declared from the same screen (address, ref, optional token, as today). *(P-25 to P-29)*
+- **B-51** — An import never overwrites a file a person wrote. A member whose landing place holds a file without the managed marker (an agent of the same name, written by hand) is shown as a conflict at import, with the choice to land it under the catalogue-prefixed name or to leave it out; the file a person wrote is never touched. *(P-26)*
+
 ## Journeys
 
 ### P-1 — Reach the instance
@@ -203,6 +218,8 @@ A user opens the instance in a browser or from its installed icon, at a desk or 
 8. Under OIDC, the user signs out from the cog menu on E-15 (`POST /auth/logout`). This ends Adestia's session and, through the provider's `end_session_endpoint` (or `prompt=login` at the next sign-in when it has none), the provider's own (AD-acces-refuse-2).
 
 Needs: B-1, B-6, B-7, B-8, B-10, B-13, B-15, B-16
+
+*`adestia-bibliotheque`* replaces steps 4 to 6: catalogues are declared and imported from the Library (E-40, P-25 to P-29); E-12 gives way to it.
 
 ### P-2 — Chat with the agent
 A user talks to the agent in the chat rail, beside whatever the canvas shows (on a phone, the chat and the canvas are two screens with a swipe between them).
@@ -516,7 +533,58 @@ Needs: B-36, B-37, B-41
 
 Needs: B-synthese-1 to B-synthese-5
 
+### P-25 — Import a plugin from a company catalogue
+*(`adestia-bibliotheque`)* The owner wants the agent to have a company's code-review plugin — an agent and the twenty skills its body links to — as the company publishes it.
+
+1. From E-11 (Instructions) or the Settings mosaic (E-9), the owner opens **Library** (E-40, `#/settings/library`). The catalogue is already declared (or **Add catalogue**: address, ref, optional token — as E-12 today).
+2. **Import from a catalogue** opens E-42 on that catalogue: the list of its packages, read from its manifests (B-42) — each plugin once, whatever the number of formats it is published in — with kind, member count and a one-line description; a search field.
+3. The owner opens the plugin: E-42 shows its members (1 agent, 20 skills), what the active engine will land and where, what it cannot land and why (B-48), what it depends on (B-44: proposed, checked) and its power (B-49: listed, none landed by itself).
+4. **Import** lands the package in one go; E-40 now lists it, **Up to date**, pinned to its commit (B-46). The owner opens a new conversation and asks the agent to review a change: the agent follows its procedure and opens its skills without a broken link (B-43).
+
+Needs: B-42, B-43, B-44, B-46, B-48, B-49, B-50
+
+### P-26 — Import an agent and its companions from a team catalogue
+*(`adestia-bibliotheque`)* The team's agents are eleven-line files pointing at a long definition and `steps/`, `templates/`, `tools/` folders; the team installed them by script until now.
+
+1. In E-42, the team catalogue lists each agent as a package of kind **agent**, its companions counted (« 1 agent, 14 companion files »).
+2. A hand-written agent of the same name already exists in the workspace: E-42 shows the conflict (B-51) and offers **Import as `<catalogue>-<name>`** or **Leave out**; the owner takes the prefixed name.
+3. **Import**: the agent lands in the engine's agent zone, its companions in the library's own folder outside every zone, its links rewritten to reach them (B-43). The hand-written agent is untouched.
+4. The owner asks the agent for a task that walks its `steps/`: it reads each step. On Copilot, the companions do not appear in the list of agents.
+
+Needs: B-42, B-43, B-50, B-51
+
+### P-27 — See an upstream update, then apply it
+*(`adestia-bibliotheque`)* The company has published a new version of the plugin.
+
+1. On E-40, the plugin's row says **Update available** (the library compared the pin with the ref, at the owner's **Check for updates** or at the daily look `[À TRANCHER: whether the instance looks by itself]`). A restart in between changed nothing: the agent still reads the pinned commit (B-46).
+2. The owner opens the package (E-41): the update section lists 2 skills changed (text difference on demand), 1 skill added, 1 removed, a dependency gained (proposed), and — if any — a piece of power gained, which asks again (B-49).
+3. **Apply update**: the pin moves, the change lands in one go, the removed skill leaves (unless another import needs it, B-45), the row says **Up to date**.
+4. Had the owner not applied it, nothing would have changed for the agent; the row would still say **Update available**.
+
+Needs: B-46, B-47, B-49, B-50
+
+### P-28 — Remove a package without breaking another
+*(`adestia-bibliotheque`)* The owner no longer wants the plugin; another imported agent uses two of its skills.
+
+1. On E-41, **Remove package** opens a confirmation listing what leaves (the agent, 18 skills, the companions) and what stays because another import needs it (2 skills, each with who needs it) (B-45).
+2. The owner confirms: the files leave, the two shared skills stay, now counted by the other import only; E-40 no longer lists the plugin.
+3. Trying to remove one of the two remaining skills alone (Remove on its member row in E-41 of the other package, or on E-11) is refused with the name of the package that needs it.
+
+Needs: B-45, B-50
+
+### P-29 — The same library on each engine
+*(`adestia-bibliotheque`)* The owner runs three instances, one per engine, from the same catalogues.
+
+1. On a `codex-cli` instance, P-25 lands the skills in `.agents/skills` and the agent as `.codex/agents/<name>.toml` `[À TRANCHER: translated from the catalogue's Markdown agent, or only when the catalogue ships a Codex agent]`; a path-targeted rule is shown « Codex has no targeted rules » and is not landed.
+2. On a `copilot-cli` instance, the same package lands skills in `.github/skills`, the agent in `.github/agents`, rules as `.github/instructions/<name>.instructions.md` with `applyTo`.
+3. On a `claude-code` instance: `.claude/skills`, `.claude/agents`, `.claude/rules` with `paths:`.
+4. In each case E-41 says where each member landed; the critère of the epic is played on each engine (one plugin of about twenty skills, one agent with companions, one update, one removal).
+
+Needs: B-48, B-50
+
 ## Out of scope
+
+- **`adestia-bibliotheque` does not build**: a public registry or index of packages; running a package's code on the server (Adestia extensions stay the door for code); publishing to a catalogue; Gemini CLI, Cursor; a semver resolver over tags (a dependency resolves by name among declared catalogues, at their pinned commit); following updates automatically without a gesture `[À TRANCHER, Q3]`; prompt files or commands as a kind of their own (merged into skills by the engines); editing a landed member from the interface (it is delivered, as today).
 
 - **`adestia-synthese-projets` does not build**: a summary of other page types; declaring fields anywhere but in the summary page (the project page keeps its form as today); creating or deleting a project from the table; a column computed from other columns; sort and filter saved with the page; several sort keys; renaming a project in the table.
 - **`adestia-dossiers` does not build**: any support of the old formats (`INDEX.md` and the homonymous page are never read as settings again, not even as a fallback); deleting a folder; editing the declared `app:` from the screen (E-39 shows it, the agent or the owner changes it in `.folder.md`); a server-side migration at boot; per-file settings of an attachment; sorting or filtering the Attachments brick; a body or free text in `.folder.md`.
