@@ -28,7 +28,9 @@ describe.skipIf(!hasBrowser)('Archived conversations (E-16)', () => {
       it(`${size}, ${theme}: the list leads to the archived view, and Archivée comes back with its messages`, async () => {
         // One instance per run of the four: each one unarchives, so each needs the seed whole.
         instance = await h.launch('base', '', 'en')
-        const { context, page } = await h.open(browser, instance.url, { theme, size, locale: 'en' })
+        const opened = await h.open(browser, instance.url, { theme, size, locale: 'en' })
+        const context = opened.context
+        const page: any = opened.page
         const shot = async (name: string) => {
           if (SHOTS) await page.screenshot({ path: `${SHOTS}/desarchiver-${name}-${size}-${theme}.png` })
         }
