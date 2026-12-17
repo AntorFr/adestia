@@ -11,8 +11,8 @@ The form that carries this epic is twofold: **how a package reaches the engine**
 | A catalogue is read by **file shape** only | The company catalogue declares plugins in two manifest formats; shape reading finds 173 items with 51 duplicate names (brief, v0.107.0). |
 | A refresh re-copies the **head of the ref**, at boot too | B-46/B-47: an upstream change must show before it lands; today it lands unseen at the next restart. |
 | Catalogues are seen in a **pop-in** opened from E-11, catalogue by catalogue | P-27 and P-28 look across catalogues (an update, who needs whom): no place shows every import together. |
-| Kinds and zones are those of the active driver; Codex has no agent zone, nobody has rules | B-48: Codex agents (`.codex/agents/*.toml`) and targeted rules (Claude, Copilot) exist in the engines' docs. |
-| An import lands every file it copies, scripts included, as plain files | B-49: power (hooks, MCP, executables) needs a human. |
+| Kinds and zones are those of the active driver; Codex has no agent zone, nobody has rules | B-48: targeted rules (Claude, Copilot) exist in the engines' docs. |
+| An import lands every file it copies, scripts included, as plain files | B-49: scripts come with their skill; a program stays off until authorised (at the import or on the page); hooks are not installed. |
 
 ## The engines and the managers, by what they do (no screen captured)
 
