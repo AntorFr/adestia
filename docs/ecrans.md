@@ -1635,3 +1635,29 @@ As E-37: every signed-in identity may do everything (no owner/user distinction e
 | all | offline | E-32 banner; buttons that write are disabled |
 
 **Phone.** One column; rows wrap kind, source and pill under the name; E-41 and E-42 are full screen (the shared sheet's phone form); a text difference scrolls horizontally inside its block, never the page.
+
+### The tranche `adestia-bibliotheque-programmes` — what it adds to these screens
+
+It adds « Avant d'importer » to E-41's detail, the section **Accès** and its sheet to E-40, the program's words in E-40's removal sheet, « from <component> » on E-10 and the extra line of E-33. Texts as shown (French; English in the locale files). **E-40 follows the framing's text, not the mockup's switch**: the owner's control pass (2026-12-17 22:09) kept **Autoriser** and **Retirer l'autorisation** on the page; the switch is E-41's only.
+
+**E-41, « Avant d'importer »** (after « Ce qu'il apporte », only when the component declares a program or a hook). One card per program: title « Lancer le programme <server> ? », text « Le plugin l'apporte pour que l'agent s'en serve comme d'un outil. Il tournerait sur cette machine, avec vos droits. Sans votre accord, il n'est pas lancé et le reste du plugin est importé sans lui. » (« La skill l'apporte… le reste de la skill… » for a skill), **Voir la commande** (a disclosure showing the command and its arguments, or the address, in `--font-mono`, wrapping), a switch **off by default** whose accessible name is « Autoriser <server> ». On, **Importer** imports and authorises it in the same gesture. One line per hook, after the cards: « Hook <event> (<matcher>) — non installé : Adestia ne lance pas les hooks d'un composant. ». An invalid declaration: the card without switch, its line « Déclaration illisible : <message>. Ce programme ne pourra pas être autorisé. ». After **Importer**, a program refused (name taken): under the button « Importé sans le programme <server> : un serveur de ce nom existe déjà dans vos serveurs MCP. ».
+
+**E-40, section « Accès »** (absent when the component declares neither program nor hook). One row per program: « Programme <server> », its state line — « Pas autorisé : il n'est pas lancé, le plugin est là sans lui. » / « Autorisé : il tourne sur cette machine et l'agent s'en sert comme d'un outil. » —, **Voir la commande**, and **Autoriser** (accent) or **Retirer l'autorisation** (neutral). **Autoriser** opens the sheet « Lancer le programme <server> ? » (E-41's text, **Voir la commande**, **Pas maintenant** neutral left, **Autoriser** accent right, focus on **Pas maintenant**); success closes the sheet and the row reads « Autorisé … »; failure keeps the sheet with « L'autorisation a échoué : <raison>. »; 409 name taken: « Un serveur nommé <server> existe déjà dans vos serveurs MCP. Renommez-le ou retirez-le sur la page des serveurs MCP. » with the link **Serveurs MCP** (E-10). **Retirer l'autorisation** acts at once (nothing is lost: the program can be authorised again), the button busy meanwhile, failure as a line under the row. An invalid declaration: no button, the line of E-41. One line per hook as in E-41. A server authorised then edited or removed on E-10 reads « Pas autorisé … » again with **Autoriser** (authorising again is refused 409 while the owner's edited server holds the name).
+
+**E-40 removal sheet**: when the component has authorised programs, its sentence gains « , et l'accès à <server> » (« L'agent perd 1 agent · 2 skills, et l'accès à suivi-tickets. Vos propres instructions restent telles quelles. »), as the mockup.
+
+**E-10**: a server carrying `fromComponent` shows, in its tile and on its page, « from <component> » (« venu de <composant> » in French), a link to E-40; it stays editable (source `ui`). **E-33** for such a server adds « Le composant <X> l'avait autorisé ; il reste importé, sans ce programme. ».
+
+**States of this tranche**
+| Given | Then |
+|---|---|
+| E-41, no program, no hook | no « Avant d'importer » |
+| E-41, the switch on, offline | the switch and **Importer** disabled (E-32) |
+| E-40, authorising / withdrawing | the pressed button busy, the other actions of the section disabled |
+| E-40, component removed meanwhile | « Ce composant n'est plus importé. » (plugin tranche) |
+| E-10, the component of `fromComponent` removed | the server is gone with it (removed by the library) |
+| phone | cards and rows one column; the switch stays on the right of its title; the command scrolls inside its block |
+
+**Components** — to be filled from the design-system keeper's verdict (below, after it ran).
+
+The agent's gestures (import with the program, authorise, withdraw) show as tool calls, under `ask` with the confirmation card (E-17); proved by their MCP calls in the exits.
