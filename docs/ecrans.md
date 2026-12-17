@@ -1635,3 +1635,32 @@ As E-37: every signed-in identity may do everything (no owner/user distinction e
 | all | offline | E-32 banner; buttons that write are disabled |
 
 **Phone.** One column; rows wrap kind, source and pill under the name; E-41 and E-42 are full screen (the shared sheet's phone form); a text difference scrolls horizontally inside its block, never the page.
+
+### The tranche `adestia-bibliotheque-mises-a-jour` — what it adds to these screens
+
+It adds **Vérifier les mises à jour** to E-11's **⋯** menu, the pills *Mise à jour disponible*, *Mis à jour* and *Disparu en amont* (precedence AD-maj-5), the update card and the card « Mis à jour d'office » on E-40, **Voir les changements**, and the update count on E-9's tile. Texts as shown (French; English in the locale files); the mockup draws the menu, the pills, both cards and the difference.
+
+**E-11 menu ⋯**: first item **Vérifier les mises à jour**, under it the status line « Vérifié il y a <durée> » (« Vérifié à l'instant », « il y a 5 min », « il y a 2 h », « hier », « le <date> »; « Jamais vérifié » before any look); while a look runs: « Vérification… » with `loader-circle`, the item disabled, pills unchanged until it ends; then the list re-reads. A look that fails for a catalogue: its components keep their pill; E-42's row says why (plugin tranche).
+
+**E-40, the update card** (when a candidate exists, at the top of the page): « Nouvelle version dans <catalogue> », then one line per change — « + <nom> : arrive », « − <nom> : part », « ~ <nom> : modifiée », « + <nom> : nouvelle dépendance, arrive avec la mise à jour », « − <nom> : n'est plus une dépendance », « + Programme <server> : arrivera éteint, à autoriser », « ~ Programme <server> : sa commande change, il sera éteint jusqu'à ce que vous l'autorisiez de nouveau » —, **Voir les changements** (unfolds the difference below the card: per file, its path then the lines, `+` on `--success-text`, `−` on `--danger-text`, each also marked by its sign, in the Command block's mono; « Fichier binaire modifié »; « … et N lignes de plus »; scrolls horizontally inside its block on a phone, never the page), **Mettre à jour** (accent). Blocked: **Mettre à jour** disabled with « Vous avez déjà une skill nommée <nom> : renommez la vôtre pour mettre à jour. » (agent, règle likewise) and **Renommer la vôtre…** (the rename sheet), or « <X> partage <membre> avec ce composant, dans une autre version : retirez <X> d'abord, ou attendez sa mise à jour. » with **Ouvrir <X>**; on a catalogue installing by itself, « La mise à jour d'office attend que ce soit réglé. » is added. Applying: **Mettre à jour** busy « Mise à jour… »; success: the card is replaced by « Mis à jour à l'instant » (the line stays until the page is left); failure: « La mise à jour a échoué : <raison>. L'ancienne version reste en place. » under the button.
+
+**E-40, the card « Mis à jour d'office »** (when `lastChange.at` > `seenAt`): « <catalogue> installe ses mises à jour sans attendre. Voici ce qui a changé le <date> : » and the lines of `lastChange` as above (programs: « ~ Programme <server> : éteint, sa commande a changé »), **Voir les changements** absent (the old version is gone: the lines say what changed). Opening the page sends `PUT …/seen`: the pill on E-11 reads its next state at the next read; the card stays drawn while the page is open.
+
+**E-40, gone upstream**: under the heading « Le catalogue ne le propose plus. Ses fichiers restent tels quels ; vous pouvez le retirer. ». **Pin inconnu** with a candidate: the update card as above, its first line « Première version suivie : <catalogue> ».
+
+**E-9 tile**: « 1 mise à jour disponible » / « N mises à jour disponibles » as its count line when candidates exist.
+
+**States of this tranche**
+| Given | Then |
+|---|---|
+| E-11, never looked | « Jamais vérifié » in the menu |
+| E-11, offline | **Vérifier les mises à jour** disabled (E-32) |
+| E-40, the difference loading / failing | the shared loading row in its place / its reason and **Réessayer** |
+| E-40, offline | **Mettre à jour**, **Voir les changements** (not read yet) disabled |
+| E-40, a look found nothing new | no card |
+| a long change list | every line listed, no cap; the page scrolls |
+| phone | the card one column; the buttons stack under the lines |
+
+**Components**: to be judged by the design-system keeper (next pass).
+
+The agent's gestures (look, read, apply) show as tool calls (E-17 under `ask`).
