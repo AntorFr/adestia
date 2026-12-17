@@ -108,7 +108,7 @@ Outside `packages/`:
   `ScreenEdges.tsx` (phone handles), `BackButton.tsx`; `Home` composes `Brief` and `Domains`.
   `paths.ts` holds path naming/index rules, `request.ts` the injected request helpers;
   `Problems.tsx`, skin slot (`skin.ts`, `SkinSlot.tsx`), `i18n.ts`, `tokens.css`, `shell.css`.
-- `chat/` — `Chat.tsx` wires `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx` and
+- `chat/` — `Chat.tsx` wires `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx` (and its archived view `ArchivedView.tsx`) and
   `Thread.tsx` (`Bubble.tsx`, `CopyBox.tsx` the copy box of a `copy` fence, `StatusDot.tsx`); `ModelPicker.tsx`, `ContextPill.tsx`,
   `Composer.tsx` (uploads and fold; `paste-table.ts` turns pasted spreadsheet cells into a Markdown table), `AskPrompt.tsx`, `Signatures.tsx` (shared sheet).
   `useConversations.ts` holds the open-store, turn and tab-action hooks; `conversations.ts`
@@ -2614,8 +2614,8 @@ the route answers the live list exactly as today. The store gains no method:
 `archived` is true. Unarchiving is `POST /api/conversations/:id/archive` with
 `{ "archived": false }`, which exists (404 on an id that is not the caller's) and writes the meta
 line `{"type":"meta","id","archived":false}` that `read` already honours (last word wins); the web
-gets `unarchiveConversation` as `archiveConversation(fetch, id, false)` — the helper already takes
-the flag. `docs/parcours.md` step 9 said `PATCH … archived: false`; the PATCH route only renames,
+gets `fetchArchivedConversations` and `unarchiveConversation` (`archiveConversation(fetch, id, false)`) in `chat/conversations.ts`; the helper `unarchiveConversation` is kept and tested, but `ArchivedView.tsx` posts through `requestRaw` — it needs the route's error message, which the helper's boolean drops. The route is the same either way (`archiveConversation` already takes
+the flag). `docs/parcours.md` step 9 said `PATCH … archived: false`; the PATCH route only renames,
 and the text is corrected. *Rejected:* `includeArchived=true` returning live and archived mixed (the
 view would filter on the client a list that can be long, and two lists would carry archived rows
 that the live view must then hide); a new route `/api/conversations/archived` (a second listing
