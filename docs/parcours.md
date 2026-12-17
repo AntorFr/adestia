@@ -553,7 +553,7 @@ Needs: B-42, B-43, B-44, B-46, B-48, B-49, B-50, B-52, B-53
 2. **Importer** with the switch off: the plugin is imported; E-10 lists no `suivi-tickets`; on E-40, **Accès** reads « Pas autorisé … » with **Autoriser**.
 3. **Autoriser** › the sheet › **Autoriser**: the row reads « Autorisé … »; E-10 lists `suivi-tickets` « venu de suivi », whose link opens E-40. *Failure*: a server of that name already exists — the sheet says so and links to E-10.
 4. **Retirer l'autorisation**: the row reads « Pas autorisé … » and E-10 no longer lists it.
-5. Importing again another time with the switch on authorises it in the same gesture.
+5. Removed and imported again with the switch on, `suivi` arrives with « Autorisé … » in the same gesture.
 6. On E-10, editing `suivi-tickets` and saving: it loses « venu de suivi », E-40 reads « Pas autorisé ». Removing it there: E-33 shows the extra line; E-40 reads « Pas autorisé ».
 7. Removing `suivi` (E-40): the sheet says « … et l'accès à suivi-tickets »; E-10 no longer lists it.
 8. The agent imports with the program authorised, authorises and withdraws by its tools (B-52).
