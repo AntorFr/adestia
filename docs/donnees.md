@@ -354,3 +354,25 @@ The two new templates (`journal.md`, `task-list.md`) are built by the tranche of
 **Replacement page (AD-42).** `page` names a `.md` file of the folder itself. The opening order of a folder (`folderRoute`) is: (1) the screen of the active plugin that owns the folder (`routeForPath`, with its existing single-page face, unchanged), (2) the replacement page if `page` is set and the file exists, (3) the classic E-3. A `page` naming a missing file is ignored (the classic view shows) and the E-39 sheet lists it as « *name* (missing) » so Save does not clear it silently; it is never an error screen. `?classic` forces (3).
 
 **Migration (AD-44).** Shipped as the skill `skills/folders-migration/SKILL.md` of the product, with the other agent skills. It is a text, not code: an agent follows it per instance, once, after the deploy. The old formats are read nowhere afterwards.
+
+## What `adestia-bibliotheque` changes
+
+Entities (AD-45 to AD-55); no entity is added by a tranche after this framing.
+
+- **Catalogue** (unchanged in shape) — a declared repository: `id`, `repo`, `ref`, optional `token`. Declared and deleted from E-40 (was E-12). Deleting a catalogue is refused (409) while one of its packages is imported, listing them (was: withdraws every copy).
+- **Package** (computed, not stored) — what a scan finds in a catalogue at a commit: `name`, `kind` (`plugin` | `agent` | `skill` | `instruction` | `rule`), `forms` (the manifests that describe it: `agent-plugins`, `claude`, `copilot`, `codex`, `shape`), `version` (as its manifest says, shown only), `description`, `members`, `requires` (edges), `power`. Its id is `<catalogue>/<name>`.
+- **Member** (computed) — one item of a package: `kind` (`skill`, `agent`, `rule`, `instruction`, `companion`), `name`, `originPath`, and, on this engine, `landing` (the path it would land at, or the reason it cannot: no zone, power left out, conflict).
+- **Import** (stored) — a package the owner imported: `package`, `catalogue`, `commit` (the pin, 40 hex), `importedAt`, `form` (the form landed), `lock` (`[{member, kind, originPath, landedAt, sha256, rewritten: bool}]`), `requires` (the package ids it was imported with as dependencies, or that it depends on), `consented` (`[{piece, sha256}]` — Q4), `answers` (conflict answers: `prefixed` or `left-out` per member). A member's **count** is the number of imports whose lock holds its `(kind, name)` at the same `landedAt`; it is derived, never stored.
+- **Update candidate** (stored beside the import, replaced at each check) — `commit` seen at the head of `ref`, `checkedAt`, and the change: members `added`/`changed`/`removed`, `requires` gained/lost, power gained/changed/lost. Cleared by Apply.
+
+Files:
+
+| Path | Content | Mode | Written by | Read by | When |
+|---|---|---|---|---|---|
+| `D/instruction-catalogues.json` | `{"schema":2,"catalogues":[{"id","repo","ref","token?"}],"imports":[Import…],"candidates":{"<package>":Candidate}}`, 2-space + `\n`; `token` in clear | 0600 | `library-store.ts` (atomic tmp + rename, serialised updates) | the library routes; `start.ts` (boot re-landing, the sweep spares every `landedAt`) | declare, import, check, apply, remove |
+| `D/catalogues/<id>/` | git clone; shallow at `ref`, plus the pinned commits fetched by SHA | default | `fetchSources` | the scan, landing | listing, check, boot when a pin is missing |
+| `<workspace>/.adestia/library/<catalogue>/<package>/…` | companion files, bytes of the origin except rewritten links | default | `library-land.ts` | the agent, through rewritten links | import, apply, boot re-landing |
+
+**Migration at boot (schema 1 → 2).** A store without `schema` is version 1: each old import becomes an import of a one-member package (`kind` of the old item, `landedAt` kept), pinned to the commit the clone currently holds (read by `git rev-parse HEAD` in `D/catalogues/<id>`; a missing clone leaves the import unpinned and shown « Pin unknown — check for updates »). No file in the workspace moves. Read tolerantly as today: an unreadable entry is dropped with a log line, never a held-up boot.
+
+**Rules of access.** Unchanged: every signed-in identity may do everything (no owner/user distinction exists, `docs/parcours.md` › Who it is for); the token never leaves the server. A landed member is delivered: `PUT /api/instructions/*` refuses it (409, marker), as today.
