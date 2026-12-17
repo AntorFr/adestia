@@ -557,7 +557,7 @@ Needs: B-42, B-43, B-44, B-46, B-48, B-49, B-50, B-52, B-53
 
 Needs: B-42, B-43, B-44, B-50, B-51
 
-**What the tranche `adestia-bibliotheque-agent-compagnons` plays.** P-26 whole, numbered as above. *Failures*: a rename to a name already taken (« Ce nom est déjà pris. », the owner chooses another); a component too large (not importable, said); a skill another component already brought in another version (the notice names it, **Ouvrir <holder>** leads to its page where the owner may remove it, then imports). Two plugins bringing the same skill at the same bytes both import, and removing one leaves the skill for the other.
+**What the tranche `adestia-bibliotheque-agent-compagnons` plays.** P-26 whole, numbered as above, the rename of an agent or a skill (a rule's comes with `adestia-bibliotheque-regles`), and one step more: 5. from E-11 the owner opens the imported agent's page (E-40) and unfolds « Fichiers compagnons · N » to see what came with it. *Failures*: a rename to a name already taken (« Ce nom est déjà pris. », the owner chooses another); a component too large (not importable, said); a skill another component already brought in another version (the notice names it, **Ouvrir <holder>** leads to its page where the owner may remove it, then imports). Two plugins bringing the same skill at the same bytes both import, and removing one leaves the skill for the other.
 
 ### P-27 — See an upstream update, then apply it
 *(`adestia-bibliotheque`)* The catalogue has published a new version of a style plugin.
