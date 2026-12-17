@@ -106,7 +106,7 @@ is labelled with the destination. Plugins with sub-screens add their own back (E
 | E-9 | Settings mosaic | `#/settings` | `app/Preferences.tsx`, `Tile.tsx` | Four tiles: MCP servers, Instructions, Configuration, Delegations, with counts; a fifth, Plugins, with "N active of M found" (`adestia-plugins-reglages`) | P-8, P-9, P-10, P-13, P-plugins-1 |
 | E-10 | MCP servers | `#/settings/mcp[/<name>]` | `app/McpServers.tsx`, `Settings.tsx` (`useMcpServers`), `styles/settings.css` | List servers with health; open one: state, per-person OAuth connect, JSON declaration editor, Save, Remove (opens E-33), add; loading and fetch-failed with Retry (`adestia-ajouts-mcp`) | P-8 |
 | E-11 | Instructions | `#/settings/instructions[/<path>]` | `app/Instructions.tsx`, `styles/tiles.css` | Grouped file cards (instructions, skills, agents), search, `+` create buttons, open one in a monospace textarea, Save; delivered files read-only | P-9 |
-| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh | P-9 |
+| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh; **removed by `adestia-bibliotheque`**, replaced by E-40 and E-42 | P-9 |
 | E-13 | Delegations | `#/settings/delegations[/<id>]` | `app/Delegations.tsx` | Tasks other agents delegated, grouped by caller, with state chips; open one | P-13 |
 | E-14 | Configuration and restart | `#/settings/config` | `app/Configuration.tsx`, `styles/settings-pages.css` | Form of `adestia.config.yaml` from the settings catalogue; read-only notice; Save/Discard; restart bar once a restart-bound value is written | P-10 |
 | E-15 | Cog menu | ⚙ in the canvas header, any screen | `app/SettingsMenu.tsx`, `Settings.tsx` (credential panel), `styles/settings.css` | Agent token state and arming flow, theme (System/Light/Dark), sign out (OIDC), build version | P-1, P-7 |
@@ -136,6 +136,9 @@ is labelled with the destination. Plugins with sub-screens add their own back (E
 | E-synthese-2 | Table settings | **Table settings** in the header of E-synthese-1 (shown where the page can be written) | `app/SyntheseSettings.tsx` | Scope and column definitions, in a sheet | P-synthese-1 |
 | E-32 | Offline banner | above the open screen, whichever it is, while the server does not answer (it pushes the screen down, it does not cover it) | `app/Offline.tsx`, `app/App.tsx` | Say "The server is not responding"; goes away by itself when it answers (`adestia-ajouts`, B-19) | P-16 |
 | E-33 | Remove-server confirmation | **Remove** on E-10 | `app/mcp/ConfirmRemove.tsx`, `app/mcp/ServerDetail.tsx`, `app/ui/Sheet.tsx` | Name the server and ask; **Cancel** / **Remove** (`adestia-ajouts`, B-20) | P-16 |
+| E-40 | Library | `#/settings/library`; tile on E-9; **Library** button in E-11 (replaces **Catalogues**) | `app/library/Library.tsx` (page), `app/library/` (rows, `useLibrary`), `styles/settings-pages.css` (`adestia-bibliotheque`) | The imported packages with their state, dependencies both ways; **Check for updates**; the declared catalogues (add, remove); **Import from a catalogue** (E-42) | P-25, P-27, P-28, P-29 |
+| E-41 | Package | `#/settings/library/<catalogue>/<package>` | `app/library/Package.tsx` | One imported package: members and where each landed on this engine, pinned commit, dependencies both ways, power and its consent, the update and **Apply update**, **Remove package** (with its confirmation sheet) | P-27, P-28, P-29 |
+| E-42 | Import sheet | **Import from a catalogue** on E-40; **Add this repository as a catalogue** inside it | `app/library/ImportSheet.tsx`, the shared sheet | Browse a catalogue's packages, open one, see its landing plan, dependencies (proposed), power, conflicts; **Import** | P-25, P-26 |
 
 
 ### E-3 header: the title keeps its width (`B-entete-1`, `AD-entete-1`)
@@ -1598,3 +1601,35 @@ Texts of E-synthese-1 (French in brackets): count « 7 projects » [7 projets], 
 No new token. The five new ones are entered in `docs/charte.md` §4 at assembly.
 
 **Model Project summary (E-36).** A card in the gallery, shipped by the core: picture 160×72 as the others, name « Project summary », one line « A table of the projects of a folder ». It creates a page with `type: project-summary`, no `columns` (so the defaults), `scope: children`, and a line of text; the title is the name typed in the creation sheet, as for every model. It adds no row of its own to E-36's states.
+
+## The library (`adestia-bibliotheque`) — E-40, E-41, E-42
+
+Framing of 2026-12-17; the approaches for the form are compared in `docs/exploration.md`, the recommended one is drawn in `docs/maquettes/bibliotheque.html` (desk and phone, light and dark). **The form is `[À TRANCHER]`**: a Library page under Settings (recommended), against keeping the E-12 pop-in or folding packages into E-11. E-12 Catalogue pop-in disappears with it; E-11 keeps its file cards, a landed member's card carries its package name as source (instead of `catalogue @ ref`) and opens E-41 from it. Components: settings page like E-37 (heading, back to E-9, groups of rows), the shared sheet, the state pill and the kind chip of E-37; anything new (a diff view, a dependency list) is for the design-system keeper at the tranche — the framing names no token.
+
+**E-40 Library.** Heading « Library », a line « N packages from M catalogues · checked <time> », buttons **Check for updates** and **Import from a catalogue**. Rows, one per imported package, sorted by name: name; kind chip (`plugin`, `agent`, `skill`, `instruction`, `rule`); « from <catalogue> · <short commit> »; members « 1 agent · 20 skills · 14 companions »; a **state pill** — *Up to date*, *Update available* (accent), *Missing upstream* (warning: the ref no longer offers it; the landed files stay), *Partly on this engine* (muted: some members have no zone here, the count said), *Pin unknown* (after the migration of an old import); « needs » and « needed by » lines when it has edges (package names, links to E-41). Below, the **Catalogues** group: one row per declared repository (address, ref, « token set » when one is), **Remove** (refused with the list while a package of it is imported), and **Add catalogue** opening the form of E-12 (address, ref, optional token; same errors).
+**E-41 Package.** Back to E-40; heading = package name, kind chip, description, « <catalogue> @ <ref> · pinned <short commit> · imported <date> », form landed (« Claude form »). Sections: **Members** — rows grouped by kind, each with name and where it landed (`.claude/skills/review-diff/`), or the reason it did not (« Codex has no targeted rules », « left out: conflict with a file you wrote », « script left out »), a « translated for Codex » note on a translated agent (Q2), « shared with <package> » on a member another import counts; **Needs / Needed by** — package rows linking to their E-41, missing ones named « not in any declared catalogue »; **Power** — each hook, MCP server, executable with what it is and its state (left out / consented / asks again) (Q4); **Update** (only when a candidate exists) — the commit seen, then members added / changed / removed (a changed member opens its text difference inline), dependencies gained or lost, power gained or changed, then **Apply update**; **Remove package** at the foot, opening a confirmation sheet: what leaves, what stays and why (each kept member with the package that needs it), **Cancel** / **Remove**.
+**E-42 Import sheet.** Title « Import from <catalogue> » with a catalogue picker when several are declared; a search field; package rows (name, kind chip, members count, description, « imported » when it is). Opening one shows: its members with their landing on this engine (or reason); **Also import** — the dependencies the instance lacks, checked by default, each removable, missing ones named; **Power** — the pieces, none landed by default (Q4); **Conflicts** — per member, **Import as `<catalogue>-<name>`** / **Leave out** (B-51); an entry pointing at another repository is greyed « lives in <repo> » with **Add this repository as a catalogue** (Q6). **Import** lands everything in one go and returns to E-40 with the new row.
+
+### Roles × actions
+As E-37: every signed-in identity may do everything (no owner/user distinction exists); the agent has no screen and receives the landed files. The agent is not given a tool to import (out of scope: the owner imports).
+
+### States
+| Screen | State | What shows |
+|---|---|---|
+| E-40 | empty (no catalogue) | « No catalogue yet. » + **Add catalogue** |
+| E-40 | catalogues, no import | « Nothing imported yet. » + **Import from a catalogue** |
+| E-40 | loading | the settings pages' loading line |
+| E-40 | checking | **Check for updates** disabled « Checking… »; rows keep their pill until each answers |
+| E-40 | a catalogue does not answer at check | its packages keep their pill, a line under the catalogue row « Could not reach the repository » (the reason) |
+| E-40 | error loading | the settings pages' error with Retry |
+| E-41 | no update | no Update section |
+| E-41 | applying | **Apply update** disabled « Applying… »; on failure the reason, the old pin kept |
+| E-41 | removal refused | the sheet lists « needed by » packages, **Remove** disabled |
+| E-42 | reading the repository | « Reading the repository… » (as E-12) |
+| E-42 | nothing importable | « Nothing importable found here. » |
+| E-42 | clone failed | the reason, Retry |
+| E-42 | member with no zone on this engine | listed, muted, with the reason; the package still imports what it can |
+| E-42 | importing | **Import** disabled « Importing… »; on failure the reason, nothing landed (all or nothing) |
+| all | offline | E-32 banner; buttons that write are disabled |
+
+**Phone.** One column; rows wrap kind chip, source and pill under the name; the import sheet is full screen (the shared sheet's phone form); the text difference scrolls horizontally inside its block, never the page.
