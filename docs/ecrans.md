@@ -173,7 +173,7 @@ columns are the same except where the instance's configuration decides what exis
 | E-13 | read | same | runs the delegated turns | creates the rows through inbound MCP `ask_<name>` |
 | E-14 | edit, save, restart — only when the server got a `configPath`; else "does not expose its configuration" (the tile is still shown) | same | — | — |
 | E-15 | arm the token, theme, sign out | same (token is the instance's) | — | — |
-| E-16 | talk, create, archive and unarchive conversations (the archived view, `adestia-desarchiver-conversation`); **Retry** a failed list or thread; read the context-lost line (not dismissable) | same, own conversations under OIDC (another owner's: denied as today) | answers, renames conversations (`rename_conversation`), finds and unarchives the user's archived conversations (`find_archived_conversations`, `unarchive_conversation`) | — (its threads are not in this list; they show on E-13 only, `DelegationChannel`); a refused turn (too many running) is explained to the Owner and the User alike |
+| E-16 | talk, create, archive and unarchive conversations (the archived view, `adestia-desarchiver-conversation`); **Retry** a failed list or thread; read the context-lost line (not dismissable) | same, own conversations under OIDC (another owner's: denied as today) | answers, renames conversations (`rename_conversation`), finds and unarchives the user's archived conversations (`find_archived_conversations`, `unarchive_conversation`) | — (its threads are not in this list; they show on E-13 only, `DelegationChannel`; it has no shell tools, so the archived conversations are hidden from it); a refused turn (too many running) is explained to the Owner and the User alike |
 | E-17, E-18 | answer, sign | same | asks permission, holds actions | may hold actions for signature |
 | E-19 | read | same | background trouble from its scheduled turns | — |
 | E-20 | use | same | — | — |
@@ -1014,7 +1014,8 @@ Screens E-16, E-17, E-18 (and the thread of E-13 where it shares `Bubble`), afte
 components of `docs/charte.md` § 4, the icons of § 2, the request helper (AD-11) and
 the type scale. **B-1 binds this section**: words of today stay (a string is changed only by B-14 for the refused turn, and
 by `B-8`'s language rule), no state, control or gesture is added or removed, the
-conversation gestures stay the five of P-2 step 9 (create, archive, open, reorder, close).
+conversation gestures stay the five of P-2 step 9 (create, archive, open, reorder, close) —
+six since `adestia-desarchiver-conversation`, which adds unarchive (« E-16 — the archived conversations »).
 Where `docs/charte.md` says otherwise, this line wins.
 
 **Icons** (`docs/charte.md` § 2). Header: `list`, `plus`, `panel-right-open`;
@@ -1395,7 +1396,7 @@ An error of the write is a line inside the sheet, never a toast.
 **B-copie-1** adds one element to the thread of E-16 (and wherever `Bubble`/`Prose` draw an
 agent's reply): the **copy box**, drawn from a code block whose info string is `copy` and only
 there. It is not a new screen, a state of the list or a new gesture of the conversation: the
-five of P-2 step 9 stay.
+five of P-2 step 9 stay (six since `adestia-desarchiver-conversation`, which adds unarchive).
 
 **Anatomy.** A frame (`.adestia-copybox`) inside the reply: border `--border`, background
 `--surface-sunken` (the same sink as a code block, so it reads as "set apart" in light and dark
@@ -1663,8 +1664,8 @@ nothing left to bring back.
 | State | Draws |
 |---|---|
 | loading (the archived list has not answered) | the shared `Loading` row under the return row; no rows beside it |
-| failed (network or 5xx) | the shared `Failure` (`circle-alert`, then the server's `error`, else `request failed (%n)` / « la requête a échoué (%n) », then **Retry** / **Réessayer** with `rotate-ccw`); Retry draws `Loading` and reads the archived list again (the Retry rule of § Target states). The mockup's FAILED vignette is a drawing; the component is the reference |
-| offline (server not answering) when the view opens | `Loading`, then the `Failure` above once the request fails; the banner E-32 says why (it is E-32's, drawn above the rail on a phone); Retry works once the server is back |
+| failed (network or 5xx) | the shared `Failure` (`circle-alert`, then the server's `error`, else `request failed (%n)` / « la requête a échoué (%n) », then **Retry** / **Réessayer** with `rotate-ccw`); Retry draws `Loading` and reads the archived list again (the Retry rule of § Target states). The component is the reference, not the mockup's vignette |
+| offline (server not answering) when the view opens | `Loading`, then the `Failure` above when the request fails — no timer of its own, the same request helper and the same sentence as the live list's Failure when the server is cut (AD-29); the banner E-32 says why (it is E-32's, drawn above the rail on a phone); Retry works once the server is back |
 | offline after the view was shown | the rows stay as they were, not marked stale (the rule of the live list: a reread that fails after the list was shown changes nothing); E-32 says the server is cut; an Unarchive pressed then fails with its alert line |
 | denied (401/403) | nothing of its own: the shell's sign-in/denied handling, as for the list |
 | empty | the shared `EmptyState`, icon `archive`, text `t('No archived conversation.')` |
@@ -1683,7 +1684,7 @@ in the view, and nothing says they exist (the server derives the folder from the
 every conversation route). An Unarchive on an id that is not the caller's (forged, or deleted
 since) answers 404, and the row leaves without a line, as above. A **calling agent** (E-13) has
 no shell tools: a delegated turn is built without them (`delegations.ts`), so it can neither list
-nor unarchive anyone's conversations. The agent does not draw anything here: its two tools
+nor unarchive anyone's conversations, and a scheduled turn (no conversation) has none either. The agent does not draw anything here: its two tools
 (P-2 step 9b) write the same meta line, and the turn's end refreshes what is shown.
 
 **Words** (`t()` keys, French value): `Archived conversations` → « Conversations archivées »,
