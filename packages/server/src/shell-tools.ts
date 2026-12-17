@@ -84,6 +84,9 @@ const MAX_TITLE = 120
  */
 const MAX_ROWS = 60
 
+/** Archived conversations listed at most; the rest is counted, not shown. */
+const MAX_ARCHIVED_ROWS = 30
+
 /** Named in the tool's own description, so the agent sees the canon. */
 const TYPE_HINT = 'fiche, projet, tache, machine, espace, achat, savoir-faire, contact'
 
@@ -210,6 +213,70 @@ export class ShellToolsService {
         await this.#conversations.rename(ctx.userId, ctx.conversationId, title)
         this.#renamed.add(`${ctx.userId}/${ctx.conversationId}`)
         return `Conversation renamed to "${title}".`
+      },
+    })
+
+    this.#register({
+      spec: {
+        name: 'find_archived_conversations',
+        description:
+          'List the conversations the user has archived, most recent first. Use it when the user '
+          + 'archived a conversation by mistake and asks for it back: it answers a line per '
+          + 'conversation with its id, title and last activity. The id it gives is the one '
+          + '`unarchive_conversation` takes.',
+        params: [
+          {
+            name: 'what',
+            description:
+              'Words to find in the archived conversations\' titles — accents and case ignored, '
+              + 'and EVERY word must match. Absent, every archived conversation is listed.',
+            optional: true,
+          },
+        ],
+      },
+      handler: async (ctx, args) => {
+        const archived = (await this.#conversations.list(ctx.userId, true)).filter((c) => c.archived)
+        const what = (args['what'] ?? '').trim()
+        if (archived.length === 0) return 'You have no archived conversation.'
+        const words = fold(what).split(/\s+/).filter((w) => w !== '')
+        const found = archived.filter((c) => {
+          const title = fold(c.title)
+          return words.every((w) => title.includes(w))
+        })
+        if (found.length === 0) {
+          return `No archived conversation's title matches "${what}"; ${archived.length} are archived — call again without \`what\` to see them.`
+        }
+        const rows = found
+          .slice(0, MAX_ARCHIVED_ROWS)
+          .map((c) => `${c.id} — "${c.title}" — last activity ${c.updatedAt.slice(0, 10)}`)
+        if (found.length > MAX_ARCHIVED_ROWS) rows.push(`… and ${found.length - MAX_ARCHIVED_ROWS} more`)
+        return rows.join('\n')
+      },
+    })
+
+    this.#register({
+      spec: {
+        name: 'unarchive_conversation',
+        description:
+          'Bring an archived conversation back into the user\'s list. Use it when the user '
+          + 'archived a conversation by mistake and asks for it back. The id comes from '
+          + '`find_archived_conversations`.',
+        params: [
+          {
+            name: 'id',
+            description: 'The conversation\'s id, as `find_archived_conversations` gave it.',
+          },
+        ],
+      },
+      handler: async (ctx, args) => {
+        const id = (args['id'] ?? '').trim()
+        const existing = await this.#conversations.read(ctx.userId, id)
+        if (!existing) throw new ShellToolError(`no conversation of yours has the id "${id}"`)
+        if (!existing.archived) {
+          return `Conversation "${existing.title}" is not archived; it is already in the list.`
+        }
+        await this.#conversations.archive(ctx.userId, id, false)
+        return `Conversation "${existing.title}" is back in the list.`
       },
     })
 
