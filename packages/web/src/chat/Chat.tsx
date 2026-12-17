@@ -53,6 +53,8 @@ export interface ChatProps {
   readonly fetchImpl?: typeof fetch
   /** The shell's translator. Absent leaves every label in English. */
   readonly t?: (key: string) => string
+  /** The shell's locale, for the dates the list prints. */
+  readonly locale?: string
   /** Only when the shell is folded onto one screen; absent on desktop. */
   readonly onOpenCanvas?: () => void
   /**
@@ -154,6 +156,7 @@ export function Chat({
   busySlot,
   fetchImpl,
   t = (key) => key,
+  locale,
   onOpenCanvas,
   onReady,
   extraButtons,
@@ -172,6 +175,7 @@ export function Chat({
     retry,
     listOpen,
     setListOpen,
+    turnEnds,
     activeId,
     active,
     answered,
@@ -299,6 +303,10 @@ export function Chat({
           dotOf={dotOf}
           openConversation={openConversation}
           archive={archive}
+          refreshList={refreshConversations}
+          turnEnds={turnEnds}
+          fetchImpl={fetchImpl ?? fetch}
+          locale={locale}
           t={t}
         />
       )}

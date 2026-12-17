@@ -226,6 +226,8 @@ function useOpenConversations({ fetchImpl, narrow, t }: ConversationsOptions) {
   /** Only the latest read of the list may speak. */
   const listRead = useRef(0)
   const [listOpen, setListOpen] = useState(false)
+  /** Counts the turns that ended, so a view of the list that is open can read again. */
+  const [turnEnds, setTurnEnds] = useState(0)
   /** The tab everything composes into; DRAFT when none is open yet. */
   const activeId = tabs.active ?? DRAFT
   /** Mirror for the pump loops, which outlive any render's `tabs` closure. */
@@ -367,6 +369,8 @@ function useOpenConversations({ fetchImpl, narrow, t }: ConversationsOptions) {
     retryList,
     listOpen,
     setListOpen,
+    turnEnds,
+    setTurnEnds,
     activeId,
     activeRef,
     /** What the visible conversation renders — everything below reads through this. */
@@ -452,6 +456,7 @@ function useTurn({ fetchImpl, model, view, t }: ConversationsOptions, open: Open
     activeRef,
     conversation,
     refreshConversations,
+    setTurnEnds,
     patchConversation,
     rekeyConversation,
   } = open
@@ -581,6 +586,7 @@ function useTurn({ fetchImpl, model, view, t }: ConversationsOptions, open: Open
       // The turn may have changed what the LIST says — the agent renames its
       // own conversation now — and nothing else redraws it mid-turn.
       void refreshConversations()
+      setTurnEnds((count) => count + 1)
     }
   }
 
@@ -795,6 +801,7 @@ export function useConversations(options: ConversationsOptions) {
     retryList: open.retryList,
     listOpen: open.listOpen,
     setListOpen: open.setListOpen,
+    turnEnds: open.turnEnds,
     activeId: open.activeId,
     active: open.active,
     answered: open.answered,
