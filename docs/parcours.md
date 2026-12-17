@@ -579,6 +579,16 @@ Needs: B-44, B-45, B-46, B-47, B-49, B-50, B-52
 
 Needs: B-44, B-45, B-50, B-52
 
+**What the tranche `adestia-bibliotheque-dependances` plays of these journeys.** P-28 entirely; P-25 steps 2 (the « autre dépôt » entry), 3 (the tree) and 4 (« 1 dépendance »); P-26 has no dependency step. Its own steps, numbered for a tester:
+
+1. In E-41, opening a plugin whose `dependencies` names a plugin of another declared catalogue and whose agent names a skill by `skills:` shows « Ses dépendances » with both rows « Arrive »; a name the owner already holds reads « Conflit » with the Notice; a name no catalogue offers reads « Introuvable ». *Failure*: the detail's read fails, its reason and **Réessayer**.
+2. **Importer**: « Importé, avec 2 dépendances. »; E-11 shows the plugin under « Importés » with « 2 dépendances » (and « 1 conflit » if any), unfolding the tree; each dependency opens its page, which reads « · avec <plugin> ».
+3. A greyed entry « Dans un autre dépôt » › **Ajouter ce dépôt comme catalogue**: E-42 opens with the address prefilled; **Ajouter**; back in E-41 its components are listed.
+4. On the plugin's page, **Retirer <nom>** › the sheet lists each dependency « Part avec lui » or « reste : … »; **Retirer avec ses 2 dépendances** removes what nobody else names; **Retirer <nom>, garder ses dépendances** leaves them as imports of their own. *Failure*: the sheet says « Le retrait a échoué : <raison>. » and nothing is removed.
+5. On a dependency's page while its parent is there: **Retirer** disabled with « Venue avec <X>, qui s'en sert : elle partira avec lui. »; for a component an owner's skill names in its header: « Votre skill <Y> s'en sert … » and **Ouvrir <Y>**.
+6. At a restart, a dependency that was « Introuvable » and that a declared catalogue's clone now offers is installed and listed under its parent; a catalogue that does not answer removes nothing.
+7. The agent, asked in a conversation, reads a component's tree and removes it with or without its dependencies (B-52).
+
 ### P-29 — The same library on each engine
 *(`adestia-bibliotheque`)* The owner runs three instances, one per engine, from the same catalogues.
 

@@ -1635,3 +1635,40 @@ As E-37: every signed-in identity may do everything (no owner/user distinction e
 | all | offline | E-32 banner; buttons that write are disabled |
 
 **Phone.** One column; rows wrap kind, source and pill under the name; E-41 and E-42 are full screen (the shared sheet's phone form); a text difference scrolls horizontally inside its block, never the page.
+
+### The tranche `adestia-bibliotheque-dependances` — what it adds to these screens
+
+It adds the dependency tree to E-41 (detail, « Ses dépendances »), E-11 (« N dépendances · K conflits » under a row, unfolding) and E-40 (section **Dépendances**, « avec X » in the heading), the removal sheet with three answers and the refusal line on E-40, the greyed entry « dans un autre dépôt » in E-41 and E-42 opened prefilled (B-53). The mockup draws all of it but the last; its texts are the reference, given here as shown (French; English beside them in the locale files). Rules and programs are other tranches: a tree never shows a program.
+
+**The tree** (same rows on E-41, E-11 and E-40; each node indented one step per depth, icon of its kind, name, one line, its state on the right):
+| State | Word on the row | Line under the name | Opens (E-11, E-40) |
+|---|---|---|---|
+| `arrive` (E-41 only) | pill « Arrive » | the component's description; « dans <plugin> » when a plugin brings the member | — |
+| `present` | « Déjà là », nothing when it came with this component | the component's description | its page (E-40) |
+| `yours` | « À vous » | the owner's file's description | the owner's file (E-11 open file) |
+| `conflict` | warning pill « Conflit » | « Vous avez déjà une skill de ce nom : <parent> se sert de la vôtre. » (« un agent … le vôtre », « un plugin … le vôtre ») | the owner's file |
+| `missing` | warning pill « Introuvable » | « Dans aucun de vos catalogues. », or « N'a pas pu être posé : <raison>. » | — (not a link) |
+A node whose subtree was already drawn above it (a cycle) is drawn once without children. A plugin's dependency shows its version range when it declares one (« version ^1.2 », shown, never resolved). On E-41 the rows are not buttons (nothing is imported yet).
+
+**E-41.** In the detail, before « Ce qu'il apporte »: heading « Ses dépendances » with the count of distinct nodes, then the tree. When some node is `conflict` or `missing`, a Notice above the tree: « <noms> : un nom déjà pris par vos fichiers. Il n'arrivera pas ; l'import se fait, marqué « conflit », et se règle en renommant le vôtre. » (plural: « des noms déjà pris … Ils n'arriveront pas … ») for conflicts, and « <noms> : introuvable dans vos catalogues. L'import se fait sans. » for missing ones. **Importer** stays enabled (only a name taken by a member of the component itself disables it, as the tranche plugin says). After the import the answer's `pass` is shown under the button for 1 line: « Importé, avec <n> dépendance(s). » The tree loads with the detail (one read); its failure is the detail's failure (reason, **Réessayer**). **Entry in another repository**: under its catalogue's group, a greyed row (Pick row, `aria-disabled` on its open zone) with the name, the line « Dans un autre dépôt : <adresse> » and, as its action, **Ajouter ce dépôt comme catalogue** (a neutral `--sm` Button) — it opens E-42 with the add form open, « Adresse du dépôt » and « Branche » prefilled; the owner presses **Ajouter**; back in E-41 the new catalogue's components are listed. An address already declared reads « Dans un autre dépôt, déjà dans vos catalogues » with no button.
+
+**E-11.** Under an imported row with dependencies (and only when no search is active), a Disclosure row « 1 dépendance » / « N dépendances », followed by a warning pill « 1 conflit » / « K conflits » when K > 0 (conflicts = `conflict` + `missing`); unfolded, the tree. An `auto` import also has its own row in « Importés », its line ending « · venu avec <X> »; with no search active it is listed **under X's tree only**, not as a row of its own; a search matching it shows it as a row. A `conflict` or `missing` node is never a row of « Importés » (it is not imported).
+
+**E-40.** Heading line gains « · avec <X> » for an `auto` import (X = `cameWith`, a link to its page). Section **Dépendances** (absent when the component has no link): the tree. **The foot** (« zone » of the mockup), one of:
+- nothing needs it and nothing came with it: the plugin tranche's sentence and **Retirer <nom>** (its sheet without dependency);
+- some imports came with it: « Retirer <nom> l'enlève à l'agent, avec les <n> composant(s) venu(s) avec lui. Vos fichiers ne sont pas touchés. » and **Retirer <nom>** opening the sheet below;
+- refused (`blockedBy` not empty), **Retirer** disabled and the first blocker named: an owner's file — « Votre skill <Y> s'en sert : son en-tête la nomme. Retirez-la de son en-tête d'abord. » (« Votre agent <Y> … le nomme … Retirez-le … ») and **Ouvrir <Y>** (its file in E-11); an import that came with it — « Venue avec <X>, qui s'en sert : elle partira avec lui. » (« Venu … il partira »); another import — « <X> s'en sert : retirez-le d'abord. » and **Ouvrir <X>**. More than one blocker: the first, then « et <n> autre(s) ».
+
+**Removal sheet with dependencies** « Retirer <nom> ? » (Sheet, small): « <n> composant(s) est venu / sont venus avec lui. Ils partent avec lui, sauf ceux dont un autre se sert encore. Gardés, ils deviennent les vôtres, comme si vous les aviez importés. »; then one row per component that came with it (`remove.leaving` minus X, and `remove.staying`): pill « Part avec lui », or the line « reste : <Y> s'en sert » / « reste : votre skill <Y> s'en sert » / « reste : était là avant »; the foot stacked: **Annuler**, **Retirer <nom>, garder ses dépendances** (neutral), **Retirer avec sa dépendance** / **Retirer avec ses <n> dépendances** (danger, focused; n = what leaves besides X). Removing: the pressed button busy, the others disabled; failure: the sheet stays with « Le retrait a échoué : <raison>. »; a 409 arriving here (something changed meanwhile) closes nothing and shows the refusal line of the foot in the sheet; success: « Ce composant n'est plus importé. » as in the plugin tranche. The sheet's read (`GET …/removal`) shows the shared loading row, and on failure its reason and **Réessayer**.
+
+**States of this tranche**
+| Given | Then |
+|---|---|
+| E-41, a component without link | no « Ses dépendances » |
+| E-41, every link `present` or `yours` | the tree, no Notice |
+| E-11, a search active | no Disclosure row; `auto` imports matching are rows with « venu avec X » |
+| E-40, removal read failing | **Retirer** opens the sheet on the failure with **Réessayer** |
+| offline | trees already read stay; **Retirer**, **Ajouter ce dépôt comme catalogue** disabled (E-32) |
+| phone | tree rows wrap name and line; the state goes under the line (as the mockup's `mphone`); indentation capped at 3 steps |
+
+The agent's gestures of this tranche (read the tree, remove with or without dependencies) have no screen: they show as tool calls (AD-dependances-7).
