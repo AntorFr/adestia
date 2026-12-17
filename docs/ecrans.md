@@ -1640,7 +1640,7 @@ As E-37: every signed-in identity may do everything (no owner/user distinction e
 
 It adds the rules where the engine lands them: on E-40 the **landing line** of every member, the rule members and the lone rules with their kind « Règle », the sheet « Renommer votre règle » in E-41, and the owner's rules in « Les vôtres » of E-11. Texts as shown (French; English in the locale files).
 
-**E-40, « Ce qu'il apporte à l'agent »**: under each member's name, its landing line in `--font-mono` `--text-xs` `--text-muted`, wrapping — the workspace-relative path where it landed (`.claude/rules/typescript.md`, `.github/instructions/typescript.instructions.md`, `.agents/skills/…`), or its reason in words as the plugin tranche writes them (« Codex n'a pas de règle ciblée », « non compatible avec Codex »), muted with `circle-slash`. A rule whose key was renamed adds « · applyTo écrit depuis paths » (« · paths écrit depuis applyTo »). Rules form their group « Règles · N » after skills and agents. A lone rule's page shows « Son texte » (read-only, as the plugin tranche's instruction) and its landing line under the heading.
+**E-40, « Ce qu'il apporte à l'agent »**: under each member's name, its landing line in `--font-mono` `--text-xs` `--text-muted`, wrapping — the workspace-relative path where it landed (`.claude/rules/typescript.md`, `.github/instructions/typescript.instructions.md`, `.agents/skills/…`), or its reason in words as the plugin tranche writes them (« Codex n'a pas de règle ciblée », « non compatible avec Codex »), muted with `circle-slash`. A rule whose key was renamed adds « · applyTo écrit depuis paths » (« · paths écrit depuis applyTo »). Rules form their group « Règles · N » after skills and agents, and the counts line of the component (E-11 row, E-40 heading, E-41 row) adds them: « 1 skill · 1 règle ». A lone rule's page shows « Son texte » (read-only, as the plugin tranche's instruction) and its landing line under the heading.
 
 **E-41**: rule members in « Ce qu'il apporte » with their kind « Règle » and, on Codex, muted with their reason; a lone rule is a row of kind « Règle ». **Name taken by the owner's rule**: the Notice « Vous avez déjà une règle nommée <nom>, et ce plugin en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer. » (« … et celle-ci porte le même nom » for a lone rule), **Importer** disabled, **Renommer la vôtre…** opening the rename sheet of `adestia-bibliotheque-agent-compagnons` with the title « Renommer votre règle <nom> », the same field, mentions, states and texts (« Le vôtre » → « La vôtre s'appelle maintenant <nouveau> »); after it, **Importer** is enabled.
 
@@ -1654,11 +1654,11 @@ It adds the rules where the engine lands them: on E-40 the **landing line** of e
 | E-41, renaming the owner's rule fails / name taken / offline | the rename sheet's states (`adestia-bibliotheque-agent-compagnons`) |
 | a member path very long | the landing line wraps, never truncated |
 | phone | the landing line under the name, as on desk |
-| E-40 loading / read failure | the plugin tranche's states (one read; rules have none of their own) |
+| E-40 loading / read failure | one read for the page: the shared loading row under the back button; on failure the reason and **Réessayer** (as the plugin tranche's E-40, on its branch); rules have no state of their own |
 | a member without landing (a rule on `codex-cli`) | not a link: it has no landed file to open; its row shows the reason only |
 | a lone rule on `codex-cli`, imported | its row on E-11 carries *Partiel sur ce moteur*; its page shows, in place of « Son texte », « Codex n'a pas de règle ciblée : cette règle n'est pas posée. »; **Retirer** removes the record (nothing to delete) |
-| a rule without targeting | lands as written; its landing line has no « · … écrit depuis … » |
-| « Les vôtres » on `codex-cli` | no rule card (no rule zone); the group's empty text is the plugin tranche's |
+| a rule without targeting | on Claude and Copilot it lands as written, its landing line without « · … écrit depuis … »; on Codex, like every rule, it does not land and shows « Codex n'a pas de règle ciblée » (Codex has no rule zone at all) |
+| « Les vôtres » on `codex-cli` | no rule card (no rule zone); with nothing else of the owner's, « Vous n'avez encore écrit aucune instruction. » with **+ Skill** and **+ Agent** (the plugin tranche's text) |
 | long names, many rules | every name and line wraps; « Règles · N » lists them all, the page scrolls |
 | offline | **Renommer la vôtre…** and **Importer** disabled, the E-32 banner being the reason |
 
