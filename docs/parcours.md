@@ -538,7 +538,7 @@ Needs: B-synthese-1 to B-synthese-5
 2. **Import from a catalogue** opens E-42 on that catalogue: the list of its packages, read from its manifests (B-42) — each plugin once, whatever the number of formats it is published in — with kind, member count and a one-line description; a search field.
 3. The owner opens the plugin: E-42 shows its members (1 agent, 20 skills), what the active engine will land and where, what it cannot land and why (B-48), what it depends on (B-44: proposed, checked) and its power (B-49: listed, none landed by itself).
 4. **Import** lands the package in one go; E-40 now lists it, **Up to date**, pinned to its commit (B-46). The owner opens a new conversation and asks the agent to review a change: the agent follows its procedure and opens its skills without a broken link (B-43).
-5. Later, on the plugin's E-41, the owner ticks **Consent** on its MCP server: the server appears on E-10 as an entry to confirm (P-8). **Withdraw** would remove it from both.
+5. *(If Q4 allows consent for MCP servers — options (b) or (c).)* Later, on the plugin's E-41, the owner presses **Consent** on its MCP server: the server appears on E-10 marked « from code-review », like any server there. **Withdraw** on E-41, or **Remove** on E-10, removes it; editing it on E-10 detaches it from the package (the library no longer removes it).
 
 Needs: B-42, B-43, B-44, B-46, B-48, B-49, B-50
 
@@ -560,12 +560,12 @@ Needs: B-42, B-43, B-44, B-50, B-51
 3. **Apply update**: the pin moves, the change lands in one go, the removed skill leaves (unless another import needs it, B-45), the row says **Up to date**.
 4. Had the owner not applied it, nothing would have changed for the agent; the row would still say **Update available**.
 
-Needs: B-44, B-46, B-47, B-49, B-50, B-51
+Needs: B-44, B-45, B-46, B-47, B-49, B-50, B-51
 
 ### P-28 — Remove a package without breaking another
 *(`adestia-bibliotheque`)* The owner no longer wants the plugin; another imported agent uses two of its skills.
 
-1. On E-41, **Remove package** opens a confirmation listing what leaves (the agent, 18 skills, the companions) and what stays because another import names it (2 skills, each with the agent that names them in its `skills:`) (B-45). Had another plugin named this one in its `dependencies`, the sheet would say « Needed by <plugin> » and **Remove** would be disabled.
+1. On E-41, **Remove package** opens a confirmation listing what leaves (the agent, 18 skills, the companions, and every piece of power the package brought — an MCP server on E-10 included) and what stays because another import names it (2 skills, each with the agent that names them in its `skills:`) (B-45). Had another plugin named this one in its `dependencies`, the sheet would say « Needed by <plugin> » and **Remove** would be disabled.
 2. The owner confirms: the files leave, the two shared skills stay, now counted by the other import only; E-40 no longer lists the plugin.
 3. The two kept skills now belong to the agent's import (its lock adopts them, with their origin): E-11 and that import's E-41 show them « from code-review, kept for <agent> ». A member has no removal of its own (E-41 removes by package only, E-11 shows it delivered, no delete): they leave when the agent's package leaves.
 
