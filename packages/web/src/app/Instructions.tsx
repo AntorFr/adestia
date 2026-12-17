@@ -45,7 +45,6 @@
 
 import { useCallback, useState } from 'react'
 
-import { CataloguePopin } from './CataloguePopin'
 import { EmptyState, Loading } from './ui/index.js'
 import { ReadFailure } from './ui/ReadFailure.js'
 import { InstructionEditor } from './instructions/InstructionEditor'
@@ -73,7 +72,7 @@ interface Naming {
 }
 
 export function Instructions({ open, onOpen, fetchImpl = fetch, t = (key) => key, locale }: InstructionsProps) {
-  const { files, places, supported, read, retry, reload, announce } = useInstructionList(fetchImpl, t)
+  const { files, places, supported, read, retry, announce } = useInstructionList(fetchImpl, t)
   /**
    * A file being written for the first time, and its opening text.
    *
@@ -82,7 +81,6 @@ export function Instructions({ open, onOpen, fetchImpl = fetch, t = (key) => key
    * skill instead of an empty box.
    */
   const [seed, setSeed] = useState<{ path: string; text: string } | undefined>()
-  const [catalogues, setCatalogues] = useState(false)
   const [naming, setNaming] = useState<Naming | undefined>()
   const document_ = useInstructionText(open, seed, useCallback(() => setSeed(undefined), []), fetchImpl, t)
 
@@ -146,18 +144,9 @@ export function Instructions({ open, onOpen, fetchImpl = fetch, t = (key) => key
         onOpen={onOpen}
         onStart={(path, kind) => start(path, kind)}
         onCreate={(place, holds) => setNaming({ place, holds })}
-        onCatalogues={() => setCatalogues(true)}
         t={t}
       />
       {naming && <NamePrompt question={t(NEW[naming.holds].ask)} onName={create} onCancel={() => setNaming(undefined)} t={t} />}
-      {catalogues && (
-        <CataloguePopin
-          fetchImpl={fetchImpl}
-          t={t}
-          onClose={() => setCatalogues(false)}
-          onChanged={() => void reload()}
-        />
-      )}
     </>
   )
 }

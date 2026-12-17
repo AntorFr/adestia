@@ -32,7 +32,6 @@ import type { InstructionZone } from '@antorfr/adestia-drivers'
 
 import { field, parseFrontmatter } from './frontmatter.js'
 import { MANAGED_MARKER, stamped } from './skills.js'
-import type { CatalogueImport, InstructionCatalogue, InstructionCataloguesStore } from './instruction-catalogues-store.js'
 
 type CatalogueItemKind = 'skill' | 'agent' | 'instruction'
 
@@ -305,66 +304,4 @@ export async function withdrawItem(workspaceRoot: string, landedAt: string): Pro
   const contents = await readFile(absolute, 'utf8').catch(() => '')
   if (!contents.includes(MANAGED_MARKER)) return
   await rm(absolute)
-}
-
-/**
- * Imports one item and records where it landed — the two happen together
- * because a `landedAt` nobody wrote down cannot be refreshed or withdrawn
- * later, and a store entry with nothing on disk behind it is a lie.
- */
-export async function importCatalogueItem(
-  store: InstructionCataloguesStore,
-  catalogueId: string,
-  catalogueRoot: string,
-  workspaceRoot: string,
-  zones: readonly InstructionZone[],
-  item: CatalogueItem,
-): Promise<CatalogueImport & { readonly skipped?: readonly string[] }> {
-  return store.update(async (catalogues) => {
-    const catalogue = catalogues.find((candidate) => candidate.id === catalogueId)
-    if (!catalogue) throw new Error(`no catalogue declared with id "${catalogueId}"`)
-
-    // Importing again is a refresh of our own copy: keep its path rather than
-    // seeing it as a collision and writing a second one beside it.
-    const previous = catalogue.imports.find((entry) => entry.itemPath === item.itemPath)
-    const { landedAt, skipped } = await materializeItem({
-      workspaceRoot,
-      zones,
-      catalogueRoot,
-      item,
-      catalogueId,
-      ...(previous ? { landedAt: previous.landedAt } : {}),
-    })
-    const imported: CatalogueImport = { itemPath: item.itemPath, kind: item.kind, landedAt }
-
-    const updated: InstructionCatalogue[] = catalogues.map((candidate) =>
-      candidate.id === catalogueId
-        ? { ...candidate, imports: [...candidate.imports.filter((entry) => entry.itemPath !== item.itemPath), imported] }
-        : candidate,
-    )
-    return { catalogues: updated, result: skipped.length > 0 ? { ...imported, skipped } : imported }
-  })
-}
-
-/** Retires one item: cleans what it had copied, and drops it from the store. */
-export async function withdrawCatalogueItem(
-  store: InstructionCataloguesStore,
-  workspaceRoot: string,
-  catalogueId: string,
-  itemPath: string,
-): Promise<void> {
-  await store.update(async (catalogues) => {
-    const catalogue = catalogues.find((candidate) => candidate.id === catalogueId)
-    const entry = catalogue?.imports.find((candidate) => candidate.itemPath === itemPath)
-    if (!catalogue || !entry) return { catalogues, result: undefined }
-
-    await withdrawItem(workspaceRoot, entry.landedAt)
-
-    const updated: InstructionCatalogue[] = catalogues.map((candidate) =>
-      candidate.id === catalogueId
-        ? { ...candidate, imports: candidate.imports.filter((kept) => kept.itemPath !== itemPath) }
-        : candidate,
-    )
-    return { catalogues: updated, result: undefined }
-  })
 }

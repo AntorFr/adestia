@@ -33,7 +33,6 @@ export interface InstructionListProps {
   readonly onStart: (path: string, kind: Kind) => void
   /** A folder takes a name first: the caller asks for it. */
   readonly onCreate: (place: InstructionPath, kind: Kind) => void
-  readonly onCatalogues: () => void
   readonly t: (key: string) => string
 }
 
@@ -73,7 +72,7 @@ function Card({ file, locale, onOpen, t }: Pick<InstructionListProps, 'locale' |
   )
 }
 
-function Tools({ places, query, onQuery, onStart, onCreate, onCatalogues, t }: Pick<InstructionListProps, 'places' | 'onStart' | 'onCreate' | 'onCatalogues' | 't'> & { query: string; onQuery: (q: string) => void }) {
+function Tools({ places, query, onQuery, onStart, onCreate, t }: Pick<InstructionListProps, 'places' | 'onStart' | 'onCreate' | 't'> & { query: string; onQuery: (q: string) => void }) {
   /**
    * Folders, in the order the groups are drawn in — not the driver's
    * declaration order, which put `+ Agent` before `+ Skill` under a screen
@@ -107,9 +106,6 @@ function Tools({ places, query, onQuery, onStart, onCreate, onCatalogues, t }: P
             + {place.path}
           </Button>
         ))}
-      <Button icon="book-open" onClick={onCatalogues}>
-        {t('Catalogues')}
-      </Button>
       {folders.map((place) => {
         const holds = place.holds ?? 'instruction'
         // Codex declares TWO skill folders: the path joins the label when, and

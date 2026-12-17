@@ -36,7 +36,7 @@ import { identityOf } from './routes/identity.js'
 import { registerInstance, type SkinPayload } from './routes/instance.js'
 import { registerInstructions } from './routes/instructions.js'
 import { registerInstructionCatalogues } from './routes/instruction-catalogues.js'
-import { InstructionCataloguesStore } from './instruction-catalogues-store.js'
+import { LibraryStore } from './library-store.js'
 import { outboundServersOf, registerMcpServers } from './routes/mcp-servers.js'
 import { registerTurns, type ShellToolsPort, type UserTokens } from './routes/turns.js'
 import { registerUpload } from './routes/upload.js'
@@ -99,7 +99,7 @@ export interface AppDependencies {
    */
   readonly mcpStore?: McpStore
   /** Declared instruction catalogues; injected in tests like `mcpStore`. */
-  readonly instructionCatalogues?: InstructionCataloguesStore
+  readonly instructionCatalogues?: LibraryStore
   readonly mcpSignIn?: McpSignIn
   /**
    * Where the engine's questions wait, in `ask` posture. Absent in `open`,
@@ -343,16 +343,15 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     changelogPath: deps.changelogPath,
   })
   const instructionCatalogues =
-    deps.instructionCatalogues ?? new InstructionCataloguesStore(config.dataDir)
+    deps.instructionCatalogues ??
+    new LibraryStore({ dataDir: config.dataDir, workspaceRoot: config.workspace.root })
   registerInstructions(app, {
     driver,
     workspaceRoot: config.workspace.root,
     catalogues: instructionCatalogues,
   })
   registerInstructionCatalogues(app, {
-    driver,
     workspaceRoot: config.workspace.root,
-    dataDir: config.dataDir,
     store: instructionCatalogues,
   })
   registerMcpServers(app, { config, driver, descriptor, plugins, mcpStore, mcpSignIn, outboundServers })

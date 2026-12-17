@@ -1,57 +1,28 @@
 /**
- * The catalogue routes: declare a repository of instructions, look inside it,
- * import what is wanted, keep it fresh.
- *
- * The routes decide nothing about WHAT an item is or WHERE it lands — the scan
- * and the materialiser (`instruction-catalogues.ts`) own that. They resolve a
- * request to a declared catalogue and a scanned item, and map the failures to
- * codes: an unknown thing is 404, a thing this engine has no zone for is 422,
- * a collision with a file already there is 409, a forge that cannot be reached
- * is 502.
- *
- * An item is always looked up in the SCAN, never built from the request path:
- * the path in the URL names an item, it is not a file to be read.
+ * The catalogue routes that survive the move to the library store: declare a
+ * repository and delete one. Listing items, importing and refreshing by item
+ * are gone (AD-55); the library routes replace them.
  */
 
-import { stat } from 'node:fs/promises'
-import { join } from 'node:path'
-
 import type { FastifyInstance } from 'fastify'
-import { type Driver, instructionZones } from '@antorfr/adestia-drivers'
+import type { LibraryCatalogue, LibraryView } from '@antorfr/adestia-schemas'
 
-import {
-  type CatalogueItem,
-  importCatalogueItem,
-  scanCatalogue,
-  withdrawCatalogueItem,
-  withdrawItem,
-} from '../instruction-catalogues.js'
-import type {
-  InstructionCatalogue,
-  InstructionCataloguesStore,
-} from '../instruction-catalogues-store.js'
-import {
-  catalogueClone,
-  fetchCatalogueClone,
-  refreshCatalogue,
-} from '../instruction-catalogues-refresh.js'
+import { withdrawItem } from '../instruction-catalogues.js'
+import type { LibraryStore } from '../library-store.js'
 
 interface CatalogueRoutesOptions {
-  readonly driver: Driver
   readonly workspaceRoot: string
-  readonly dataDir: string
-  readonly store: InstructionCataloguesStore
-  readonly log?: (message: string) => void
+  readonly store: LibraryStore
 }
 
 /** A catalogue as the browser sees it: the token is reported, never returned. */
-function publicCatalogue(catalogue: InstructionCatalogue) {
+function publicCatalogue(catalogue: LibraryCatalogue): LibraryView {
   return {
     id: catalogue.id,
     repo: catalogue.repo,
     ref: catalogue.ref,
     hasToken: catalogue.token !== undefined,
-    imports: catalogue.imports,
+    autoUpdate: catalogue.autoUpdate,
   }
 }
 
@@ -69,18 +40,10 @@ const VALID_ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/
 
 export function registerInstructionCatalogues(
   app: FastifyInstance,
-  { driver, workspaceRoot, dataDir, store, log = () => undefined }: CatalogueRoutesOptions,
+  { workspaceRoot, store }: CatalogueRoutesOptions,
 ): void {
-  const cloneOf = (id: string): string => catalogueClone(dataDir, id)
-
-  const isCloned = (id: string): Promise<boolean> =>
-    stat(join(cloneOf(id), '.git')).then(
-      (info) => info.isDirectory(),
-      () => false,
-    )
-
   app.get('/api/instruction-catalogues', async () => ({
-    catalogues: (await store.list()).map(publicCatalogue),
+    catalogues: (await store.catalogues()).map(publicCatalogue),
   }))
 
   app.post<{ Body: { repo?: unknown; ref?: unknown; token?: unknown; id?: unknown } }>(
@@ -110,18 +73,18 @@ export function registerInstructionCatalogues(
       }
       const id = (requested as string | undefined) ?? idFromRepo(repo.trim())
 
-      const created = await store.update(async (catalogues) => {
-        if (catalogues.some((candidate) => candidate.id === id)) {
-          return { catalogues, result: undefined }
+      const created = await store.update((current) => {
+        if (current.catalogues.some((candidate) => candidate.id === id)) {
+          return { store: current, result: undefined }
         }
-        const catalogue: InstructionCatalogue = {
+        const catalogue: LibraryCatalogue = {
           id,
           repo: repo.trim(),
           ref: ref.trim(),
           ...(typeof token === 'string' ? { token } : {}),
-          imports: [],
+          autoUpdate: false,
         }
-        return { catalogues: [...catalogues, catalogue], result: catalogue }
+        return { store: { ...current, catalogues: [...current.catalogues, catalogue] }, result: catalogue }
       })
       if (!created) return reply.code(409).send({ error: `a catalogue "${id}" is already declared` })
       return reply.code(201).send(publicCatalogue(created))
@@ -132,109 +95,22 @@ export function registerInstructionCatalogues(
     const { id } = request.params
     // The copies it delivered go with it: an import whose catalogue is gone
     // could never be refreshed or withdrawn again.
-    const removed = await store.update(async (catalogues) => {
-      const catalogue = catalogues.find((candidate) => candidate.id === id)
+    const removed = await store.update((current) => {
+      const catalogue = current.catalogues.find((candidate) => candidate.id === id)
+      const gone = current.imports.filter((entry) => entry.catalogue === id)
       return {
-        catalogues: catalogues.filter((candidate) => candidate.id !== id),
-        result: catalogue,
+        store: {
+          ...current,
+          catalogues: current.catalogues.filter((candidate) => candidate.id !== id),
+          imports: current.imports.filter((entry) => entry.catalogue !== id),
+        },
+        result: catalogue ? { gone } : undefined,
       }
     })
     if (!removed) return reply.code(404).send({ error: 'no such catalogue' })
-    for (const entry of removed.imports) {
-      await withdrawItem(workspaceRoot, entry.landedAt)
+    for (const entry of removed.gone) {
+      for (const lock of entry.lock) await withdrawItem(workspaceRoot, lock.landedAt)
     }
     return reply.code(204).send()
-  })
-
-  /** The declared catalogue and its scanned items, fetching when never cloned. */
-  async function scanned(
-    id: string,
-  ): Promise<
-    | { readonly catalogue: InstructionCatalogue; readonly items: readonly CatalogueItem[] }
-    | { readonly status: 404 | 502; readonly error: string }
-  > {
-    const catalogue = (await store.list()).find((candidate) => candidate.id === id)
-    if (!catalogue) return { status: 404, error: 'no such catalogue' }
-    if (!(await isCloned(id))) {
-      const failure = await fetchCatalogueClone(catalogue, {
-        driver,
-        workspaceRoot,
-        dataDir,
-        log,
-      })
-      if (failure !== undefined) return { status: 502, error: failure }
-    }
-    return { catalogue, items: await scanCatalogue(cloneOf(id)) }
-  }
-
-  app.get<{ Params: { id: string } }>('/api/instruction-catalogues/:id/items', async (request, reply) => {
-    const found = await scanned(request.params.id)
-    if ('status' in found) return reply.code(found.status).send({ error: found.error })
-    const zones = instructionZones(driver)
-    return {
-      items: found.items.map((item) => {
-        const imported = found.catalogue.imports.find((entry) => entry.itemPath === item.itemPath)
-        return {
-          ...item,
-          // Greyed, not hidden — see docs/donnees.md: the catalogue offers it
-          // even if this engine cannot receive it.
-          importable: zones.some((zone) => zone.kind === item.kind),
-          imported: imported !== undefined,
-          ...(imported ? { landedAt: imported.landedAt } : {}),
-        }
-      }),
-    }
-  })
-
-  app.put<{ Params: { id: string; '*': string } }>(
-    '/api/instruction-catalogues/:id/items/*',
-    async (request, reply) => {
-      const found = await scanned(request.params.id)
-      if ('status' in found) return reply.code(found.status).send({ error: found.error })
-      const item = found.items.find((candidate) => candidate.itemPath === request.params['*'])
-      if (!item) return reply.code(404).send({ error: 'no such item in this catalogue' })
-
-      const zones = instructionZones(driver)
-      if (!zones.some((zone) => zone.kind === item.kind)) {
-        return reply.code(422).send({
-          error: `"${item.itemPath}" is a ${item.kind}, and the active driver declares no ${item.kind} zone to land it in`,
-        })
-      }
-      try {
-        const imported = await importCatalogueItem(
-          store,
-          found.catalogue.id,
-          cloneOf(found.catalogue.id),
-          workspaceRoot,
-          zones,
-          item,
-        )
-        return imported
-      } catch (error) {
-        return reply.code(409).send({ error: (error as Error).message })
-      }
-    },
-  )
-
-  app.delete<{ Params: { id: string; '*': string } }>(
-    '/api/instruction-catalogues/:id/items/*',
-    async (request, reply) => {
-      const catalogue = (await store.list()).find((candidate) => candidate.id === request.params.id)
-      if (!catalogue) return reply.code(404).send({ error: 'no such catalogue' })
-      if (!catalogue.imports.some((entry) => entry.itemPath === request.params['*'])) {
-        return reply.code(404).send({ error: 'this item is not imported' })
-      }
-      await withdrawCatalogueItem(store, workspaceRoot, catalogue.id, request.params['*'])
-      return reply.code(204).send()
-    },
-  )
-
-  app.post<{ Params: { id: string } }>('/api/instruction-catalogues/:id/refresh', async (request, reply) => {
-    const catalogue = (await store.list()).find((candidate) => candidate.id === request.params.id)
-    if (!catalogue) return reply.code(404).send({ error: 'no such catalogue' })
-
-    const result = await refreshCatalogue(catalogue, { driver, workspaceRoot, dataDir, log })
-    if ('failure' in result) return reply.code(502).send({ error: result.failure })
-    return result
   })
 }
