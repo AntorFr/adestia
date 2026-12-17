@@ -1654,5 +1654,14 @@ It adds the rules where the engine lands them: on E-40 the **landing line** of e
 | E-41, renaming the owner's rule fails / name taken / offline | the rename sheet's states (`adestia-bibliotheque-agent-compagnons`) |
 | a member path very long | the landing line wraps, never truncated |
 | phone | the landing line under the name, as on desk |
+| E-40 loading / read failure | the plugin tranche's states (one read; rules have none of their own) |
+| a member without landing (a rule on `codex-cli`) | not a link: it has no landed file to open; its row shows the reason only |
+| a lone rule on `codex-cli`, imported | its row on E-11 carries *Partiel sur ce moteur*; its page shows, in place of « Son texte », « Codex n'a pas de règle ciblée : cette règle n'est pas posée. »; **Retirer** removes the record (nothing to delete) |
+| a rule without targeting | lands as written; its landing line has no « · … écrit depuis … » |
+| « Les vôtres » on `codex-cli` | no rule card (no rule zone); the group's empty text is the plugin tranche's |
+| long names, many rules | every name and line wraps; « Règles · N » lists them all, the page scrolls |
+| offline | **Renommer la vôtre…** and **Importer** disabled, the E-32 banner being the reason |
 
-**Components**: no new element — the landing line is the Pick row / filecard `__line` style already used for a member's line; the Notice, the rename sheet and the kind chip « Règle » (`.adestia-state--kind`) exist (plugin and companions tranches). Verdict of the design-system keeper below.
+The agent renames the owner's rule with the same tool `instruction_rename` (AD-regles-4), shown as a tool call (E-17 under `ask`). The mockup is the epic's and draws no rule: the landing line, the rule's Notice and sheet, and the owner's rules in E-11 are judged on the texts above. The rename action is in the matrix of the companions tranche (« renommer le vôtre »), a rule included.
+
+**Components** (verdict of the design-system keeper, 2026-12-17: 7 elements, all existing, two with a gap closed here). The landing line is the `__line` of Pick row (tranche plugin) with the variant `--font-mono` and, for a reason, the icon `circle-slash`; the group « Règles · N » is the page's member group; a lone rule's page is the plugin tranche's « Son texte »; the name-taken Notice with its `__actions` Button (companions tranche); the rename sheet is `NameSheet` in rename mode (companions tranche), one word changed; the owner's rule card is `.adestia-filecard` with the kind icon `list-checks` (added to the closed list of icons, `docs/charte.md` § 2, with `circle-slash`); the kind chip « Règle » is `.adestia-state--kind`, already in the code (`settings-pages.css`), entered in the inventory with the plugin tranche's pills. The E-40 member row itself is the plugin tranche's to enter in the inventory.

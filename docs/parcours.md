@@ -586,11 +586,11 @@ Needs: B-44, B-45, B-50, B-52
 2. On `codex-cli`: skills in `.agents/skills`; an agent is shown **« non compatible avec Codex »** and not landed, its skills arrive; a path-targeted rule is shown « Codex n'a pas de règle ciblée ».
 3. In each case the component's page says where each member landed or why not; the epic's criterion is played on each engine (a plugin of about twenty skills, an agent with companions — on Codex, the agent marked not compatible and its skills used —, one update, one removal).
 
-Needs: B-48, B-50
+Needs: B-42, B-48, B-50, B-51
 
 **What the tranche `adestia-bibliotheque-regles` plays of this journey.** Steps 1 and 2 for rules (skills and agents were the plugin tranche's), step 3 for the landing lines. Its own steps, numbered for a tester:
 
-1. On `claude-code`, importing `style-ts`: E-40 lists the rule `typescript` with « .claude/rules/typescript.md »; the file holds `paths:` as in the catalogue.
+1. With the test catalogue `regles` declared, on `claude-code`, importing `style-ts`: E-40 lists the rule `typescript` with « .claude/rules/typescript.md »; the file holds `paths:` as in the catalogue.
 2. On `copilot-cli`, the same import: « .github/instructions/typescript.instructions.md · applyTo écrit depuis paths »; the file holds `applyTo: "src/**/*.ts,test/**/*.ts"`.
 3. On `codex-cli`: the rule muted « Codex n'a pas de règle ciblée », the skill landed in `.agents/skills`.
 4. The lone rule `commits` imports alone and lands in the same zone; on E-11 it is a row of kind « Règle ».
