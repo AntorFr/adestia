@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "id": "journal",
+  "kind": "app",
+  "description": "A journal as a folder of entries: the whole history on one page, one entry in edit mode at a time.",
+  "contract": 1,
+  "view": "./web/app.js",
+  "styles": [
+    "./web/app.css"
+  ],
+  "skills": [
+    "./skills/journal/SKILL.md"
+  ],
+  "types": [
+    "journal",
+    "entree"
+  ],
+  "tile": {
+    "label": "Journal",
+    "icon": "📓",
+    "hue": "ambre"
+  },
+  "absorbs": [
+    "journal"
+  ],
+  "creations": [
+    {
+      "id": "journal",
+      "label": {
+        "en": "Journal",
+        "fr": "Journal"
+      },
+      "line": {
+        "en": "The cover of a journal, beside the folder that holds its entries.",
+        "fr": "La couverture d'un journal, à côté du dossier qui en garde les entrées."
+      },
+      "icon": "book-open",
+      "action": {
+        "template": "templates/journal.md"
+      }
+    }
+  ],
+  "templates": [
+    "templates/journal.md"
+  ]
+}

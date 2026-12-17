@@ -1,0 +1,697 @@
+/* Reading a page: the document measure and every block it draws. */
+
+/* Reading a page ------------------------------------------------------- */
+
+/* The measure: ~89 characters, about 830px in the reader's type. Wider than
+   the classic 70 on purpose — chosen on a large screen, where 68ch left the
+   prose a 632px strip in a canvas three times that wide. Still a cap: prose
+   set to the full canvas is prose nobody finishes a line of.
+   Registered as a LENGTH so it computes once, where it is declared, and
+   inherits as pixels — left a bare token, `89ch` would resolve against each
+   element's own font and give a heading at 1.5rem a line half as long again
+   as the paragraph under it. Declared twice, on the reader and on the editor,
+   because each sets its own type size; the two must agree. */
+@property --measure {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+/* A document, not a form — but a document holds more than prose. The measure
+   caps what is READ line by line; what is SCANNED — a table, a band of
+   blocks, a grid of figures or photos, whatever a plugin draws — takes the
+   width the canvas has. On a wide screen a cutting list used to be wrapped
+   cell by cell into the prose column, beside a thousand empty pixels.
+   The prose is what gets listed, not the wide things: a block nobody listed —
+   a plugin's — gets the room a display probably wants, rather than a column
+   it was never designed for. */
+.adestia-reader {
+  --measure: 89ch;
+  font-size: var(--text-base);
+  line-height: 1.65;
+}
+
+.adestia-reader > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, hr),
+.adestia-reader > :is(.adestia-content:not(.adestia-framed), .adestia-callout),
+.adestia-reader > :is(.adestia-list--rows, .adestia-block-note, .adestia-unknown-block) {
+  max-width: var(--measure);
+}
+
+/* A block in a card is a BLOCK of the page, so its box lines up with the
+   figures and tables around it; the words inside it are still prose. */
+.adestia-framed > :is(p, ul, ol, blockquote, pre) {
+  max-width: var(--measure);
+}
+
+.adestia-reader > :first-child { margin-top: 0; }
+
+.adestia-reader h2,
+.adestia-reader h3,
+.adestia-reader h4 {
+  font-family: var(--font-title);
+  letter-spacing: var(--title-track);
+  line-height: 1.2;
+  margin: 1.8em 0 0.5em;
+  text-wrap: balance;
+}
+
+.adestia-reader h2 { font-size: var(--text-xl); }
+.adestia-reader h3 { font-size: var(--text-lg); }
+.adestia-reader h4 { font-size: var(--text-base); }
+
+.adestia-reader p { margin: 0 0 1em; }
+.adestia-reader ul,
+.adestia-reader ol { margin: 0 0 1em; padding-left: 1.4em; }
+.adestia-reader li { margin: 0.25em 0; }
+.adestia-reader li.adestia-task { list-style: none; margin-left: -1.4em; }
+.adestia-reader li.adestia-task input { margin-right: 0.5em; }
+
+.adestia-reader a { color: var(--accent-text); text-underline-offset: 2px; }
+
+.adestia-reader blockquote {
+  margin: 0 0 1em;
+  padding: 0.2em 0 0.2em 1em;
+  border-left: 3px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+.adestia-reader code {
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-micro);
+  padding: 0.1em 0.35em;
+}
+
+.adestia-reader pre {
+  margin: 0 0 1em;
+  padding: var(--space-3) var(--space-4);
+  overflow-x: auto;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.adestia-reader pre code { background: none; border: 0; padding: 0; font-size: var(--text-sm); }
+
+.adestia-reader img { max-width: 100%; height: auto; border-radius: var(--radius); }
+.adestia-reader hr { border: 0; border-top: 1px solid var(--border); margin: 2em 0; }
+
+/* Wide content scrolls in its own box; the page never moves sideways. */
+.adestia-table-scroll { overflow-x: auto; margin: 0 0 1em; }
+.adestia-reader table { border-collapse: collapse; font-size: var(--text-base); }
+.adestia-reader td { border: 1px solid var(--border); padding: var(--space-2) var(--space-3); }
+.adestia-reader tr:first-child td { font-weight: 600; background: var(--surface-soft); }
+
+/* A wikilink is a BUTTON, because it opens a page in place rather than
+   navigating away — dressed as the link it is. */
+.adestia-wikilink {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent-text);
+  cursor: pointer;
+  border-bottom: 1px dotted var(--accent);
+}
+
+/* A reference that leads nowhere certain — its page is gone, or several answer
+   to its id.
+   Told apart by COLOUR, not by the underline: the dotted rule is already what
+   a live wikilink wears, so reusing it for the dead one would make the two
+   indistinguishable. The LABEL stays readable, which is the whole point — the
+   row used to disappear entirely, and a gap nobody sees is a gap nobody
+   repairs.
+   Placed under the SECOND `.adestia-wikilink` above and not the first: the
+   class is declared twice in this sheet, equal specificity, so the later one
+   wins — above it, the dead link took the live link's accent straight back
+   and drew as perfectly alive. */
+.adestia-wikilink--lost {
+  color: var(--text-faint);
+  border-bottom-color: var(--text-faint);
+  cursor: default;
+}
+
+/* ── The generic renderings ───────────────────────────────────────────────
+   They wear the shell's own tokens rather than a palette of their own: a
+   block is content in a page, not a widget visiting one. */
+
+/* A block's header — `title=` and `ico=`, which every block carries — in the
+   shell's three voices: the glyph on the tiles' tinted plate, the title in the
+   serif of address, a section's signature in the mono of apparatus, pushed
+   right. The byline is quiet on purpose; it is provenance, and provenance
+   that shouts competes with what it introduces.
+   The row is at least a plate tall, with a glyph or without, so two boxed
+   blocks sharing a band put their titles on one line. */
+.adestia-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-height: 28px;
+  margin: 0 0 var(--space-3);
+}
+/* display:flex above beats the UA [hidden] rule: a hidden head must take no room. */
+.adestia-head[hidden] { display: none; }
+.adestia-head__ico {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-quiet);
+  font-size: var(--text-base);
+  line-height: 1;
+}
+/* Through the header, not on the class alone: `.adestia-reader h3` outranks a
+   single class, and gave every block title the 1.8em a page heading opens
+   with — an empty band at the top of every card. */
+.adestia-head > .adestia-head__title {
+  margin: 0;
+  font: 600 1.1rem/1.25 var(--font-title);
+  letter-spacing: var(--title-track);
+}
+.adestia-head > .adestia-head__by {
+  margin: 0 0 0 auto;
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: 0.02em;
+  color: var(--text-faint);
+}
+
+/* A block with no box of its own wears its header ABOVE it. The block keeps
+   its own spacing below; the pair spaces itself as one. */
+.adestia-titled { margin: 1.4em 0; }
+.adestia-titled > :last-child { margin-bottom: 0; }
+
+/* In a band, a header set ABOVE a block sits beside one that heads a card.
+   The card's title is pushed down by its border and its band's padding, so
+   the loose one comes down by as much: two titles in one band, one line. */
+.adestia-row__cell > .adestia-titled > .adestia-head { padding-top: 11px; }
+
+/* In a callout, a first line and not a band: an aside is not a panel, and a
+   plate tinted like the callout's own ground would vanish into it. */
+.adestia-callout > .adestia-head { min-height: 0; margin-bottom: var(--space-2); }
+.adestia-callout .adestia-head__ico { width: auto; height: auto; background: none; }
+.adestia-callout .adestia-head > .adestia-head__title { font-size: var(--text-base); }
+
+/* `:::content` — a title and prose. It always has a header: its title falls
+   back on the prettified `type`. The section spaces ITSELF, above and below:
+   its title no longer borrows the margin a page heading carries. */
+.adestia-content { margin: 1.4em 0; }
+.adestia-content > :last-child { margin-bottom: 0; }
+
+/* `frame=card` — any block in a card, so a page of several reads as BLOCKS
+   rather than as one column. The reader draws it around whatever the block
+   draws — a section's own `<section>` wears the class itself, since it draws
+   its own header. A section in a card is not a callout: a callout is an
+   aside coloured by its tone, a card is a section of the page that happens
+   to be framed, and it keeps its subject, its title and its signature. */
+.adestia-framed {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+.adestia-framed { margin: 1.4em 0; }
+.adestia-framed > :last-child { margin-bottom: 0; }
+/* In a card the header becomes the card's own band: edge to edge, a hairline
+   under it, so the title sits ON the card rather than floating in it. */
+.adestia-framed > .adestia-head {
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) var(--space-3);
+  padding: 10px var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+/* Boxed sections sharing a line end flush, whatever their length. Two panels
+   of different heights read as a mistake rather than as a band — the bench
+   showed exactly that, because `.adestia-row` aligns to `flex-start` and a
+   cell that does not stretch gives `height: 100%` nothing to fill.
+   Scoped with `:has` rather than by flipping the row's own alignment: every
+   other band — prose beside a list, tiles beside a table — was laid out
+   against `flex-start`, and none of them asked for this. */
+.adestia-row:has(> .adestia-row__cell > .adestia-framed) { align-items: stretch; }
+.adestia-row__cell > .adestia-framed { height: 100%; margin-bottom: 0; }
+
+/* `:::figures` — the numbers first, because that is what the eye came for,
+   and the label under it. Tabular figures so a column of them lines up. */
+.adestia-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--space-2);
+  margin: 0 0 1.4em;
+}
+.adestia-figure {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft);
+}
+.adestia-figure__value {
+  display: block;
+  font: 600 1.35em/1.1 inherit;
+  font-variant-numeric: tabular-nums;
+}
+.adestia-figure__label {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.adestia-figure__label em { font-style: normal; color: var(--text-faint); }
+/* A percentage tile draws its bar: a track and a fill, nothing written for it. */
+.adestia-figure__meter {
+  display: block;
+  height: 6px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+.adestia-figure__meter > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+/* `view=inline` — one line of figures, the value beside its label. */
+.adestia-figures--inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  align-items: baseline;
+}
+.adestia-figure--inline {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.adestia-figure--inline .adestia-figure__label { display: inline; margin: 0; }
+
+/* `:::table` — the ordinary table, with its first column read as a tone.
+   Scrolls in its own box: a wide grid must never make the page move
+   sideways. */
+.adestia-tableblock { margin: 0 0 1.4em; }
+.adestia-tableblock table { width: 100%; }
+.adestia-tableblock td:first-child {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* `:::list` — rows, and a fold for what is over.
+   A row is a BUTTON because it opens a page in place, dressed as the line it
+   is. Folded rather than hidden: a finished thing is exactly what somebody
+   opens to see how the last one went.
+   BARE, like every block: rows under hairlines, no box around them. A box is
+   `frame=card`, and it used to come free with the rows — so a list looked
+   framed where nothing had asked, and `view=cards` read as asking for it. */
+.adestia-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 1.4em;
+}
+.adestia-list--rows > * + * { border-top: 1px solid var(--border); }
+/* Bare, its words line up with the prose and the title above it; the row's
+   padding — and its hover — reach into the margin instead. */
+.adestia-list--rows { margin-inline: calc(-1 * var(--space-3)); }
+.adestia-list__row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adestia-list__row:hover { background: var(--accent-quiet); }
+
+/* In a card the rows run edge to edge, under the band's hairline, and line
+   up with its title. */
+.adestia-framed > .adestia-list--rows {
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4));
+}
+.adestia-framed > .adestia-list--rows .adestia-list__row,
+.adestia-framed > .adestia-list--rows .adestia-list__fold > summary {
+  padding-inline: var(--space-4);
+}
+/* The row's glyph: a fixed slot, so titles line up whether the mark is a
+   declared emoji, a subject's diamond or a page's dot. */
+.adestia-list__ico {
+  flex: none;
+  width: 1.2em;
+  font-style: normal;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--accent-text);
+  text-align: center;
+}
+.adestia-list__title { flex: 1; min-width: 0; font-weight: 600; font-size: var(--text-base); }
+/* What the child SAYS of itself, pulled from its own `:::content` block. A
+   sentence, so it sits under the title rather than in a chip beside it. */
+.adestia-list__said {
+  display: block;
+  margin-top: 2px;
+  font-weight: 400;
+  font-style: normal;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+.adestia-list__pulled { display: flex; gap: 5px; flex-wrap: wrap; }
+.adestia-list__fold > summary {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+/* A written row has no page behind it: nothing to hover, nothing to press. */
+.adestia-list__row--written { cursor: default; }
+.adestia-list__row--written:hover { background: none; }
+
+/* `view=cards` — the ENTRIES as cards, given room to be scanned rather than
+   read in sequence. A grid, not a denser list: each one stands alone. It says
+   nothing about the block itself, which is bare unless `frame=card`. */
+.adestia-list--cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: var(--space-2);
+}
+.adestia-list--cards .adestia-list__row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 4.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+.adestia-list--cards .adestia-list__row--written:hover { background: var(--surface-raised); }
+.adestia-list--cards .adestia-list__fold {
+  grid-column: 1 / -1;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+/* `view=chips` — a person, a plate of initials, and what they are here for.
+   Wraps like text because the set is read at a glance, not down a column. */
+.adestia-list--chips {
+  display: flex;
+  /* `.adestia-list` is a COLUMN — without this the chips stack full-width and
+     each rounded pill spans the reading line, which the bench duly showed. */
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.adestia-list--chips .adestia-list__row {
+  width: auto;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  padding: 5px var(--space-3) 5px 5px;
+  background: var(--surface-raised);
+}
+.adestia-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px var(--space-3) 5px 5px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+}
+.adestia-chip__plate {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-quiet);
+  color: var(--accent-text);
+  font-style: normal;
+  font-size: var(--text-2xs);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.adestia-chip__text { font-size: var(--text-sm); }
+.adestia-chip__text em { color: var(--text-muted); font-style: normal; }
+
+/* `source=files` — the same three views, over files. A row is a LINK, since
+   it opens the file, dressed as the row it is; its size is apparatus, mono and
+   quiet at the end of the line. A file name is one long word as often as not,
+   so it breaks anywhere rather than pushing the row wider than its box. */
+/* `.adestia-reader a` would paint it in the accent; a file row reads like a
+   page row, and its hover says it can be pressed. */
+.adestia-reader a.adestia-list__row { color: inherit; text-decoration: none; }
+.adestia-list--files .adestia-list__title { overflow-wrap: anywhere; }
+.adestia-list__size {
+  flex: none;
+  margin-left: auto;
+  font: 500 11px/1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-faint);
+}
+
+/* A contact sheet: narrower cards than a page's, and every one the same frame
+   — a photo filling it, anything else its glyph centred in it — so a PDF
+   between two photos does not read as a missing picture. */
+.adestia-list--files.adestia-list--cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+}
+.adestia-list--files.adestia-list--cards .adestia-list__row { padding: var(--space-2); }
+.adestia-list--files.adestia-list--cards .adestia-list__size { margin-left: 0; }
+.adestia-list__thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+}
+.adestia-list__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.adestia-list__thumb i { display: inline-flex; font-style: normal; font-size: var(--text-2xl); color: var(--text-muted); }
+
+/* What a block says when it cannot do its job — never an empty rectangle,
+   which reads as "there is nothing here" when the truth is "I could not
+   look". */
+.adestia-block-note,
+.adestia-block-note.adestia-empty--inline {
+  margin: 0 0 1.4em;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+.adestia-block-note.adestia-empty--inline { align-items: flex-start; }
+.adestia-block-note .adestia-empty__icon { margin-top: 0.15em; color: var(--text-muted); }
+.adestia-block-note .adestia-empty__text { min-width: 0; overflow-wrap: anywhere; }
+
+/* Callouts: the tone carries the colour, the left rule carries the weight. */
+.adestia-callout {
+  margin: 0 0 1.2em;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--accent-quiet);
+}
+
+.adestia-callout > :last-child { margin-bottom: 0; }
+.adestia-callout--warning { border-left-color: var(--warning); background: color-mix(in srgb, var(--warning) 9%, transparent); }
+.adestia-callout--tip { border-left-color: var(--success); background: color-mix(in srgb, var(--success) 9%, transparent); }
+
+.adestia-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-3);
+  margin: 0 0 1.2em;
+}
+
+.adestia-gallery p { margin: 0; }
+
+/* What the page carries besides its words: photos as a contact sheet, other
+   documents as rows you can weigh before opening. Set apart by a rule rather
+   than by a box — it belongs to the page, it is not a panel about it. */
+.adestia-page-files {
+  margin: var(--space-6) 0 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.adestia-page-files__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.adestia-page-files__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.adestia-page-files__thumb {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.adestia-page-files__thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.adestia-page-files__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adestia-page-files__file {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+.adestia-page-files__file:hover { border-color: var(--accent); }
+.adestia-page-files__glyph { display: inline-flex; flex: none; color: var(--text-muted); }
+.adestia-page-files__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adestia-page-files__size {
+  font-size: var(--text-sm);
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.adestia-unknown-block,
+.adestia-reader__raw {
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  color: var(--text-faint);
+  white-space: pre-wrap;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+/* The two postures show the SAME document, so they must look like it.
+   Crepe brings its own type scale and its own measure; both are overridden
+   here — not in a skin, because this is the product's editor and its
+   agreement with the reader is a product decision, not a livery's.
+   ⚠️ Every selector below carries `.ProseMirror` deliberately. Crepe writes
+   `.milkdown .ProseMirror h1` — the same specificity as the same rule without
+   it — and its stylesheet arrives through a DYNAMIC import, so it lands last
+   and wins every tie. One extra class is the whole fix. */
+.adestia-editor__surface .milkdown {
+  --measure: 89ch;
+  font-family: var(--font);
+  font-size: var(--text-base);
+  line-height: 1.65;
+  color: var(--text);
+}
+
+/* The same split as the reader's: the prose keeps the measure, a table or a
+   block written into the page gets the width it will be read at. At ANY
+   depth, not only at the top: a `:::content` is a container whose paragraphs
+   are its children, and they are the same prose the reader caps inside a
+   card. A paragraph in a table cell is narrower than the measure anyway. */
+.adestia-editor__surface .milkdown .ProseMirror {
+  padding: 0;
+}
+
+.adestia-editor__surface .milkdown .ProseMirror :is(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, hr) {
+  max-width: var(--measure);
+}
+
+.adestia-editor__surface .milkdown .ProseMirror h1,
+.adestia-editor__surface .milkdown .ProseMirror h2,
+.adestia-editor__surface .milkdown .ProseMirror h3,
+.adestia-editor__surface .milkdown .ProseMirror h4 {
+  font-family: var(--font-title);
+  /* Bold, as a heading reads: Crepe's base sets 400, and a page's headings
+     turned thin the moment it was opened for writing. */
+  font-weight: 700;
+  letter-spacing: var(--title-track);
+  line-height: 1.2;
+  margin: 1.8em 0 0.5em;
+}
+
+.adestia-editor__surface .milkdown .ProseMirror h1 { font-size: var(--text-2xl); }
+.adestia-editor__surface .milkdown .ProseMirror h2 { font-size: var(--text-xl); }
+.adestia-editor__surface .milkdown .ProseMirror h3 { font-size: var(--text-lg); }
+.adestia-editor__surface .milkdown .ProseMirror h4 { font-size: var(--text-base); }
+.adestia-editor__surface .milkdown .ProseMirror p { margin: 0 0 1em; }
+/* A list item's paragraph is the item, not a paragraph: the 1em below every
+   other p would otherwise open a blank line between bullets. Matches the read
+   view's `.adestia-prose li > p`. */
+.adestia-editor__surface .milkdown .ProseMirror li p { margin: 0; }
+.adestia-editor__surface .milkdown .ProseMirror a { color: var(--accent-text); }
+
+/* The frontmatter chips sit in the flow of both postures identically. */
+.adestia-editor__surface .adestia-editor__meta { margin-bottom: var(--space-4); }
+
+/* Crepe paints its own surface; ours is the canvas the page already sits on. */
+.adestia-editor__surface .milkdown,
+.adestia-editor__surface .milkdown .editor { background: none; }
+
+/* Containers (AD-32). In reading they draw content alone: no dashed edge, no
+   drop lane, an empty column is empty. */
+.adestia-block-section { margin: 1.4em 0; }
+.adestia-block-section__head { margin: 0; font: inherit; }
+.adestia-block-section__toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.adestia-block-section__title {
+  font: 600 1.1rem/1.25 var(--font-title);
+  letter-spacing: var(--title-track);
+}
+.adestia-block-section__chevron { flex: none; transition: transform 0.15s; }
+.adestia-block-section--closed .adestia-block-section__chevron { transform: rotate(-90deg); }
+.adestia-block-section__body { margin-top: var(--space-2); }
+.adestia-block-section__body[hidden] { display: none; }
+.adestia-block-section__body > :last-child { margin-bottom: 0; }
+
+.adestia-columns {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0 0 1.4em;
+}
+.adestia-columns--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.adestia-columns--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.adestia-col { min-width: 0; }
+.adestia-col > :first-child { margin-top: 0; }
+.adestia-col > :last-child { margin-bottom: 0; }
+/* Media queries cannot read a custom property: 820px is --breakpoint-mobile.
+   Stacked, the columns keep the order of the file. */
+@media (max-width: 820px) {
+  .adestia-columns--2,
+  .adestia-columns--3 { grid-template-columns: minmax(0, 1fr); }
+}

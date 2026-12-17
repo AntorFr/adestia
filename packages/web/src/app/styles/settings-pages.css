@@ -1,0 +1,314 @@
+/* The settings pages: the credential panel and its kin. */
+
+/* Settings ---------------------------------------------------------------- */
+
+/* The credential panel carries no box of its own: the settings page around
+   it is the box, and its head already named it. */
+.adestia-settings {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.adestia-settings__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.adestia-settings h2 { margin: 0; font-size: var(--text-base); }
+
+.adestia-settings__actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* A token's state: its icon beside its sentence, in the ink twin so the words
+   pass contrast in both themes. The icon says the state without the colour. */
+.adestia-token { display: inline-flex; align-items: flex-start; gap: var(--space-2); margin: 0; }
+.adestia-token .adestia-icon { flex: none; margin-top: 0.15em; }
+.adestia-token--ok { color: var(--success-text); }
+.adestia-token--error { color: var(--danger-text); }
+
+.adestia-arming {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.adestia-arming a { color: var(--accent-text); }
+
+/* Deliberately not muted: this is what the user is agreeing to, so it reads at
+   the same weight as the step it gates. */
+.adestia-arming__consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.adestia-arming__consent input {
+  margin-top: 0.2em;
+  flex: none;
+}
+
+.adestia-arming__input { font-family: var(--font-code); }
+
+/* ── The configuration screen ────────────────────────────────────────────
+   A form, not a file. The layout carries one claim: the LABEL and its
+   control sit on one line, and the sentence explaining the setting sits
+   under both — a help line squeezed beside a checkbox is a help line
+   nobody reads, and this screen exists so somebody can decide without
+   already knowing. */
+.adestia-config__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.adestia-config__group h2 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.adestia-config__lede {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  max-width: 70ch;
+}
+
+.adestia-config__fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.adestia-config__field {
+  display: grid;
+  /* The control takes what it needs and no more, so a checkbox does not
+     sit marooned at the far edge of a wide canvas. */
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.adestia-config__field > .adestia-toggle {
+  /* On the title's first line, not centred on a head that wrapped its badges. */
+  align-self: start;
+}
+
+.adestia-config__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.adestia-config__label {
+  font-weight: 600;
+}
+
+/* Where the value comes from, and what it will cost. Both are small and
+   quiet: they answer a question somebody asked, they do not shout. */
+.adestia-config__from,
+.adestia-config__restart {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}
+
+.adestia-config__from--edited {
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.adestia-config__help {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  max-width: 70ch;
+}
+
+.adestia-config__number {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+/* The controls are the shell's (`.adestia-input`, `-select`, `-toggle`,
+   components.css): left to the browser's default, the number box came out as
+   a white plate in the dark theme. Here they only get a measure. */
+.adestia-config__field .adestia-select { width: auto; min-width: 12ch; }
+
+.adestia-config__number .adestia-input {
+  width: 12ch;
+  text-align: right;
+}
+
+.adestia-config__number em {
+  font-style: normal;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+/* Read-only, said once and at the top. It is a fact about the mount, not a
+   failure, so it wears the muted surface rather than the error red. */
+.adestia-config__locked {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-soft, var(--surface));
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  max-width: 70ch;
+}
+
+.adestia-config__locked strong {
+  color: var(--text);
+}
+
+.adestia-config__bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+@media (max-width: 640px) {
+  /* One column: a control pushed to the right of a long label wraps into a
+     sliver on a phone. */
+  .adestia-config__field {
+    grid-template-columns: 1fr;
+  }
+
+  /* A switch is small: it stays on its title's line, the help runs below. */
+  .adestia-config__field:has(> .adestia-toggle) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+/* The restart bar. Set apart from the save bar on purpose: saving and
+   restarting are two different acts, and a row of three buttons would
+   invite somebody to press the wrong one. It only exists while something
+   actually waits on it. */
+.adestia-config__restart-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.adestia-config__restart-bar p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  max-width: 70ch;
+}
+
+.adestia-config__restart-bar strong {
+  color: var(--text);
+}
+
+.adestia-config__restart-bar { border-color: var(--tile-color, var(--accent)); }
+
+/* An icon and its sentence on one line; the icon keeps its size. */
+.adestia-config__restart-line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.adestia-config__restart-line > .adestia-icon,
+.adestia-config__locked > .adestia-icon { flex: none; margin-top: 2px; }
+
+/* The empty and failing renderings wear the tile's colour like the header. */
+.adestia-prefs__page .adestia-empty__icon { color: var(--tile-color, var(--text-muted)); }
+
+/* ── The plugins page (E-37) ─────────────────────────────────────────────
+   A row of the configuration list: name and chips on the first line, the
+   switch at the right edge, then the words, where it was found, a problem. */
+.adestia-plugin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.adestia-plugin > .adestia-toggle { grid-column: 2; grid-row: 1; align-self: start; }
+.adestia-plugin > p { grid-column: 1 / -1; }
+
+.adestia-plugin__head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.adestia-plugin__name { font-weight: 600; overflow-wrap: anywhere; }
+
+.adestia-plugin__text,
+.adestia-plugin__origin,
+.adestia-plugin__problem {
+  margin: 0;
+  font-size: var(--text-sm);
+  max-width: 70ch;
+}
+
+.adestia-plugin__text { color: var(--text); }
+.adestia-plugin__origin { color: var(--text-muted); }
+
+.adestia-plugin__problem {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.adestia-plugin__problem > .adestia-icon { flex: none; margin-top: 2px; }
+
+.adestia-plugin__pending { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--accent-text); border-color: var(--accent); }
+
+/* The kind chip: a pill in mono, not interactive — the word carries the meaning. */
+.adestia-state--kind { font-size: var(--text-xs); border-color: var(--border); background: transparent; color: var(--text-muted); }
+.adestia-state--core { color: var(--accent-text); background: var(--accent-quiet); border-color: transparent; }
+
+@media (max-width: 640px) {
+  /* The switch keeps its edge; a 44 px hit area comes from the row's own padding. */
+  .adestia-plugin > .adestia-toggle { margin: var(--space-2) 0; }
+}

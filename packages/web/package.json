@@ -1,0 +1,42 @@
+{
+  "name": "@antorfr/adestia-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/src/index.js",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "default": "./dist/src/index.js"
+    }
+  },
+  "dependencies": {
+    "@milkdown/crepe": "^7.22.1",
+    "@milkdown/kit": "^7.22.1",
+    "@milkdown/react": "^7.22.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "@antorfr/adestia-content": "*"
+  },
+  "devDependencies": {
+    "@antorfr/adestia-drivers": "*",
+    "@antorfr/adestia-schemas": "*",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/react": "^16.3.2",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "esbuild": "^0.28.2",
+    "jsdom": "^30.0.1",
+    "vite": "^8.2.2"
+  },
+  "types": "./dist/src/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build:web": "node build/vendor.mjs && vite build && node build/sw.mjs",
+    "dev": "vite",
+    "vendor": "node build/vendor.mjs"
+  }
+}

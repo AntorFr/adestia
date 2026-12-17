@@ -1,0 +1,165 @@
+/* The cog menu, the settings app and one MCP server opened. */
+
+/* The cog menu -----------------------------------------------------------
+
+   A menu rather than a screen, because what is behind it is settled in a
+   second and from wherever you are standing: the agent's token, light or
+   dark, signing out. Anchored to the button, so it opens where the finger
+   already is; and it is the only floating panel in the shell, which is why
+   it can afford the biggest shadow in the file. */
+.adestia-cog { position: relative; display: inline-flex; }
+
+.adestia-cog__panel {
+  /* Placed by the popover, which is portalled to the body: only the size and
+     the surface are this menu's. */
+  /* Wide enough for the arming flow, which is the tallest thing in here and
+     the reason this is a panel rather than a list of three items. */
+  width: min(340px, calc(100vw - 2 * var(--space-4)));
+  max-height: min(70vh, 560px);
+  overflow-y: auto;
+  padding: var(--space-3);
+  box-shadow: var(--shadow-lg);
+  text-align: left;
+}
+
+.adestia-cog__block + .adestia-cog__block {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.adestia-cog__title {
+  margin: 0 0 var(--space-2);
+  color: var(--text-muted);
+  font: 600 var(--text-sm) var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.adestia-cog__note { margin: var(--space-2) 0 0; color: var(--text-faint); font-size: var(--text-sm); }
+
+/* Full width and quiet: the last thing in the menu, and never the thing a
+   finger reaches for by accident on the way to the theme switch. */
+.adestia-cog__signout { width: 100%; justify-content: flex-start; }
+
+.adestia-cog__who { color: var(--text-faint); font-size: var(--text-sm); }
+
+/* The build, at the foot of the panel: a colophon, not a setting. Muted and
+   last, because it is read once — when somebody wants to know whether the
+   deployment they just pushed is the one answering. */
+.adestia-cog__build {
+  margin: var(--space-3) 0 0;
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* The number itself in the fixed pitch this shell uses for machine-written
+   strings: `0.32.0` is read digit by digit, and proportional figures make
+   that harder than it needs to be. */
+.adestia-cog__version { font-family: var(--font-mono); }
+
+/* The settings app -------------------------------------------------------
+
+   No rows here any more. Rows were a preferences idiom, and they made two
+   domains of this instance — the servers it reaches, the prose it was told —
+   look like options in a dialog. They are tiles, like every other way in. */
+
+/* One MCP server, opened ------------------------------------------------- */
+
+.adestia-mcp__state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0 0;
+}
+
+/* The declaration, edited AS a declaration. A form with a field per option
+   would have to know every option, and would drop the one it did not know
+   about — `auth`, which is the whole reason a hub works. */
+.adestia-mcp__declaration { margin-top: var(--space-3); }
+
+.adestia-mcp__config {
+  display: block;
+  min-height: 40vh;
+  padding: var(--space-3);
+  background: var(--surface-raised);
+  font-family: var(--font-code);
+  line-height: 1.65;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.adestia-mcp__config[readonly] { background: var(--surface-sunken); color: var(--text-muted); }
+
+.adestia-mcp__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-2);
+}
+
+.adestia-mcp__spacer { flex: 1; }
+
+/* A health tone wears its own icon: the dot of the plain pill is dropped, so
+   the shape and the word say the state and the tint only agrees with them. */
+.adestia-stat--icon::before { content: none; }
+.adestia-stat--icon .adestia-icon { width: 12px; height: 12px; }
+.adestia-stat--icon.adestia-stat--underway { color: var(--accent-text); }
+.adestia-stat--icon.adestia-stat--waiting { color: var(--warning-text); }
+.adestia-stat--icon.adestia-stat--settled { color: var(--success-text); }
+
+.adestia-tile__foot .adestia-chip .adestia-icon { width: 12px; height: 12px; margin-right: var(--space-1); }
+
+/* The reason takes the whole next line: it is a sentence from the CLI, and
+   squeezing it beside a pill truncates the part that explains anything. */
+.adestia-mcp__why {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.adestia-mcp__note {
+  margin: var(--space-3) 0 0;
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+}
+
+/*
+ * A refusal and a degradation are two different pieces of news, and the SHAPE
+ * has to say which before the words do. A refusal is a framed band — an
+ * extension is OFF and somebody has to act; a degradation is a band with a
+ * rule in the margin — true, worth knowing, nothing to do right now. Each
+ * carries its own icon, so the kind is never told by the tint alone, and its
+ * words sit in the `*-text` ink that passes contrast in both themes.
+ */
+.adestia-problems--refused {
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  background: color-mix(in srgb, var(--danger) 4%, transparent);
+}
+
+.adestia-problems--refused h2 { color: var(--danger-text); }
+
+.adestia-problems--degraded {
+  border: 0;
+  border-left: 3px solid var(--warning);
+  background: color-mix(in srgb, var(--warning) 4%, transparent);
+}
+
+.adestia-problems--degraded h2 { color: var(--warning-text); }
+
+.adestia-problems h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.adestia-problems ul { margin: 0; padding-left: var(--space-4); }
+.adestia-problems--degraded ul { padding-left: var(--space-3); }
+.adestia-problems--degraded li { list-style: none; }

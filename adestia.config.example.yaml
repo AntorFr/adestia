@@ -1,0 +1,517 @@
+# Adestia — instance configuration
+#
+# Every setting below is optional: an empty file gives a working single-user
+# instance on 127.0.0.1:8730 with no authentication. Unknown keys are refused
+# at startup rather than ignored — a typo is a setting you believe is on.
+
+# Loopback by default, deliberately: with `auth.mode: none` there is no gate at
+# all. Change this only once something else authenticates your users.
+host: 127.0.0.1
+port: 8730
+
+# Server-side state: conversations, the attachment inbox, driver secrets (0600).
+dataDir: ./data
+
+# What THIS instance is called — the household's, the workshop's.
+#
+# It names the browser tab and the INSTALL: Adestia is an installable PWA, and
+# without this every instance lands on a home screen as an icon called after
+# the skin it wears, or "Adestia" under a bare one. Two instances then look like
+# the same app. A skin can rename itself, which settles two instances wearing
+# two liveries and does nothing for two wearing the same; this wins over it.
+#
+# It lives in the FILE and has no environment override on purpose: the
+# environment says where an instance runs, the file says what it is.
+# name: Atelier
+
+# The interface's language: `fr`, `en`. Omit it and the shell asks the
+# BROWSER — so a household gets its own language with no configuration, and a
+# visitor from elsewhere gets theirs on the same instance. Set it to overrule
+# that. A plugin is handed the same value and translates its own words.
+# locale: fr
+
+# This instance's public address — what a browser or another agent actually
+# reaches, behind whatever ingress or reverse proxy terminates TLS in front of
+# it. Set it and the agent can answer "what is your address?" instead of
+# saying it does not know; leave it out and nothing changes.
+#
+# Never derived from `host`/`port` above: those are this process's BIND
+# address (often 127.0.0.1 or 0.0.0.0), not the public one — there is no
+# request to read a forwarded header from at the moment this is used (boot,
+# once), so it has to be declared, like `name`.
+#
+# A path is allowed, for an instance mounted under an ingress prefix
+# (https://host/adestia); a query or a fragment is refused.
+# url: https://adestia.example.org
+
+# Named secrets, available to the plugins that DECLARE them (`secrets:` in a
+# manifest). A plugin receives only what it named, so the declaration is a
+# boundary rather than a comment — and two plugins naming the same key get the
+# same value, which is one key to rotate rather than two to keep in step.
+#
+# Write `${VAR}` so the value stays in the environment: what you commit is the
+# wiring. A placeholder whose variable is unset is REFUSED at boot rather than
+# handed over as the literal string.
+#
+# It is also the only channel an instance has for handing a plugin a named
+# value, so a setting that is not a credential belongs here when it decides
+# what a plugin may REACH — the example below tells a plugin which
+# repositories it may scan, because a list of paths declared in a page would
+# be a file-read primitive anything with a pen could re-aim.
+#
+# A plugin fetched from its own repository (`extensions.sources`) declares and
+# receives its secrets exactly like a bundled one: where the code comes from
+# changes nothing about what the instance hands it.
+# secrets:
+#   GOOGLE_MAPS_API_KEY: ${MAPS_KEY}
+#   DEV_FLOW_REPOS: AntorFr/tessera,AntorFr/ostia
+#   DEV_FLOW_TOKEN: ${GH_READ_TOKEN}
+
+# Concurrent agent turns across all conversations — a refusal (429) at the
+# cap, never a silent queue. Measured, not guessed (spikes/concurrency):
+# turns genuinely run in parallel and the API was happy at 8, but each CLI
+# process costs ~300 MB of RSS and any concurrency adds a one-time ~+1.3 s to
+# first-token latency.
+#
+# Raising this raises the memory the deployment must provide (~300 MB per
+# concurrent turn) — see the sizing table in the README, and raise the
+# container's memory limit in the SAME change. A generous cap behind a small
+# limit is a burst that gets OOM-killed instead of politely refused.
+maxConcurrentTurns: 3
+
+auth:
+  # none  — single implicit local user. Pair with a loopback bind.
+  # proxy — identity from a header set by an authenticating reverse proxy.
+  # oidc  — any standard issuer. Adestia never stores passwords or owns accounts.
+  mode: none
+
+  # proxy:
+  #   userHeader: remote-user
+  #   groupsHeader: remote-groups
+
+  # oidc:
+  #   issuer: https://auth.example.org
+  #   clientId: adestia
+  #   clientSecret: ${OIDC_CLIENT_SECRET}
+  #   # Must match the client registration EXACTLY. Adestia anchors every URL on
+  #   # this value rather than on the incoming request: behind a reverse proxy
+  #   # the request carries the container's host, and a redirect built from it
+  #   # sends the browser somewhere it cannot reach.
+  #   redirectUri: https://adestia.example.org/auth/callback
+  #   # Where the provider returns the browser after Sign out has ended ITS
+  #   # session too. Default: the origin of redirectUri plus "/". "" sends none.
+  #   # The provider's client must list this URI, or it refuses the sign-out.
+  #   postLogoutRedirectUri: https://adestia.example.org/
+  #   groupsClaim: groups
+  #   allowedGroups: [staff]        # empty means any authenticated user
+  #   # Signs session cookies. Omit it and one is generated per boot, which
+  #   # signs everyone out on restart — fine for one instance, wrong the moment
+  #   # there are two behind a load balancer.
+  #   sessionSecret: ${ADESTIA_SESSION_SECRET}
+  #   # Audiences to ask for at login, so a turn can act as the person who
+  #   # asked — what an MCP server declared `identity: user` requires. Present
+  #   # means the login also requests `offline_access`, the refresh token is
+  #   # kept per user (in dataDir, 0600), and a fresh access token carrying
+  #   # THEIR identity is minted per turn. Absent means Adestia signs people in
+  #   # and holds nothing.
+  #   #
+  #   # ⚠️ Frozen into the grant at login: adding one takes effect at the next
+  #   # sign-in, never at a refresh. And the provider's refresh lifetime must
+  #   # outlive your session, or the instance looks signed in and reaches
+  #   # nothing — set a per-client lifespan if its default is short.
+  #   reboundAudience: [https://hub.example]
+
+workspace:
+  # The agent's home. Its instructions live here in its CLI's own dialect —
+  # Adestia neither normalizes nor translates them.
+  root: ./workspace
+  pages: pages
+  memory: memory
+  planif: planif   # read by the clock and the switch route; the Planifications screen always reads <workspace>/planif
+  # Memory can be composed of SEVERAL places — a personal one, a circle shared
+  # with other people. On screen they are one tree: a domain is not filed in a
+  # store, it is the union of what each one carries, and a page's name never
+  # says which holds it. That is what lets a page move from one circle to
+  # another without breaking a link.
+  #
+  # Leave this out and the instance has exactly one store, built from `pages`
+  # above — which is why nothing changes for an instance that never heard of
+  # this. Declared, it replaces `pages`.
+  #
+  # `path` is relative to `root`, or absolute. `at` is where the store appears
+  # in the tree: absent, it merges at the root, which is what makes one folder
+  # out of two. `label` is the word a card is suffixed with when two stores
+  # carry the same name, and `hue` colours its rim (see the closed table in
+  # `tokens.css`). The default store is the one this shell writes to, it is the
+  # root of the tree, and it therefore cannot declare `at`.
+  # stores:
+  #   - id: perso
+  #     path: pages
+  #     label: Perso
+  #     default: true
+  #   - id: famille
+  #     path: /shared/famille
+  #     label: Famille
+  #     hue: violet
+  #     # at: voyages/famille   # to keep it in its own sub-tree instead
+
+  # Permission bits to WITHHOLD from everything this instance creates — the
+  # process umask, in octal, QUOTED. Absent, the environment's own umask is
+  # left alone, which is what you want unless a store above is SHARED with
+  # another instance.
+  #
+  # Why a shared store needs it. A folder two instances co-edit carries the
+  # setgid bit, so a file created there lands in the shared group by itself.
+  # But landing in the group is only half of it: the group also needs the
+  # WRITE bit, and the usual 0022 removes precisely that one. What you get is
+  # the cruelest kind of half-working — both sides can CREATE files, neither
+  # can EDIT the other's, and nothing anywhere says so until an edit is
+  # refused. `002` withholds write from "others" only, so a file is born 0664
+  # instead of 0644 and the circle can actually be co-edited.
+  #
+  # Why it cannot be fixed on the storage instead. The mode travels INSIDE the
+  # create request, already masked by the client. A server-side ACL can only
+  # remove bits further, never restore one the client withheld — measured over
+  # NFS on 2026-08-20: with a default ACL in place the file still came out
+  # 0640, the ACL having killed "other" without being able to give back group
+  # write. The fix belongs to whoever writes, on any storage.
+  #
+  # Why it is one value for the instance and not one per store. A umask is an
+  # attribute of the PROCESS, not of a path: there is no POSIX way to mask one
+  # folder differently from another. And a single turn routinely touches
+  # several stores, so there would be no moment at which to switch.
+  #
+  # Windows has no umask — permissions there are ACLs — so this key is inert
+  # on that platform, and says so at boot rather than pretending.
+  # umask: "002"
+  # Live refresh. The server watches the pages tree and tells every open shell
+  # when a page changed, so what the agent just wrote appears without a reload.
+  # Native file events by default; set `polling` when the workspace sits on a
+  # mount those events cannot cross — WSL's /mnt/c, NFS, SMB, some Docker bind
+  # mounts — at the price of a periodic scan of the tree.
+  #
+  # These three are also on screen, under Settings › Configuration, which
+  # writes them straight back into THIS file — comments and all. That screen
+  # shows the current mode whether or not it can write, which is the answer to
+  # "why is my page not refreshing" without an SSH session. Mounted read-only
+  # (a ConfigMap, a `:ro` bind mount), it says so and stays a read-only view.
+  # watch:
+  #   enabled: true
+  #   polling: false
+  #   intervalMs: 2000
+
+driver:
+  # claude-code (Claude Code, via its SDK), copilot-cli (the `copilot` binary)
+  # or codex-cli (the `codex` binary, over its app-server protocol). One engine
+  # per instance: instructions live in that CLI's own dialect, and switching
+  # later is an assisted migration, not a config flip.
+  #
+  # Only codex-cli can be asked questions today (permissions.mode: ask) —
+  # copilot-cli has no return channel and refuses to boot in that posture.
+  # Its container needs `ca-certificates`: without a system CA store that CLI
+  # does not fail, it HANGS.
+  id: claude-code
+
+  # The binary to run, when the driver spawns one. Worth pinning to an exact
+  # path for copilot-cli: it self-updates, so "whatever is on PATH" is not a
+  # version anyone can reason about.
+  # command: /usr/local/bin/copilot
+  # Optional custom agent profile, when supported by the selected driver.
+  # agent: reviewer
+  # How the instance's OWN tools (rename_conversation, new_id) reach the agent.
+  # mcp (default) hands them over as a stdio MCP server. shell is the escape
+  # hatch for an org whose CLI validates every MCP server against a corporate
+  # registry: ours is unknown, so it is dropped and the agent silently loses
+  # its tools. Under shell the driver writes a small CLI and arms the socket
+  # and the turn's token in the agent's environment, so the tools ride the
+  # ordinary execute tool instead — nothing is declared for the registry to
+  # filter. Only copilot-cli honours it; claude-code hosts the tools in its
+  # own process and has nothing to escape.
+  # Discovery is then YOURS: no engine enumerates these tools any more, so
+  # the workspace's instructions (AGENTS.md) must say the CLI exists —
+  #   node "$ADESTIA_TOOL_BIN" list
+  #   node "$ADESTIA_TOOL_BIN" call rename_conversation '{"title":"…"}'
+  # shellToolsTransport: shell
+  # Claude's catalogue is per-account and cannot be enumerated offline, so an
+  # instance declares what it may use. Omit the list and the model selector
+  # hides rather than showing a hardcoded catalogue that lies.
+  # On codex-cli this list is only a FALLBACK: that engine enumerates its own
+  # models, already filtered by what the account may use, so a hand-kept list
+  # there is a list that goes stale.
+  models:
+    - claude-opus-5
+    - id: claude-sonnet-5
+      label: Sonnet 5
+
+# How much the agent asks before acting. Two postures, no dial in between —
+# the in-between (lists of tool names) was removed in 2026-08-26: it judged
+# nothing well and a shell one-liner walked around all of it.
+permissions:
+  # open (default) — nothing is ever asked. What bounds the agent is real:
+  #   - this CONTAINER: what is mounted, what is in the env, what the network
+  #     reaches — docker-compose.yml, not Adestia code;
+  #   - the MCP SERVERS: one that acts on the world (home automation,
+  #     messages) carries its own authorization, at the point where the act
+  #     lands. Security belongs outside this box;
+  #   - your INSTRUCTIONS: tell the agent, in the workspace's instruction
+  #     files, what to ask you about in the chat first. A convention it
+  #     follows in good faith — honest about being one, never a wall.
+  #
+  # ⚠️ ask is NOT FINISHED, and is out of the MVP (tried on a real instance
+  # 2026-08-26, reverted the same day). It works, but the engine's rule
+  # granularity makes it tiring: for `Bash` the CLI proposes a rule on the
+  # EXACT command, so every variation asks again, and for a composed command
+  # (`cd x && cat <<EOF`) it proposes no rule at all — its parser will not cut
+  # the command up. `WebFetch(domain:…)` is what it looks like when it works.
+  # Until a person can EDIT the proposed rule (see DESIGN.md, not built yet),
+  # expect to click a lot. Use `open` unless you are working on this.
+  #
+  # ask — the ENGINE's own first line decides, and what it would have asked a
+  # terminal about surfaces in the chat instead. Adestia judges nothing and
+  # keeps no rules: a `Read` or an `echo` is never asked about (the CLI
+  # settles those), and answering "always" hands the engine back its own
+  # suggestion, so IT writes the rule into `<workspace>/.claude/settings.local.json`
+  # and stops asking — in every thread, after a restart, for good. That file
+  # IS your allowlist: open it to see what the agent may do, edit it to take
+  # something back. Adestia keeps no list of its own.
+  #
+  # ⚠️ `ask` needs an engine that can be asked. claude-code can; copilot-cli
+  # in programmatic mode has no return channel and auto-denies what it would
+  # have asked, so the instance REFUSES TO BOOT rather than turning every
+  # question into a silent refusal mid-turn. Pick `open` there, knowingly.
+  #
+  # A `permissions:` block written for an older Adestia (autoAllow, autoDeny,
+  # timeoutMs, whenUnattended) is ignored without error.
+  mode: open
+
+# Signatures asked for at the hub's façade (Tessera). A tool call the façade
+# holds answers with a ceremony link; with an origin listed here, the thread
+# draws it as a card under the message that asked, whatever the agent says.
+# Absent, nothing new is drawn and the link stays the agent's prose.
+#
+#   origins — exact origins, compared as such (no path, no trailing slash).
+#   embed   — sign in a sheet over the chat instead of a new tab. Only when
+#             the façade accepts to be framed by THIS instance: Tessera needs
+#             TESSERA_CEREMONY_EMBED=on and this origin in
+#             TESSERA_EMBED_ANCESTORS, or the sheet stays blank.
+#
+# signatures:
+#   origins: [https://tessera.example]
+#   embed: true
+
+# Scheduled turns: markdown notes under workspace/planif/ whose BODY is run
+# verbatim as a prompt, on a cadence they declare (`every: 1d`).
+#
+# OFF by default, deliberately: a note that runs the agent while nobody is
+# watching spends a subscription and acts on your workspace. That has to be
+# something you turned on, never something you inherited.
+#
+# A scheduled turn is unattended by definition: under `open` it simply runs,
+# and under `ask` every question the engine raises is refused at once — there
+# is no screen to show it. Write scheduled prompts accordingly.
+schedule:
+  enabled: false
+
+# Files dropped into the chat. They land in an inbox OUTSIDE the workspace,
+# and the agent reads them with its own tools — so nothing you drag in appears
+# in the content it curates until the agent files it there itself.
+attachments:
+  maxBytes: 26214400   # 25 MB per file
+  maxFiles: 8          # per message
+  ttlMs: 86400000      # unclaimed files are swept after a day; 0 never sweeps
+
+# Inbound MCP: letting OTHER agents delegate work to this one.
+#
+# Off by default, and refused without a token — an endpoint other machines can
+# reach that runs agent turns is a remote shell, and an instance must never
+# grow one because a setting was left blank.
+#
+# Asynchronous by design: `ask_<agentName>` returns a job id immediately and
+# the caller collects the answer with `ask_<agentName>_status`. A delegated
+# task takes minutes, and an MCP call held open that long times out somewhere
+# between the two agents.
+mcp:
+  # ── OUTBOUND: what the AGENT may call ───────────────────────────────────
+  #
+  # The product's canonical surface. An active plugin may bring its own
+  # (`mcpServers` in its manifest); on a name conflict THIS block wins, and
+  # the plugin that lost is named at startup.
+  #
+  # The CLI's own MCP config (`.mcp.json`…) stays yours and the agent's:
+  # Adestia neither reads it, translates it, nor rewrites it.
+  #
+  # servers:
+  #   - name: home-assistant        # becomes the prefix of the tools exposed
+  #     url: https://ha.example/mcp
+  #     # cliName: io.example/home-assistant   # optional: the key the Copilot CLI is
+  #     #   handed instead of `name`, for a corporate registry that allowlists by
+  #     #   it. Adestia keeps showing `name`; letters, digits, - _ . / only, and
+  #     #   unique among the servers' keys. Other agent CLIs ignore it.
+  #     headers:
+  #       Authorization: Bearer ${HA_MCP_TOKEN}
+  #   - name: cutlist
+  #     command: node
+  #     args: ['./bin/cutlist.js']
+  #     env:
+  #       LANG: fr
+  #
+  # A PEER Adestia (its `ask_<name>` tools) is just an http server — plus two
+  # headers of this instance's own: how it names itself over there, and where
+  # it can be knocked once a delegated job settles (see the inbound section).
+  # Leave the callback line out and the agent simply polls.
+  #
+  #   - name: alfred
+  #     url: https://alfred.example/mcp
+  #     headers:
+  #       Authorization: Bearer ${ALFRED_MCP_TOKEN}
+  #       x-adestia-caller: skippy
+  #       x-adestia-callback-url: https://skippy.example/callback
+  #
+  # A hub that validates short-lived OAuth tokens gets an identity instead of
+  # a header. Adestia mints and refreshes it, and puts it in `Authorization`
+  # once per turn — which is what a token with an hour of life needs, and what
+  # a config file cannot do. Do NOT paste a bearer into `headers`: it works
+  # for one hour and then quietly stops.
+  #
+  #   - name: maps
+  #     url: https://hub.example/maps
+  #     auth:
+  #       tokenUrl: https://auth.example/api/oidc/token
+  #       clientId: agent-adestia
+  #       clientSecret: ${ADESTIA_HUB_SECRET}
+  #       scope: mcp
+  #       audience: https://hub.example   # a resource server checks this
+  #
+  # Addons of one hub share an identity: declaring it on each of them costs
+  # one token exchange, not one per addon.
+  #
+  # A public OAuth hub (no client secret) that logs a PERSON in — dynamic
+  # client registration + authorization_code + PKCE, as VS Code does — is
+  # reached with a `refreshToken` minted once through that interactive flow.
+  # Adestia then uses the refresh_token grant per turn and follows a rotated
+  # refresh token. Arm the refresh token as a secret; do not commit it.
+  #
+  #   - name: research
+  #     url: https://hub.example/mcp
+  #     identity: user
+  #     auth:
+  #       tokenUrl: https://hub.example/token
+  #       clientId: <from dynamic client registration>
+  #       refreshToken: ${HUB_REFRESH}
+  #       scope: openid
+  #
+  # A server that serves somebody's OWN data — their calendar, their mail —
+  # declares `identity: user` instead. It is then reached with the token of
+  # the person who asked, which requires `auth.mode: oidc` and a
+  # `reboundAudience` below. A turn with no caller — the clock, an inbound
+  # delegation — does not see such a server at all: nothing that runs while
+  # you sleep can write in your calendar.
+  #
+  #   - name: google
+  #     url: https://hub.example/google/
+  #     identity: user
+  #
+  # A user server that is its OWN authorization server (an mcp-auth style
+  # proxy federating a household IdP) can take none of the above: it only
+  # accepts tokens IT minted after an interactive login — the rebound token
+  # is foreign currency at that door. Declare it `signIn: oauth` and each
+  # person connects ONCE from the product: the sign-in card in the chat when
+  # a call is first refused, or the button on the server's settings page.
+  # The instance registers itself (dynamic client registration), sends the
+  # person through authorization-code + PKCE, and keeps their ROTATING
+  # refresh key (<dataDir>/mcp-signin.json, 0600). Per person like every
+  # `identity: user` server: a turn with no caller, or a caller who never
+  # connected, does not see the server at all.
+  #
+  #   - name: home-assistant
+  #     url: https://ha.mcp.example/mcp
+  #     identity: user
+  #     signIn: oauth
+  #
+  # The url is wherever the BACKEND serves MCP (behind such a proxy the
+  # discovery documents live at the origin's root, but the endpoint itself
+  # need not — and Adestia's driver never discovers: it mints the token and
+  # posts to the url you wrote). A wrong path fails as a plain 404 after a
+  # successful sign-in, which is worth knowing before blaming the tokens.
+  #
+  # `url` OR `command`, never both — they are two transports. A ${VAR} the
+  # environment never filled is REFUSED at startup rather than passed through:
+  # a literal "${HA_MCP_TOKEN}" reaching a server fails later, in a call,
+  # blaming the server instead of the config.
+
+  # ── INBOUND: the endpoint OTHER agents call here ────────────────────────
+  #
+  # A finished job's status answer carries a `task_id`: passed back to
+  # `ask_<agentName>`, it continues the SAME conversation. Those threads live
+  # under `dataDir/delegations`, per calling agent, and are readable in the
+  # PWA (Settings → Delegations) — a person watches, only agents write.
+  #
+  # A caller names itself with an `x-adestia-caller` header on its side of the
+  # wire. If it can RECEIVE too, it adds `x-adestia-callback-url` pointing at
+  # its own `/callback`, and this instance knocks there once a job settles —
+  # a content-free `{from, job_id}` ping; the caller verifies it against this
+  # instance's status tool and wakes its agent to come collect. No token
+  # travels: a callback is not an ask, and handing a caller this instance's
+  # own token just to be pinged back would collapse any asymmetry of trust
+  # between the two agents.
+  enabled: false
+  # token: ${ADESTIA_MCP_TOKEN}
+  # Becomes the tool name in the calling agent's list, so name the agent
+  # rather than leaving it generic — two connected instances must be
+  # distinguishable there.
+  agentName: agent
+  # What the ask tool SAYS it is for — how a calling model picks the right
+  # colleague. One sentence about THIS agent's trade.
+  # description: The household butler — filing, notes, workbooks.
+  maxPending: 4
+  ttlMs: 3600000
+
+extensions:
+  # Where extensions are FOUND. Mount whatever you like here: presence is
+  # discovery, never activation.
+  pluginsDir: ./plugins
+  skinsDir: ./skins
+
+  # Extensions that live in ANOTHER repository, fetched at boot.
+  #
+  # The two directories above are what this instance was built with. A source
+  # is what it was not: a plugin (or a skin) developed on its own, released on
+  # its own, and named here by address. Each one becomes one more directory
+  # discovery reads — nothing downstream knows the difference — and a plugin
+  # it brings still has to be named in the lists below to do anything.
+  #
+  # The clone lives in `<dataDir>/extensions`, which is the one place an
+  # instance can always write and always keeps: a forge that is unreachable at
+  # boot costs the refresh, never the startup, and the instance says on screen
+  # which copy it is running.
+  #
+  # ⚠️ `ref` is REQUIRED and has no default. Fetching a repository is running
+  # its code in this process — a plugin may carry an API, a setup script, an
+  # MCP server — so which commit that is has to be something somebody wrote
+  # down. A branch is a fine answer; "whatever the default branch does today"
+  # is not one, and would make every restart a silent upgrade.
+  #
+  # The repository's ROOT may be the plugin (the usual shape: one plugin, one
+  # repo, its `adestia-plugin.json` at the top) or a folder of plugins laid
+  # out like `./plugins` here. Adestia looks rather than asking.
+  #
+  # A plugin the image already ships WINS over one a source brings under the
+  # same id, and the loser is named at startup: an upgrade must never quietly
+  # change what `todo` means.
+  # sources:
+  #   - repo: https://github.com/AntorFr/adestia-plugin-truc
+  #     ref: v1.0.0
+  #     # Private repository: a token, kept in the environment. It travels to
+  #     # git through its environment too, never on a command line anybody can
+  #     # read out of a process listing.
+  #     # token: ${GH_READ_TOKEN}
+  #   - dir: /mnt/plugins-perso   # a folder you mounted yourself
+
+  # What is turned ON, by kind. A plugin absent from these lists ships no code
+  # to the browser and mounts no API.
+  apps: []       # launcher modules: a tile, a route
+  features: []   # shell capabilities: a composer control, a settings entry
+  tools: []      # agent capabilities with no interface at all
+
+  # Exactly one skin is active — a value, not a list.
+  skin: default

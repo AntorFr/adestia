@@ -1,0 +1,8 @@
+/*
+ * Alfred — no palette here, deliberately.
+ *
+ * The butler's livery IS the product's base sheet (see tokens.css, which says
+ * why). A skin.css that restated it would create two sources for one look,
+ * and the day they disagreed the base would win in silence. This file exists
+ * so the manifest's `styles` entry stays honest; it styles nothing.
+ */

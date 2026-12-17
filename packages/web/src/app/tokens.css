@@ -1,0 +1,281 @@
+/**
+ * Design tokens — the whole surface a skin may redefine.
+ *
+ * The contract, inherited from the predecessor because it was right: a skin is
+ * a DECLARATION OF TOKENS, never a structural rule scoped by agent. That is
+ * what lets several personalities share one shell without the layouts
+ * diverging.
+ *
+ * The VALUES are inherited from the predecessor too, and that is a decision,
+ * not laziness (2026-08-24): its base sheet was refined over a year of daily
+ * use — a cool paper canvas, white cards, three shadow depths, a serif voice
+ * for titles and a mono voice for labels, saturated icon plates. Adestia's first
+ * palette was invented in an afternoon and looked it. A product whose default
+ * skin is a prototype does not have a default skin; it has an excuse. The
+ * predecessor's own doctrine transfers with the values: the base sheet IS the
+ * default body's livery, and every other skin departs from it.
+ *
+ * Everything below is defined on bare `:root` first, so a viewer with no
+ * preference and no skin still gets a complete palette.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces, from the page up to what floats above it. `--surface` is the
+     canvas itself — deliberately NOT white, so white cards read as raised
+     without borrowing their weight from shadows alone. */
+  --surface: light-dark(#eef1f6, #0b0d12);
+  --surface-raised: light-dark(#ffffff, #141821);
+  --surface-soft: light-dark(#f4f6fa, #1a1f29);
+  --surface-sunken: light-dark(#e5e9f0, #07090d);
+  --border: light-dark(#e1e6ee, #232a37);
+  --border-strong: light-dark(#d0d7e2, #313a4a);
+
+  /* Text, three weights of presence. */
+  --text: light-dark(#151a22, #e9ecf3);
+  --text-muted: light-dark(#586274, #98a2b3);
+  --text-faint: light-dark(#5d697d, #7d8797);
+
+  --accent: light-dark(#0e8fa6, #4ecad8);
+  --accent-text: light-dark(#0b7386, #4ecad8);
+  --on-accent: #010c0f;
+  --accent-quiet: light-dark(#0e8fa614, #4ecad81c);
+  /* Text on the conversation list's composed accent tint. */
+  --conversation-current-text: var(--accent-text);
+  /* Signature metadata sits on a tint inside the agent's bubble. */
+  --sign-meta-text: var(--text-muted);
+
+  --danger: light-dark(#d24b3e, #ea6a5c);
+  --warning: light-dark(#b4771b, #e0a64f);
+  --success: light-dark(#2e9e63, #5cbe83);
+  --danger-text: light-dark(#be392c, #ea6a5c);
+  --warning-text: light-dark(#8f5e15, #e0a64f);
+  --success-text: light-dark(#23774b, #5cbe83);
+
+  /* The named hues. A page says `couleur: turquoise`; the shell turns that
+     into `--adestia-hue-turquoise`; this table says what it means. Names in
+     pages, values here — a workspace that hardcoded a hex would be a
+     workspace that looks wrong under the next livery. */
+  --adestia-hue-rouge: light-dark(#d24b3e, #ea6a5c);
+  --adestia-hue-orange: light-dark(#db7a45, #e08a55);
+  --adestia-hue-ambre: light-dark(#b8890f, #e4c25e);
+  --adestia-hue-vert: light-dark(#4fb05c, #5cc06a);
+  --adestia-hue-emeraude: light-dark(#1e9e86, #3fc7a8);
+  --adestia-hue-turquoise: light-dark(#33b4a8, #4fc7c0);
+  --adestia-hue-bleu: light-dark(#4f92d8, #5fa2e8);
+  --adestia-hue-indigo: light-dark(#4c6fe0, #7b96f2);
+  --adestia-hue-violet: light-dark(#7a5bd1, #a78bf0);
+  --adestia-hue-rose: light-dark(#c255a6, #de86c6);
+  --adestia-hue-gris: light-dark(#7e8aa6, #96a0b2);
+  --adestia-hue-ardoise: light-dark(#5b6473, #8b95a6);
+
+  /* Icon plates — the "app store" look. A tile's icon sits on a saturated
+     gradient of the tile's colour with a white glyph, not on a pale tint.
+     Skins reshape plates by moving these knobs (a flat skin sets the mix to
+     100%, a bordered one raises the border width) without touching a rule. */
+  --plate-top: 100%;
+  --plate-mix: 62%;
+  --plate-base: #000;
+  --plate-fg: #fff;
+  --plate-fg-tint: 0%;
+  --plate-border-width: 0px;
+  --plate-border-tint: 0%;
+
+  /* The tile's colour mark: a 3px bar across the top by default. A livery
+     that wants it down the left edge, thinner, or quiet until hovered moves
+     these — the alternative was a rule against `.adestia-tile`, and the moment
+     a skin can move a box the liveries stop being one product. `auto` on one
+     axis lets the inset stretch it: top bar = inset `0 0 auto` with a height,
+     left bar = inset `0 auto 0 0` with a width. */
+  /* Optional per-tile colour: an unset root keeps each var() fallback active. */
+  --tile-color: initial;
+  --tile-mark-inset: 0 0 auto;
+  --tile-mark-width: auto;
+  --tile-mark-height: 3px;
+  --tile-mark-tint: 100%;
+
+  /* The tile's name, in the shell's body voice unless a livery whose
+     identity is a fixed pitch says otherwise. */
+  --tile-label-font: inherit;
+  --tile-label-track: normal;
+
+  /* Chat bubbles: the user speaks on accent, the agent on a bordered surface. */
+  --bubble-user-bg: var(--accent);
+  --bubble-user-text: var(--on-accent);
+  --bubble-agent-bg: var(--surface-soft);
+  --bubble-agent-text: var(--text);
+
+  --radius-micro: var(--radius-sm);
+  --radius-sm: 6px;
+  --radius-ctl: var(--radius);
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
+  --radius-bubble: var(--radius-lg);
+
+  /* The send button and the crest are the two marks a body signs with, so
+     each has its own knobs rather than borrowing a scale step: a livery can
+     make them a wax seal without making every control round. The defaults
+     ARE the base look — the accent square, the accent plate. */
+  --send-radius: var(--radius);
+  --send-bg: var(--accent);
+  --send-text: var(--on-accent);
+  --send-shadow: none;
+  --crest-radius: var(--radius-ctl);
+  --crest-bg: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--accent) var(--plate-top), var(--plate-base)),
+    color-mix(in srgb, var(--accent) var(--plate-mix), var(--plate-base))
+  );
+  --crest-fg: color-mix(in srgb, var(--accent) var(--plate-fg-tint), var(--plate-fg));
+  --crest-border: var(--plate-border-width) solid
+    color-mix(in srgb, var(--accent) var(--plate-border-tint), transparent);
+  --crest-shadow: var(--shadow-sm);
+
+  /* A drop cap on the first paragraph of an answer. Inert in the base: not
+     floated, the body's size, face and colour — a letter like the others.
+     The leading matches the prose's, so an unset cap moves nothing. */
+  --drop-cap-float: none;
+  --drop-cap-size: 1em;
+  --drop-cap-font: var(--font);
+  --drop-cap-color: currentColor;
+  --drop-cap-leading: 1.55;
+  --drop-cap-pad: 0;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+
+  /* Three voices: system for reading, serif for address, mono for apparatus
+     (labels, chips, counts). The serif is what makes a greeting a greeting
+     rather than a heading. Code — a block, a raw source, a path — has a
+     fourth that FOLLOWS the apparatus by default: a livery may dress its
+     labels in small capitals, but a shell command has to stay a fixed pitch. */
+  --font: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-title: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --font-code: var(--font-mono);
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  /* iOS zoom prevention is a control floor, not a type-scale step. */
+  --input-text-min: 16px;
+  --label-size: var(--text-2xs);
+  --label-track: 0.16em;
+  --title-track: -0.01em;
+
+  /* Three depths, and the difference matters: resting cards carry the small
+     one, the default dresses menus and popovers, the large is reserved for
+     what the pointer is about to pick up. */
+  --shadow-sm-ink-1: light-dark(rgb(20 28 45 / 6%), rgb(0 0 0 / 40%));
+  --shadow-sm: 0 1px 2px var(--shadow-sm-ink-1);
+  --shadow-ink-1: light-dark(rgb(20 28 45 / 7%), rgb(0 0 0 / 42%));
+  --shadow-ink-2: light-dark(rgb(20 28 45 / 6%), rgb(0 0 0 / 30%));
+  --shadow: 0 4px 12px var(--shadow-ink-1), 0 1px 3px var(--shadow-ink-2);
+  --shadow-lg-ink-1: light-dark(rgb(20 28 45 / 13%), rgb(0 0 0 / 55%));
+  --shadow-lg: 0 14px 36px var(--shadow-lg-ink-1);
+
+  --scrim: rgb(8 11 18 / 55%);
+  --z-sheet: 100;
+
+  /* The split: chat rail against the apps canvas, resizable and persisted. */
+  --rail: 33.333%;
+  --gutter: 6px;
+  /* Shared with the JS: a layout that disagrees with itself between the two
+     is a layout that flickers on resize. */
+  --breakpoint-mobile: 820px;
+  --motion: 150ms;
+  --motion-quick: var(--motion);
+  --motion-slow: 250ms;
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --shadow: 0 6px 18px var(--shadow-ink-1), 0 1px 3px var(--shadow-ink-2);
+  --shadow-lg: 0 18px 46px var(--shadow-lg-ink-1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --shadow: 0 6px 18px var(--shadow-ink-1), 0 1px 3px var(--shadow-ink-2);
+    --shadow-lg: 0 18px 46px var(--shadow-lg-ink-1);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Touch screens, and the zoom that strands the shell.
+ *
+ * iOS zooms the page when a field whose text is smaller than 16px takes
+ * focus, and it does not zoom back out when the field is left. Because the
+ * shell is a fixed `100dvh` that hides its overflow, whatever the zoom pushed
+ * off the visual viewport — the canvas header, the switch back to the chat —
+ * cannot be scrolled to afterwards: the phone is left on a screen with no way
+ * out. The base size is 15px, so plain `font: inherit` on a field is already
+ * enough to trigger it, and so is tapping into the editor.
+ *
+ * A floor rather than a size: a field that is deliberately bigger stays
+ * bigger. `!important` because it has to outrank the component rules — the
+ * plugins' as much as this shell's — that set the small size in the first
+ * place, and a rule that loses the cascade here is not a floor at all.
+ */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable='false']) {
+    font-size: max(var(--input-text-min), 1em) !important;
+  }
+
+  /* Double-tap zoom strands the same interface for the same reason, and buys
+     nothing on a surface where every tap is a single one. Pinch is untouched
+     wherever the browser still allows it. */
+  body {
+    touch-action: manipulation;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+    --motion-quick: 0ms;
+    --motion-slow: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

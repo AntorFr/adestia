@@ -1,0 +1,87 @@
+/* The canvas: the frame everything on the right sits in. */
+
+/* Canvas ------------------------------------------------------------------ */
+
+.adestia-canvas {
+  overflow-y: auto;
+  /* One height for the sticky header (its min-height) and for whatever sticks under it
+     (the offline banner's `top`): they are siblings, so the variable lives on their parent. */
+  --canvas-header-h: 56px;
+}
+
+.adestia-canvas__header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: var(--canvas-header-h);
+  padding: 11px 24px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+/* The canvas body gets the frame the sticky bar no longer provides.
+   Its ceiling is for a wide screen, not a laptop: a row of tiles or a table
+   stretched across 2500px loses the eye as surely as a line of prose does, but
+   940px — the reference design's figure — left half of a large monitor empty.
+   The prose has its own, narrower measure (`reader.css`). */
+.adestia-canvas__body {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 26px 30px 100px;
+}
+
+.adestia-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  font: 13px var(--font-mono);
+  color: var(--text-muted);
+}
+
+.adestia-crumbs button {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.adestia-crumbs button:hover { color: var(--accent); text-decoration: underline; }
+.adestia-crumbs__sep { color: var(--text-faint); }
+.adestia-crumbs b { color: var(--text); font-weight: 600; }
+
+.adestia-folder-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+}
+.adestia-folder-row__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.adestia-folder-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  text-decoration: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-2);
+}
+.adestia-folder-link:hover { color: var(--text); }
+.adestia-folder-link .adestia-icon { width: 14px; height: 14px; }
+.adestia-canvas__driver { font-size: var(--text-sm); color: var(--text-faint); }

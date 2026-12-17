@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="maquette.css"><title>Project summary</title><style>.tw{overflow-x:auto}.tw table.t th button{all:inherit;cursor:pointer}.err{color:var(--danger-text);font-size:12px}.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--border-strong);border-radius:99px;padding:2px 8px;font-size:12px}.num{text-align:right}.cell{border-bottom:1px dotted var(--border-strong)}</style>
+<!-- Illustrates docs/ecrans.md « adestia-synthese-projets » (E-synthese-1, E-synthese-2). Texts are the exact ones of the document. Components follow the design-system verdict written in docs/ecrans.md; the Values field is a token entry there (chips here are the tokens), Editable a switch, Type a select, and the move buttons sit on every row. -->
+<body><div class="sheetpage"><h1>Project summary (E-synthese-1, E-synthese-2) — adestia-synthese-projets, B-synthese-1 to 5</h1>
+<p class="lead">E-synthese-1: the table, sorted by Due, filtered on Status = Red, with an editable cell in each state. E-synthese-2: the Table settings sheet.</p>
+<h2>E-synthese-1 — normal, filtered, cell refused, empty</h2>
+<div class="show wide" data-sets="desk-light desk-dark phone-light phone-dark" data-tpl="a"></div>
+<template id="a"><div style="display:flex;flex-direction:column;gap:12px">
+<div class="muted" style="font-size:13px">The projects of the building site.</div>
+<div style="display:flex;align-items:center;gap:8px"><b style="font:600 20px var(--font)">Projects</b><span style="flex:1"></span><button class="btn sec" aria-label="Table settings" title="Table settings"><i data-i="sliders-horizontal"></i></button></div>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="muted">2 of 7 projects</span><button class="btn sec"><i data-i="search"></i>Filter</button><span class="chip">Status: Red <i data-i="x"></i></span></div>
+<div class="tw"><table class="t"><thead><tr><th>Name</th><th aria-sort="none"><button>Status</button></th><th aria-sort="ascending"><button>Due <i data-i="up"></i></button></th><th class="num"><button>Budget</button></th><th><button>Phase</button></th></tr></thead><tbody>
+<tr><td><a href="#">Boiler</a></td><td><span class="pill p-ko">Red</span></td><td>3 Mar 2027</td><td class="num"><span class="cell">12 000</span></td><td><span class="cell">Étude</span></td></tr>
+<tr><td><a href="#">Roof</a></td><td><span class="pill p-ko">Red</span></td><td>1 Jun 2027</td><td class="num"><input class="in" value="12 k" style="width:90px;text-align:right"><div class="err">Not a number</div></td><td><span class="cell">Chantier</span> <span class="muted" style="font-size:11px">outside the list</span></td></tr>
+</tbody></table></div>
+<div class="muted" style="font-size:12px">Empty: « No project here. » · « No project in this space. » · filtered to nothing: « No project matches. » + Clear filters · conflict: « This page changed. Reload » · unreadable line: a Problems-style line above the table.</div>
+</div></template>
+<h2>E-synthese-2 — Table settings</h2>
+<div class="show wide" data-sets="desk-light desk-dark phone-light phone-dark" data-tpl="b"></div>
+<template id="b"><div class="sheet"><div class="sh2">Table settings</div><div class="sb2" style="display:flex;flex-direction:column;gap:12px">
+<div class="fld"><label>Scope</label><div class="seg"><span>Direct children</span><span class="on">Whole depth</span><span>Whole space</span></div><div class="muted" style="font-size:12px">Every project under this page, at any depth (the help of the chosen choice; each choice has its own)</div></div>
+<div class="fld"><label>Columns</label>
+<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><i data-i="grip"></i><div class="in">budget</div><div class="in">Budget</div><div class="in">Number</div><span>Editable</span><i data-i="up"></i><i data-i="down"></i><i data-i="trash"></i></div>
+<div class="err">Two columns on one field</div>
+<div class="card" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><i data-i="grip"></i><div class="in">phase</div><div class="in">Phase</div><div class="in">List</div><span class="chip">Étude</span><span class="chip">Réalisation</span><span class="chip">Recette</span><span>Editable</span><i data-i="trash"></i></div>
+<div class="err">Add at least one value · « | » cannot be used here · A name is needed · A field is needed (each under its own row, as written in the document)</div>
+<button class="btn sec"><i data-i="plus"></i>Add column</button></div>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn sec">Cancel</button><button class="btn pri">Save</button></div></div></div></template>
+</div><script src="maquette.js"></script>

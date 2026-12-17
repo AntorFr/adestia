@@ -1,0 +1,127 @@
+{
+  "schemaVersion": 1,
+  "id": "todo",
+  "kind": "app",
+  "description": "Tasks as pages: one base, curated lists by reference, dynamic lists by query, and a checklist any page can carry.",
+  "contract": 1,
+  "view": "./web/app.js",
+  "blocks": "./web/blocks.js",
+  "styles": [
+    "./web/app.css"
+  ],
+  "skills": [
+    "./skills/todo/SKILL.md"
+  ],
+  "types": [
+    "tache",
+    "liste",
+    "todo-config"
+  ],
+  "fields": {
+    "tache": {
+      "due": {
+        "kind": "date",
+        "label": "Due",
+        "help": "Drives Late / Today / Next 7 days, all computed live."
+      },
+      "start": {
+        "kind": "date",
+        "label": "Not before",
+        "help": "The day it becomes doable — never “I have begun”."
+      },
+      "pri": {
+        "kind": "number",
+        "label": "Priority",
+        "help": "Lower is more urgent."
+      },
+      "assignee": {
+        "kind": "choice",
+        "label": "Carried by",
+        "help": "One handle. Empty means up for grabs."
+      },
+      "dom": {
+        "kind": "choice",
+        "label": "Domain",
+        "help": "Groups the “everything” view — atelier, maison, admin…"
+      },
+      "projet": {
+        "kind": "reference",
+        "label": "Project",
+        "of": "projet",
+        "help": "This task is one step of that project."
+      },
+      "done": {
+        "kind": "date",
+        "label": "Closed on",
+        "help": "Empty means open. This is the line the checkbox writes."
+      }
+    },
+    "liste": {
+      "dom": {
+        "kind": "choice",
+        "label": "Domain",
+        "help": "Which domain this list gathers."
+      }
+    }
+  },
+  "vocabulary": {
+    "checklist": {
+      "content": "empty",
+      "description": "The tasks of this page's folder, ticked and added where they are read.",
+      "attributes": {
+        "page": {},
+        "depth": {
+          "values": [
+            "self",
+            "children",
+            "subtree"
+          ],
+          "default": "subtree"
+        },
+        "show": {
+          "values": [
+            "open",
+            "late",
+            "today",
+            "later",
+            "all"
+          ],
+          "default": "open"
+        },
+        "assignee": {},
+        "dom": {},
+        "projet": {}
+      }
+    }
+  },
+  "tile": {
+    "label": "Todo",
+    "icon": "☑",
+    "glyph": "ic:todo",
+    "hue": "rouge"
+  },
+  "absorbs": [
+    "todo",
+    "taches"
+  ],
+  "creations": [
+    {
+      "id": "task-list",
+      "label": {
+        "en": "Task list",
+        "fr": "Liste de tâches"
+      },
+      "line": {
+        "en": "A page that lists the tasks of its folder and adds one.",
+        "fr": "Une page qui liste les tâches de son dossier et en ajoute."
+      },
+      "icon": "check",
+      "action": {
+        "template": "templates/task-list.md"
+      }
+    }
+  ],
+  "templates": [
+    "templates/task-list.md"
+  ]
+}

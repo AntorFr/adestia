@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "atelier",
+  "kind": "app",
+  "description": "The workbench: cutting diagrams, piece views and assembly, read from a workbook.json a project carries in its own assets.",
+  "contract": 1,
+  "view": "./web/view.js",
+  "styles": [
+    "./web/atelier.css"
+  ],
+  "api": "./api.mjs",
+  "dataFiles": ["assets/workbook.json"],
+  "skills": [
+    "./skills/workbook-json/SKILL.md",
+    "./skills/regles-json/SKILL.md"
+  ],
+  "mcpServers": [
+    {
+      "name": "atelier",
+      "command": "node",
+      "args": [
+        "./mcp/serveur.mjs"
+      ]
+    }
+  ]
+}

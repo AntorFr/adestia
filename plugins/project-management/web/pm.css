@@ -1,0 +1,453 @@
+/*
+ * `:::timeline`, dressed in the shell's own tokens — a plugin that invents
+ * a colour is a plugin that looks wrong under the next livery.
+ */
+
+.pm-timeline {
+  margin: 0 0 1.4em;
+}
+.pm-timeline__empty,
+.pm-timeline__unread {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+.pm-timeline__unread {
+  margin: 8px 0 0;
+}
+
+/* The chart: bars stacked in rows, milestones and the today line across them.
+   Its top padding is headroom for the milestone labels — one 18px row per row
+   they need, set by the component, 30px until it has measured. The labels
+   live INSIDE it: the chart never draws above its own box, or a label lands
+   on whatever the page put there — the paragraph above, or the band of the
+   card the block sits in. */
+.pm-timeline__chart {
+  position: relative;
+  padding: 30px 0 24px;
+}
+.pm-timeline__bar {
+  position: relative;
+  height: 26px;
+  margin: 5px 0;
+}
+.pm-timeline__span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-sm);
+  /* Plein, pas délavé : une barre est un objet, pas une ombre. Les états se
+     distinguent par la DENSITÉ de la même teinte, l'écart de retard mis à
+     part — un planning lu de loin doit rester un seul dessin.
+     Teinte de la SURFACE et texte du thème : un blanc écrit en dur était juste
+     en clair et illisible en sombre, où l'accent est un cyan pâle. */
+  background: color-mix(in srgb, var(--accent) 55%, var(--surface-sunken));
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 26px;
+  padding: 0 9px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 3px;
+}
+/* La phase courante est la seule PLAQUE — l'idiome de la coque : on assombrit
+   la teinte, puis on y pose du blanc, ce qui tient sur les deux fonds sans
+   qu'un thème ait à redéfinir quoi que ce soit. */
+.pm-timeline__span--current {
+  background: color-mix(in srgb, var(--accent) var(--plate-mix), var(--plate-base));
+  color: var(--plate-fg);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.pm-timeline__span--past {
+  background: color-mix(in srgb, var(--accent) 28%, var(--surface-sunken));
+  color: var(--text-muted);
+}
+/* Closed by its WORKFLOW, whatever its dates say. Outlined and hollow rather
+   than hatched: stripes running under a label make the label the thing you
+   have to work to read, and the bench showed exactly that. */
+.pm-timeline__span--done {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--text-muted);
+}
+
+/* Its date has passed and its status says it is still open. The one state a
+   planning is actually read for, and both halves of it are already on file.
+   Drawn by SHAPE, not hue: `--warning` is the owner's Amber alone, and a skin
+   that flattens hues must still tell a deduced delay from a stated one. */
+.pm-timeline__span--late {
+  background: var(--surface-raised);
+  outline: 1.5px dashed var(--text-muted);
+  outline-offset: -1.5px;
+  color: var(--text);
+}
+
+/* A milestone is a DATE, not a duration — it has no width to carry weight,
+   so it earns its own colour instead (the accent: `--warning` is the owner's
+   Amber, not a milestone's). Grey ones read as chart furniture; the
+   whole point of a milestone is that you see it before you see the bars. */
+.pm-timeline__mile {
+  position: absolute;
+  bottom: 24px;
+  border-left: 2px solid var(--accent);
+}
+.pm-timeline__mile::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  bottom: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+}
+.pm-timeline__mile > span,
+.pm-timeline__mile > button {
+  position: absolute;
+  left: -4px;
+  white-space: nowrap;
+  font-size: var(--text-2xs);
+  /* Its own line height, not the page's: the rows are 18px apart, and a label
+     as tall as a line of prose would reach into the row above. */
+  line-height: 14px;
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+/* Near the right edge: the label ends at its line instead of starting there. */
+.pm-timeline__mile--end > span,
+.pm-timeline__mile--end > button {
+  left: auto;
+  right: -2px;
+}
+
+/* A late milestone: the line itself turns to dashes, in the muted ink. */
+.pm-timeline__mile--late {
+  border-left: 2px dashed var(--text-muted);
+}
+.pm-timeline__mile--late::after {
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1.5px var(--text-muted);
+}
+
+/* A milestone already behind us stops shouting, but stays legible. */
+.pm-timeline__mile--past,
+.pm-timeline__mile--done {
+  border-left-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.pm-timeline__mile--past::after,
+.pm-timeline__mile--done::after {
+  background: color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.pm-timeline__mile--past > span,
+.pm-timeline__mile--past > button,
+.pm-timeline__mile--done > span,
+.pm-timeline__mile--done > button {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* A bar or a marker STANDING for a page is a button, and must not look like
+   one: the drawing is the affordance, the element is only what makes it
+   reachable by keyboard. Placed after the label rules so this reset wins. */
+button.pm-timeline__span,
+.pm-timeline__mile > button {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.pm-timeline__span:hover {
+  filter: brightness(1.06);
+}
+.pm-timeline__mile > button {
+  background: none;
+  padding: 0;
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.pm-timeline__mile > button:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+/* TODAY — the one line that moves by itself, and the first thing anybody
+   looks for on a planning. It was 1px of `--text-faint`: present in the DOM,
+   invisible on screen, which is the same as absent. It is now a full-height
+   dashed rule in the text colour, named at the foot so it cannot be mistaken
+   for a milestone. */
+.pm-timeline__today {
+  position: absolute;
+  top: 0;
+  bottom: 18px;
+  border-left: 2px dashed color-mix(in srgb, var(--text) 55%, transparent);
+}
+.pm-timeline__today::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 5px;
+  bottom: -21px;
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  font-family: var(--font-mono);
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.pm-timeline__axis {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18px;
+  border-top: 1px solid var(--border);
+}
+.pm-timeline__tick {
+  position: absolute;
+  top: 3px;
+  transform: translateX(1px);
+  font-size: var(--text-2xs);
+  font-family: var(--font-mono);
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+/* ── `project-status` : ce que le porteur DIT, pas ce que les dates laissent
+   deviner ─────────────────────────────────────────────────────────────────
+
+   Les trois couleurs passent par les tokens SÉMANTIQUES, jamais par les
+   teintes nommées (`--adestia-hue-*`), et c'est mesuré plutôt que supposé :
+   les teintes sont décoratives, et un skin a le droit de les aplatir — Skippy
+   écrase les dix sur un seul ambre, parce que c'est son identité de HUD
+   monochrome. Un vert, un ambre et un rouge posés dessus y seraient TROIS
+   FOIS LA MÊME COULEUR. `--danger`, `--warning` et `--success` restent
+   distincts dans les trois skins livrés : un skin qui les aplatirait aurait
+   déjà cassé ses propres pastilles de statut.
+
+   Et la règle qui ne bouge pas : la teinte n'est jamais l'étiquette. Le mot
+   est écrit, la couleur ne fait que le rendre trouvable parmi vingt lignes. */
+.pm-timeline__span--green {
+  background: color-mix(in srgb, var(--success) 20%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--success) 60%, transparent);
+  color: var(--text);
+}
+.pm-timeline__span--amber {
+  background: color-mix(in srgb, var(--warning) 22%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1px var(--warning);
+  color: var(--text);
+}
+.pm-timeline__span--red {
+  background: color-mix(in srgb, var(--danger) 24%, var(--surface-raised));
+  box-shadow: inset 0 0 0 1.5px var(--danger);
+  color: var(--text);
+}
+.pm-timeline__mile--red { border-left-color: var(--danger); }
+.pm-timeline__mile--green { border-left-color: var(--success); }
+
+/* ── `:::subproject` — une ligne par sous-projet ───────────────────────── */
+
+.pm-subproject {
+  display: flex;
+  flex-direction: column;
+}
+.pm-subproject__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pm-subproject__row:last-child { border-bottom: 0; }
+.pm-subproject__row:hover { background: var(--surface-sunken); }
+/* LA BOULETTE PORTE L'ÉTAT. Elle est déjà à la marge gauche, là où l'œil
+   descend une liste, et elle ne portait rien ; une pastille en fin de ligne
+   faisait au contraire une seconde colonne de boîtes, plus lourde que ce
+   qu'elle rapporte et lue après le titre au lieu d'être lue avec lui.
+
+   DESSINÉE, pas écrite. C'était un losange `◆` pris dans la police : une
+   forme qu'on ne choisit pas vraiment (elle change d'un système à l'autre,
+   et elle n'a ni la taille ni le poids qu'on lui demande). Un rond en CSS
+   est l'idiome que ce produit emploie déjà partout — la pastille de statut
+   de la coque dessine son point exactement comme ça — et le halo est celui
+   du témoin de présence. Deux gestes empruntés, zéro invention. */
+.pm-subproject__ico {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-round);
+  background: currentcolor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentcolor 16%, transparent);
+  color: var(--accent);
+}
+.pm-subproject__ico--underway { color: var(--accent); }
+.pm-subproject__ico--waiting,
+.pm-subproject__ico--amber { color: var(--warning); }
+.pm-subproject__ico--settled,
+.pm-subproject__ico--green { color: var(--success); }
+.pm-subproject__ico--red { color: var(--danger); }
+/* Le titre pousse le mot au bout de la ligne : vingt lignes dont les mots sont
+   alignés se lisent d'une colonne, ce qu'un mot collé au titre ne permet pas.
+   La couleur, elle, est déjà lue à gauche. */
+.pm-subproject__title { flex: 1; }
+.pm-subproject__empty {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+/* ── `view=cards` — les mêmes entrées, en grille ───────────────────────────
+
+   La grille est celle des cartes de la coque : des colonnes qui se remplissent
+   d'elles-mêmes, jamais un nombre de colonnes écrit en dur — le canevas d'une
+   fiche change de largeur quand le rail de chat bouge, et un compte fixe
+   laisse un trou ou serre. */
+.pm-subproject__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+}
+.pm-subproject__card {
+  /* The box, the border, the hover and the press are the charter's
+     `.adestia-card`; only the inside is laid out here. */
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  margin: 0;
+  min-width: 0;
+}
+/* La boulette et le nom sur une ligne, le mot dessous : un nom de projet long
+   a besoin d'aller à la ligne, ce qu'une ligne de liste ne lui permettait pas
+   mais qu'une carte doit. */
+.pm-subproject__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pm-subproject__card .pm-subproject__title { flex: initial; }
+
+.pm-subproject__fold > summary {
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+/* Le MOT, à droite du titre, et sans couleur : la teinte est déjà dite par la
+   boulette, et la redire ici ferait deux fois la même phrase. C'est
+   l'étiquette neutre de la coque (`.adestia-tag`), recopiée plutôt
+   qu'empruntée — un bloc de plugin ne vise pas une classe du cœur.
+
+   Elle reste là plutôt que de disparaître, et ce n'est pas de l'ornement :
+   une boulette colorée sans mot nulle part ferait de la teinte l'étiquette,
+   la seule règle que ce produit ne plie pas, et laisserait un lecteur
+   d'écran, une impression en gris et un lecteur daltonien devant une liste
+   de losanges identiques. */
+.pm-subproject__tag {
+  font: 600 var(--text-2xs)/1.5 var(--font-mono);
+  border-radius: var(--radius-sm);
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* ── progress, milestones, risks ──────────────────────────────────────────
+   The pieces are the shell's (`.adestia-state`, `.adestia-figure`,
+   `.adestia-meter`, `.adestia-card--static`); this is only their layout. */
+.pm-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+.pm-progress--bar { display: flex; flex-direction: column; gap: var(--space-2); }
+.pm-progress__head { display: flex; align-items: baseline; gap: var(--space-2); }
+.pm-progress__head strong { font-size: var(--text-xl); }
+.pm-progress__head span,
+.pm-progress__line { color: var(--text-muted); font-size: var(--text-sm); margin: 0; }
+.pm-list { list-style: none; margin: 0; padding: 0; }
+.pm-mile {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+.pm-list .pm-mile { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.pm-list .pm-mile:last-child { border-bottom: 0; }
+.pm-mile__label { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.pm-mile__date,
+.pm-risk__owner { color: var(--text-muted); font-size: var(--text-sm); }
+.pm-mile--done .pm-mile__label { color: var(--text-muted); text-decoration: line-through; }
+.pm-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: var(--space-2);
+}
+.pm-grid .adestia-card__title { overflow-wrap: anywhere; }
+.pm-risks__scroll { overflow-x: auto; }
+.pm-risks { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.pm-risks th,
+.pm-risks td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--border); vertical-align: middle; }
+.pm-risks th { color: var(--text-muted); font-weight: 600; }
+.pm-risks td:first-child { overflow-wrap: anywhere; }
+.pm-unread {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.pm-milestones,
+.pm-risks-block,
+.pm-progress,
+.pm-empty { margin: 0 0 var(--space-4); }
+.pm-milestones .pm-list { margin: 0; padding: 0; list-style: none; }
+.pm-milestones .pm-list .pm-mile { margin: 0; }
+.pm-unread li { margin: 0; padding: 0; }
+.pm-risks tbody tr:nth-child(odd) { background: transparent; }
+.pm-grid .adestia-card { align-items: flex-start; text-align: left; margin: 0; }
+.pm-grid .adestia-card__title { font: inherit; font-weight: 600; margin: 0; }
+
+/* ── `:::timeline view=list` — the dated entries as rows ───────────────────
+   The same entries and the same words as the bars; a late one is the dashed
+   `--text-muted` outline of its pill, never amber. */
+.pm-timeline--list .pm-list { margin: 0; padding: 0; list-style: none; }
+.pm-timeline__row > .adestia-state,
+.pm-timeline__row > .pm-timeline__owner { flex: none; min-width: 8rem; }
+.pm-timeline__row { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+.pm-timeline__row:last-child { border-bottom: 0; }
+.pm-timeline__row { flex-wrap: wrap; }
+.pm-timeline__name { white-space: normal; overflow-wrap: anywhere; }
+.pm-timeline__name {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.pm-timeline__name { cursor: pointer; }
+button.pm-timeline__name:hover { text-decoration: underline; }
+.pm-timeline__owner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: 600 var(--text-xs)/1.4 var(--font-mono);
+}
+.pm-timeline__row--done .pm-mile__label,
+.pm-timeline__row--past .pm-mile__label { color: var(--text-muted); }

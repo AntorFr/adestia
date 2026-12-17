@@ -1,0 +1,262 @@
+/*
+ * The journal's own styles.
+ *
+ * Everything comes from the shell's design tokens, never a hex: a plugin that
+ * hardcoded one would look wrong under the next skin. The embedded page
+ * editors bring their own look with them — nothing here restyles
+ * `.adestia-editor`, which belongs to the shell.
+ */
+
+.journal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+}
+
+.journal__head h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.journal-muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.journal-problem {
+  color: var(--danger-text);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+
+.journal-back {
+  align-self: flex-start;
+}
+
+/* The shelf ------------------------------------------------------------- */
+
+.journal-shelf {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-3);
+}
+
+.journal-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: inherit;
+  text-decoration: none;
+}
+
+.journal-card:hover {
+  border-color: var(--border-strong);
+}
+
+.journal-card__icon {
+  grid-row: 1 / 3;
+  font-size: var(--text-lg);
+}
+
+.journal-card__name {
+  font-weight: 600;
+}
+
+.journal-archive summary {
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  padding: var(--space-1) 0;
+}
+
+/* Capture ---------------------------------------------------------------- */
+
+.journal-new {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+}
+
+.journal-new__row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.journal-new__ico {
+  width: 3rem;
+  text-align: center;
+}
+
+.journal-new__title,
+.journal-new__body,
+.journal-new__ico {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: inherit;
+  font: inherit;
+}
+
+.journal-new__title {
+  flex: 1;
+}
+
+.journal-new__body {
+  resize: vertical;
+  min-height: 4.5rem;
+}
+
+.journal-button {
+  align-self: flex-end;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-ctl);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  cursor: pointer;
+}
+
+.journal-button[disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* The history ------------------------------------------------------------ */
+
+.journal-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* An entry is a CARD, not a row. It used to be 8px of padding with the date
+   and the title fighting over one baseline, which is what made a page of them
+   read as a form rather than as a journal. */
+.journal-entry {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+  padding: var(--space-5) var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The date sits ABOVE the title, quiet and in the label voice — a stamp, not
+   a heading competing with the one beside it. */
+.journal-entry__when {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.journal-more {
+  align-self: center;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.journal__head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+/* Writing is the point of the screen, so it gets a LINE at the top of the
+   list rather than a lone `+` parked in the header. Dashed, because it is an
+   invitation and not yet an entry. */
+.journal-add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-4) var(--space-5);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.journal-add:hover {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.journal-add__plus {
+  color: var(--accent-text);
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+
+/* What the shell's editor draws that a JOURNAL does not need ---------------
+   Nothing here restyles the editor; it hides two pieces of its furniture that
+   are furniture only in this context. */
+
+/* Every entry in a journal is an `entree`. A chip saying so on every card is
+   a column of the same word down the page. */
+.journal-entry .adestia-editor__meta {
+  display: none;
+}
+
+/* The ✎ took a row of its own above the title, which is where the gap in the
+   card came from. It belongs beside the date, on the line already there. */
+.journal-entry {
+  position: relative;
+}
+
+/* The ✎ is placed against the CARD, so it lands on the date's line. It was
+   landing 62px down instead — and 31px BELOW a 63px card, over the entry
+   after it — because the shell positions `.adestia-editor` for the drop
+   overlay, which made that the box it measured from. An embedded editor takes
+   no drop (`attach` is not threaded through `PageEditor`), so the overlay
+   never renders here and the box can go back to being static. */
+.journal-entry .adestia-editor {
+  position: static;
+}
+
+.journal-entry .adestia-editor__header {
+  position: absolute;
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-5);
+  margin: 0;
+}
+
+/* The entry being written says so, without the plugin having to track it: the
+   editing surface only exists in writing posture, so the card can ask. */
+.journal-entry:has(.adestia-editor__surface) {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-lg);
+}

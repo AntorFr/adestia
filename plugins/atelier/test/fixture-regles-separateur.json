@@ -1,0 +1,21 @@
+{
+  "id": "separateur",
+  "titre": "Séparateurs — le meuble en a-t-il ?",
+  "applique_a": ["caisson"],
+  "entrees": {
+    "a_des_separateurs": ["oui", "non"]
+  },
+  "sorties": ["methode"],
+  "lignes": [
+    {
+      "quand": { "a_des_separateurs": "non" },
+      "alors": { "methode": null },
+      "note": "Un caisson peut n'en avoir aucun — c'est une décision, pas un oubli."
+    },
+    {
+      "quand": { "a_des_separateurs": "oui" },
+      "alors": { "methode": "separateurs" },
+      "note": "Le design les LISTE, avec leur type et leur zone : c'est propre au meuble, pas une règle générale. La table dit seulement qu'il y en a."
+    }
+  ]
+}

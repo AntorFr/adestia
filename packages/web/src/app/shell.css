@@ -1,0 +1,29 @@
+/**
+ * Shell layout and components.
+ *
+ * Not one colour is written here — every value comes from a token, which is
+ * what makes a skin a declaration rather than a fork of this file. *
+ * Cut by zone, in the order the cascade was written — the order IS the sheet,
+ * so a file here never moves: a rule that overrides an earlier one relies on
+ * coming after it.
+ */
+
+@import './styles/icons.css';
+@import './styles/components.css';
+@import './styles/frame.css';
+@import './styles/chat.css';
+@import './styles/canvas.css';
+@import './styles/home.css';
+@import './styles/tiles.css';
+@import './styles/settings.css';
+@import './styles/mobile.css';
+@import './styles/editor.css';
+@import './styles/conversations.css';
+@import './styles/settings-pages.css';
+@import './styles/attachments.css';
+@import './styles/reader.css';
+@import './styles/collection.css';
+@import './styles/synthese.css';
+@import './styles/crepe.css';
+@import './styles/missing-page.css';
+@import './styles/offline.css';
