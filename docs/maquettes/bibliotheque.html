@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="maquette.css"><title>Library</title><style>.r{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border)}.r>div{flex:1;min-width:0}.chip{display:inline-block;border:1px solid var(--border-strong);border-radius:99px;padding:0 7px;font:12px var(--font-mono,monospace)}.sm{font-size:12px}.h2{font:600 15px var(--font);margin:14px 0 4px}.diff{font:12px var(--font-mono,monospace);border:1px solid var(--border);border-radius:6px;padding:6px;overflow-x:auto;white-space:pre}.add{color:var(--ok-text,green)}.del{color:var(--danger-text)}</style>
+<!-- Illustrates docs/ecrans.md « The library (adestia-bibliotheque) » — E-40, E-41, E-42, the recommended form (a Library page under Settings; the form is [À TRANCHER], docs/exploration.md). Catalogue names are generic on purpose: the repository is public. Components: those of E-37 (settings page, rows, state pill, kind chip) and the shared sheet; new pieces (diff block, dependency lines) await the design-system keeper's verdict at the tranche. -->
+<body><div class="sheetpage"><h1>Library (E-40, E-41, E-42) — adestia-bibliotheque, B-42 to B-51</h1>
+<p class="lead">E-40 with four packages in four states and two catalogues; E-41 of a plugin with an update; E-42 on a plugin with dependencies, power and a conflict.</p>
+<h2>E-40 — Library</h2>
+<div class="show wide" data-sets="desk-light desk-dark phone-light phone-dark" data-tpl="a"></div>
+<template id="a"><div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button class="btn sec" aria-label="Settings"><i data-i="left"></i></button><b style="font:600 20px var(--font)">Library</b><span style="flex:1"></span><button class="btn sec"><i data-i="down"></i>Check for updates</button><button class="btn pri"><i data-i="plus"></i>Import from a catalogue</button></div>
+<div class="muted sm" style="margin:6px 0 8px">4 packages from 2 catalogues · checked 10 min ago</div>
+<div class="r"><div><b>code-review</b> <span class="chip">plugin</span><div class="muted sm">from company-catalogue · 3f2a9c1 · 1 agent · 20 skills</div><div class="muted sm">needed by: release-notes</div></div><span class="pill p-wa">Update available</span></div>
+<div class="r"><div><b>delivery-lead</b> <span class="chip">agent</span><div class="muted sm">from team-catalogue · 81be004 · 1 agent · 14 companions</div></div><span class="pill p-ok">Up to date</span></div>
+<div class="r"><div><b>release-notes</b> <span class="chip">plugin</span><div class="muted sm">from company-catalogue · 3f2a9c1 · 1 agent · 4 skills · 1 rule</div><div class="muted sm">needs: code-review</div></div><span class="pill p-n">Partly on this engine</span></div>
+<div class="r"><div><b>sql-style</b> <span class="chip">skill</span><div class="muted sm">from team-catalogue · 81be004 · 1 skill</div></div><span class="pill p-ko">Missing upstream</span></div>
+<div class="h2">Catalogues</div>
+<div class="r"><div><b>github.com/example/company-catalogue</b><div class="muted sm">ref v0.107.0 · token set</div></div><button class="btn sec">Remove</button></div>
+<div class="r"><div><b>github.com/example/team-catalogue</b><div class="muted sm">ref main</div><div class="err sm">Could not reach the repository (timeout)</div></div><button class="btn sec">Remove</button></div>
+<button class="btn sec" style="margin-top:8px"><i data-i="plus"></i>Add catalogue</button>
+<div class="muted sm" style="margin-top:10px">Empty: « No catalogue yet. » + Add catalogue · « Nothing imported yet. » + Import from a catalogue · offline: E-32 banner, write buttons disabled.</div>
+</div></template>
+<h2>E-41 — Package, with an update</h2>
+<div class="show wide" data-sets="desk-light desk-dark phone-light phone-dark" data-tpl="b"></div>
+<template id="b"><div>
+<div style="display:flex;align-items:center;gap:8px"><button class="btn sec" aria-label="Library"><i data-i="left"></i></button><b style="font:600 20px var(--font)">code-review</b> <span class="chip">plugin</span></div>
+<div class="muted sm" style="margin:4px 0">Reviews a change with the company's checklists. · company-catalogue @ v0.107.0 · pinned 3f2a9c1 · imported 2 Dec · Claude form</div>
+<div class="h2">Update — v0.108.0 (9d04e7a)</div>
+<div class="sm">2 skills changed · 1 added · 1 removed · dependency gained: <b>style-guide</b> (proposed) · power: none</div>
+<div class="r"><div>review-diff <span class="muted sm">changed</span><div class="diff"><span class="del">- Read the whole diff first.</span>
+<span class="add">+ Read the whole diff first, then the tests it touches.</span></div></div></div>
+<div class="r"><div>review-migrations <span class="muted sm">removed · leaves (no other import needs it)</span></div></div>
+<button class="btn pri" style="margin:8px 0">Apply update</button>
+<div class="h2">Members</div>
+<div class="r"><div><b>reviewer</b> <span class="chip">agent</span><div class="muted sm">.claude/agents/reviewer.md</div></div></div>
+<div class="r"><div><b>review-diff</b> <span class="chip">skill</span><div class="muted sm">.claude/skills/review-diff/ · shared with release-notes</div></div></div>
+<div class="r"><div><b>… 19 more skills</b></div></div>
+<div class="h2">Needed by</div><div class="sm"><a href="#">release-notes</a></div>
+<div class="h2">Power</div><div class="sm muted">This package carries no hook, MCP server or executable.</div>
+<button class="btn sec" style="margin-top:12px"><i data-i="trash"></i>Remove package</button>
+</div></template>
+<h2>E-41 — Remove package (confirmation)</h2>
+<div class="show" data-sets="desk-light phone-dark" data-tpl="c"></div>
+<template id="c"><div class="sheet"><div class="sh2">Remove code-review?</div><div class="sb2">
+<div class="sm">Leaves: the agent <b>reviewer</b>, 18 skills.</div>
+<div class="sm">Stays, because another import needs it: <b>review-diff</b>, <b>review-tests</b> — needed by release-notes.</div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn sec">Cancel</button><button class="btn pri">Remove</button></div></div></div></template>
+<h2>E-42 — Import sheet, a plugin opened</h2>
+<div class="show wide" data-sets="desk-light desk-dark phone-light phone-dark" data-tpl="d"></div>
+<template id="d"><div class="sheet"><div class="sh2">Import from company-catalogue</div><div class="sb2">
+<div class="in"><i data-i="search"></i> Search packages</div>
+<div class="r"><div><b>release-notes</b> <span class="chip">plugin</span><div class="muted sm">1 agent · 4 skills · 1 rule — Drafts release notes from merged changes.</div></div></div>
+<div class="h2">On this engine (claude-code)</div>
+<div class="sm">agent → .claude/agents/release-notes.md · 4 skills → .claude/skills/ · rule → .claude/rules/changelog.md</div>
+<div class="h2">Also import</div>
+<label class="sm"><input type="checkbox" checked> code-review (plugin, 21 members) — needed by the agent's <code>skills:</code></label><br>
+<span class="sm muted">style-guide — not in any declared catalogue</span>
+<div class="h2">Power</div>
+<label class="sm"><input type="checkbox"> MCP server <b>tracker</b> (npx tracker-mcp) — goes to MCP servers for you to confirm</label><br>
+<span class="sm muted">hook <b>pre-commit-lint</b> — never landed (hooks are excluded)</span>
+<div class="h2">Conflicts</div>
+<div class="sm">agent <b>release-notes</b>: a file you wrote is there. <span class="seg"><span class="on">Import as company-catalogue-release-notes</span><span>Leave out</span></span></div>
+<div class="r"><div class="muted"><b>ticket-triage</b> <span class="chip">plugin</span> — lives in github.com/example/other-catalogue</div><button class="btn sec">Add this repository as a catalogue</button></div>
+<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn sec">Cancel</button><button class="btn pri">Import</button></div>
+</div></div></template>
+</div><script src="maquette.js"></script>
