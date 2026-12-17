@@ -56,6 +56,7 @@ ligne `sans-porte` n'a pas de raison ; un inventaire `complet` a perdu la ligne 
 ### web-chat-charte
 
 - `packages/web/test/besoin-chat-browser.test.ts`
+- `packages/web/test/besoin-chat-arret-attente-browser.test.ts`
 - `packages/web/test/besoin-chat-narrow-browser.test.ts`
 - `packages/web/test/besoin-chargements-browser.test.ts`
 - `packages/web/test/besoin-charte-browser.test.ts`
