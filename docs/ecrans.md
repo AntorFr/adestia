@@ -1605,13 +1605,13 @@ Mockup: `docs/maquettes/archivees-e16.html` (desk and phone, light and dark, and
 Parcours: P-2 step 9 and steps 9a–9b (`docs/parcours.md`). This section adds to E-16 one
 **view** of its conversation list and one **gesture**, unarchive (**B-desarchiver-1**,
 **B-desarchiver-2**): the conversation gestures become six (create, archive, unarchive, open,
-reorder, close), and the line « the five of P-2 step 9 » of "The chat's screens, as built" and of
-"The copy box in E-16" reads as of before this tranche. Nothing else of E-16 changes: the header,
+reorder, close). Where "The chat's screens, as built" and "The copy box in E-16" say « the five of
+P-2 step 9 », they describe E-16 before this tranche: from it on, the gestures are these six. Nothing else of E-16 changes: the header,
 its `list` icon, the tab strip, the thread and the composer stay as they are.
 
 **Entry.** The conversation list (`ConversationList`, opened by the header's `list` icon; the
 whole navigation on a phone) ends with one more element, below its rows **and** below its empty
-state: a ghost button, icon `archive`, label `t('Archived conversations')`, in a footer separated
+state (« No conversation yet. » / « Aucune conversation. », unchanged): a ghost button, icon `archive`, label `t('Archived conversations')`, in a footer separated
 from the rows by a hairline (`--border`). It is drawn only when the list has answered (`ready`):
 not beside `Loading`, not beside the list's `Failure`. It carries no count: knowing whether
 anything is archived would cost a read the list does not need.
@@ -1663,17 +1663,27 @@ nothing left to bring back.
 | State | Draws |
 |---|---|
 | loading (the archived list has not answered) | the shared `Loading` row under the return row; no rows beside it |
-| failed (network or 5xx) | the shared `Failure` with **Retry**, which reads the archived list again (the Retry rule of § Target states applies) |
+| failed (network or 5xx) | the shared `Failure` (`circle-alert`, then the server's `error`, else `request failed (%n)` / « la requête a échoué (%n) », then **Retry** / **Réessayer** with `rotate-ccw`); Retry draws `Loading` and reads the archived list again (the Retry rule of § Target states). The mockup's FAILED vignette is a drawing; the component is the reference |
+| offline (server not answering) when the view opens | `Loading`, then the `Failure` above once the request fails; the banner E-32 says why (it is E-32's, drawn above the rail on a phone); Retry works once the server is back |
+| offline after the view was shown | the rows stay as they were, not marked stale (the rule of the live list: a reread that fails after the list was shown changes nothing); E-32 says the server is cut; an Unarchive pressed then fails with its alert line |
 | denied (401/403) | nothing of its own: the shell's sign-in/denied handling, as for the list |
 | empty | the shared `EmptyState`, icon `archive`, text `t('No archived conversation.')` |
 | normal | the rows, as above |
+| reread while rows are shown (back to the list; a turn's end with the view open) | no `Loading`, no blank: the rows on screen stay until the answer, then are replaced by it at once (the live list on the way back, the archived rows at a turn's end); a failed reread changes nothing |
+| extreme: a title of 200 characters | one line, ellipsis, full title in the `title` attribute; the button never shrinks |
+| extreme: an untitled conversation | the store's default title « Conversation », as the live list shows it; the date tells several apart |
+| extreme: a hundred archived conversations | the view scrolls inside the rail like the list; no paging |
 | unarchiving | that row's button inert and dimmed |
 | unarchive failed | the row, its button usable again, the alert line under it |
 | agent turn ending while the view is shown | the archived list is read again (as the live list is at every turn end), so a conversation the agent brought back leaves the view |
 
 **Roles.** The Owner and the User see the same view; each sees only their own archived
-conversations — the server derives the folder from the identity (as for every conversation
-route), and a forged id answers 404. The agent does not draw anything here: its two tools
+conversations. Another person's archived conversations are **hidden**, not refused: they are not
+in the view, and nothing says they exist (the server derives the folder from the identity, as for
+every conversation route). An Unarchive on an id that is not the caller's (forged, or deleted
+since) answers 404, and the row leaves without a line, as above. A **calling agent** (E-13) has
+no shell tools: a delegated turn is built without them (`delegations.ts`), so it can neither list
+nor unarchive anyone's conversations. The agent does not draw anything here: its two tools
 (P-2 step 9b) write the same meta line, and the turn's end refreshes what is shown.
 
 **Words** (`t()` keys, French value): `Archived conversations` → « Conversations archivées »,
@@ -1684,8 +1694,7 @@ route), and a forged id answers 404. The agent does not draw anything here: its 
 the list's buttons on a phone); the Unarchive label stays visible — at 390 px the title takes the
 remaining width and truncates before the button does. **Desk.** The rail's width; same layout.
 
-**Extreme content.** A title of 200 characters: one line, ellipsis, full title in `title`. A
-hundred archived conversations: the view scrolls inside the rail like the list; no paging. A
+**Extreme content** is in the table above. A
 conversation archived while its turn runs: it is listed like the others (the dot is not drawn in
 this view; the turn finishes on the server as today).
 
