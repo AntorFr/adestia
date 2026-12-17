@@ -199,7 +199,7 @@ The library: what the instance takes from instruction catalogues arrives, is kep
 - **B-46** — Each import is **pinned to a commit** of its repository, with the fingerprint of every file it landed. A restart re-lands the pinned commit, never the head of the ref: what the agent reads changes only on an owner's gesture. *(P-27)*
 - **B-47** — An **upstream update** shows before it applies: the library says, per package, that its ref has moved, and shows what changes — members added, changed (with the text difference), removed; dependencies gained or lost; power gained or lost (B-49). **Apply** moves the pin and lands the change in one go; not applying leaves the package as it was, update still shown. *(P-27)*
 - **B-48** — The engines' zones are up to date for the three engines (`claude-code`, `copilot-cli`, `codex-cli`): skills where each engine reads them today (Codex: `.agents/skills`, its documented place), agents for all three (Codex: `.codex/agents/<name>.toml`), and rules targeted by path for the two engines that have them (Claude `.claude/rules/*.md` with `paths:`, Copilot `.github/instructions/*.instructions.md` with `applyTo`). A member the active engine cannot read is shown with the reason and is not landed. *(P-25, P-29)*
-- **B-49** — What gives the agent **power** — hooks, MCP servers, executable files — never arrives without a human. The library shows, per package, each piece of power it carries; the import lands none of it by itself `[À TRANCHER: excluded, or consented piece by piece]`. An update that adds or changes a piece of power asks again. *(P-25, P-27)*
+- **B-49** — What gives the agent **power** — hooks, MCP servers, executable files — never arrives without a human. The library shows, per package, each piece of power it carries; the import lands none of it by itself `[À TRANCHER: excluded, or consented piece by piece]`. An update that adds or changes a piece of power asks again. Consent can be given or withdrawn later, piece by piece, from the package's page; withdrawing removes the piece (an MCP server it had added to the MCP list leaves that list), and removing the package removes every piece it brought. *(P-25, P-27)*
 - **B-50** — A **Library** screen (E-40) shows the imported packages: name, catalogue, kind, members, state (up to date, update available, missing upstream, partly landed on this engine), and dependencies in both directions; a package page (E-41) shows its members and where each one landed, its pinned commit, its power and its update; an import sheet (E-42) browses a catalogue's packages. The catalogues themselves are declared from the same screen (address, ref, optional token, as today). *(P-25 to P-29)*
 - **B-51** — An import never overwrites a file a person wrote. A member whose landing place holds a file without the managed marker (an agent of the same name, written by hand) is shown as a conflict at import, with the choice to land it under the catalogue-prefixed name or to leave it out; the file a person wrote is never touched. *(P-26)*
 
@@ -538,6 +538,7 @@ Needs: B-synthese-1 to B-synthese-5
 2. **Import from a catalogue** opens E-42 on that catalogue: the list of its packages, read from its manifests (B-42) — each plugin once, whatever the number of formats it is published in — with kind, member count and a one-line description; a search field.
 3. The owner opens the plugin: E-42 shows its members (1 agent, 20 skills), what the active engine will land and where, what it cannot land and why (B-48), what it depends on (B-44: proposed, checked) and its power (B-49: listed, none landed by itself).
 4. **Import** lands the package in one go; E-40 now lists it, **Up to date**, pinned to its commit (B-46). The owner opens a new conversation and asks the agent to review a change: the agent follows its procedure and opens its skills without a broken link (B-43).
+5. Later, on the plugin's E-41, the owner ticks **Consent** on its MCP server: the server appears on E-10 as an entry to confirm (P-8). **Withdraw** would remove it from both.
 
 Needs: B-42, B-43, B-44, B-46, B-48, B-49, B-50
 
@@ -559,14 +560,14 @@ Needs: B-42, B-43, B-44, B-50, B-51
 3. **Apply update**: the pin moves, the change lands in one go, the removed skill leaves (unless another import needs it, B-45), the row says **Up to date**.
 4. Had the owner not applied it, nothing would have changed for the agent; the row would still say **Update available**.
 
-Needs: B-46, B-47, B-49, B-50
+Needs: B-44, B-46, B-47, B-49, B-50, B-51
 
 ### P-28 — Remove a package without breaking another
 *(`adestia-bibliotheque`)* The owner no longer wants the plugin; another imported agent uses two of its skills.
 
 1. On E-41, **Remove package** opens a confirmation listing what leaves (the agent, 18 skills, the companions) and what stays because another import names it (2 skills, each with the agent that names them in its `skills:`) (B-45). Had another plugin named this one in its `dependencies`, the sheet would say « Needed by <plugin> » and **Remove** would be disabled.
 2. The owner confirms: the files leave, the two shared skills stay, now counted by the other import only; E-40 no longer lists the plugin.
-3. A member has no removal of its own: E-41 removes by package only, E-11 shows the member delivered (no Save, no delete), and the library route refuses removing a package another import depends on (409, with the names) — so the two shared skills leave only with the last package that counts them.
+3. The two kept skills now belong to the agent's import (its lock adopts them, with their origin): E-11 and that import's E-41 show them « from code-review, kept for <agent> ». A member has no removal of its own (E-41 removes by package only, E-11 shows it delivered, no delete): they leave when the agent's package leaves.
 
 Needs: B-45, B-50
 
