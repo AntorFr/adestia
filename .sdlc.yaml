@@ -72,3 +72,13 @@ docs:
     docs/systemes/instance/mcp.md: 50000
     docs/systemes/instance/instructions.md: 50000
     docs/systemes/outillage.md: 50000
+    docs/charte.md: 70000
+    docs/systemes/outillage/tests-ecran/README.md: 90000
+    docs/systemes/outillage/tests-ecran/avant.md: 90000
+    docs/systemes/outillage/tests-ecran/bench-chat.md: 90000
+    docs/systemes/outillage/tests-ecran/bench-pages.md: 90000
+    docs/systemes/outillage/tests-ecran/bench-plugins-shell.md: 90000
+    docs/systemes/outillage/tests-ecran/serveur.md: 90000
+    docs/systemes/outillage/tests-ecran/web-chat-charte.md: 90000
+    docs/systemes/outillage/tests-ecran/web-hors-ligne-acces.md: 90000
+    docs/systemes/outillage/tests-ecran/web-mcp-pages.md: 90000
