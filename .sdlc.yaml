@@ -39,3 +39,36 @@ tests:
   # Plays the test files of a list and nothing else (AD-socle-2); {fichiers} is the path of the list, one file per
   # line, as `socle_liste` prints it. An empty list plays nothing: zero test cases, exit 0. It assumes `installation` is done.
   jouer: scripts/jouer.sh {fichiers}
+
+# sous_systemes: the product's documentation, one page per subsystem (docs regime, R62; why the
+# cut: docs/adr/0001-docs-by-subsystem.md). A plan names its subsystems from these keys.
+# The product as a whole (who it is for, principles, navigation, roles, states, where data
+# lives) is `socle`; a subpage `docs/systemes/<name>/<topic>.md` is indexed by one line of its page.
+sous_systemes:
+  socle: {doc: docs/systemes/socle.md}
+  chat: {doc: docs/systemes/chat.md}
+  pages: {doc: docs/systemes/pages.md}
+  plugins: {doc: docs/systemes/plugins.md}
+  instance: {doc: docs/systemes/instance.md}
+  outillage: {doc: docs/systemes/outillage.md}
+docs:
+  # A page at its ceiling does not grow: it is split into subpages. Raising a ceiling is a
+  # task of a plan, never the move of whoever assembles a feature.
+  plafonds_octets:
+    ARCHITECTURE.md: 40000
+    docs/systemes/socle.md: 50000
+    docs/systemes/socle/donnees.md: 50000
+    docs/systemes/socle/qualite.md: 50000
+    docs/systemes/chat.md: 50000
+    docs/systemes/chat/moteurs.md: 50000
+    docs/systemes/pages.md: 50000
+    docs/systemes/pages/ecrans.md: 50000
+    docs/systemes/pages/grammaire.md: 50000
+    docs/systemes/pages/donnees.md: 50000
+    docs/systemes/plugins.md: 50000
+    docs/systemes/plugins/extensions.md: 50000
+    docs/systemes/plugins/ecrans.md: 50000
+    docs/systemes/instance.md: 50000
+    docs/systemes/instance/mcp.md: 50000
+    docs/systemes/instance/instructions.md: 50000
+    docs/systemes/outillage.md: 50000
