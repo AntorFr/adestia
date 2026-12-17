@@ -1635,3 +1635,24 @@ As E-37: every signed-in identity may do everything (no owner/user distinction e
 | all | offline | E-32 banner; buttons that write are disabled |
 
 **Phone.** One column; rows wrap kind, source and pill under the name; E-41 and E-42 are full screen (the shared sheet's phone form); a text difference scrolls horizontally inside its block, never the page.
+
+### The tranche `adestia-bibliotheque-regles` — what it adds to these screens
+
+It adds the rules where the engine lands them: on E-40 the **landing line** of every member, the rule members and the lone rules with their kind « Règle », the sheet « Renommer votre règle » in E-41, and the owner's rules in « Les vôtres » of E-11. Texts as shown (French; English in the locale files).
+
+**E-40, « Ce qu'il apporte à l'agent »**: under each member's name, its landing line in `--font-mono` `--text-xs` `--text-muted`, wrapping — the workspace-relative path where it landed (`.claude/rules/typescript.md`, `.github/instructions/typescript.instructions.md`, `.agents/skills/…`), or its reason in words as the plugin tranche writes them (« Codex n'a pas de règle ciblée », « non compatible avec Codex »), muted with `circle-slash`. A rule whose key was renamed adds « · applyTo écrit depuis paths » (« · paths écrit depuis applyTo »). Rules form their group « Règles · N » after skills and agents. A lone rule's page shows « Son texte » (read-only, as the plugin tranche's instruction) and its landing line under the heading.
+
+**E-41**: rule members in « Ce qu'il apporte » with their kind « Règle » and, on Codex, muted with their reason; a lone rule is a row of kind « Règle ». **Name taken by the owner's rule**: the Notice « Vous avez déjà une règle nommée <nom>, et ce plugin en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer. » (« … et celle-ci porte le même nom » for a lone rule), **Importer** disabled, **Renommer la vôtre…** opening the rename sheet of `adestia-bibliotheque-agent-compagnons` with the title « Renommer votre règle <nom> », the same field, mentions, states and texts (« Le vôtre » → « La vôtre s'appelle maintenant <nouveau> »); after it, **Importer** is enabled.
+
+**E-11, « Les vôtres »**: the owner's rules of the active engine's rule zone, cards of kind « Règle » that open their text (Save, as today); no **+ Règle**.
+
+**States of this tranche**
+| Given | Then |
+|---|---|
+| E-40 on `codex-cli`, a plugin with a rule | the rule muted « Codex n'a pas de règle ciblée », the pill *Partiel sur ce moteur* (plugin tranche) |
+| E-41, a lone rule on `codex-cli` | its row and detail say « Codex n'a pas de règle ciblée »; **Importer** stays enabled (nothing lands, the import is recorded) |
+| E-41, renaming the owner's rule fails / name taken / offline | the rename sheet's states (`adestia-bibliotheque-agent-compagnons`) |
+| a member path very long | the landing line wraps, never truncated |
+| phone | the landing line under the name, as on desk |
+
+**Components**: no new element — the landing line is the Pick row / filecard `__line` style already used for a member's line; the Notice, the rename sheet and the kind chip « Règle » (`.adestia-state--kind`) exist (plugin and companions tranches). Verdict of the design-system keeper below.

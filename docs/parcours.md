@@ -588,6 +588,15 @@ Needs: B-44, B-45, B-50, B-52
 
 Needs: B-48, B-50
 
+**What the tranche `adestia-bibliotheque-regles` plays of this journey.** Steps 1 and 2 for rules (skills and agents were the plugin tranche's), step 3 for the landing lines. Its own steps, numbered for a tester:
+
+1. On `claude-code`, importing `style-ts`: E-40 lists the rule `typescript` with « .claude/rules/typescript.md »; the file holds `paths:` as in the catalogue.
+2. On `copilot-cli`, the same import: « .github/instructions/typescript.instructions.md · applyTo écrit depuis paths »; the file holds `applyTo: "src/**/*.ts,test/**/*.ts"`.
+3. On `codex-cli`: the rule muted « Codex n'a pas de règle ciblée », the skill landed in `.agents/skills`.
+4. The lone rule `commits` imports alone and lands in the same zone; on E-11 it is a row of kind « Règle ».
+5. With the owner's own `.claude/rules/commits.md`: E-41 says « Vous avez déjà une règle nommée commits … », **Renommer la vôtre…** renames it (« La vôtre s'appelle maintenant … »), then **Importer** passes. *Failure*: the rename sheet's own refusals.
+6. A turn on a file matching the rule's globs follows it on Claude and Copilot (the real run).
+
 ## Out of scope
 
 - **`adestia-bibliotheque` does not build**: a public registry or index of components; running a component's code on the server (Adestia extensions stay the door for code); publishing to a catalogue; Gemini CLI, Cursor; a semver resolver over tags; **converting an agent for Codex** (a feature for later); **a switch for hooks** (a feature for later); prompt files or commands as a kind of their own; editing a landed member from the interface (it is delivered, as today).
