@@ -547,7 +547,14 @@ Needs: B-synthese-1 to B-synthese-5
 
 Needs: B-42, B-43, B-44, B-46, B-48, B-49, B-50, B-52, B-53
 
-**What the tranche `adestia-bibliotheque-plugin` plays of these journeys.** P-25 steps 1, 2 (without the « autre dépôt » entry) and 4 (without dependencies), and step 6 for its gestures; P-9 as rewritten; P-29 step 2 for skills and agents. Removal in this tranche is the simple one: on E-40, **Retirer** → « Retirer <nom> ? » → **Retirer**, the page reads « Ce composant n'est plus importé. » and E-11 no longer lists it (P-28 with its three answers comes with `adestia-bibliotheque-dependances`). Failure paths: in E-42 an address refused or a repository that does not answer (« Impossible de joindre le dépôt ») — the owner corrects or removes it; in E-41 a clone that fails (the reason, **Réessayer**) and an import that fails (the reason, nothing landed: all or nothing) — the owner retries. From E-37 (Plugins), the line « Les plugins importés d'un catalogue sont dans Instructions » leads to E-11, where an owner looking for an imported plugin among Adestia's extensions is sent. Steps that name **Renommer le vôtre…** (P-26 step 2), dependencies, programs or updates are not played by it.
+**What the tranche `adestia-bibliotheque-plugin` plays of these journeys.** P-25 steps 1, 2 (without the « autre dépôt » entry) and 4 (without dependencies), step 6 for its gestures; P-9 as rewritten; P-29 step 2 for skills and agents. Steps that name **Renommer le vôtre…** (P-26 step 2), dependencies, programs or updates are not played by it. Its own steps, numbered so a tester can follow them:
+
+1. On E-11, **⋯** › **Gérer les catalogues…** opens E-42; **Ajouter un catalogue** with an address, a branch, the switch off; the row reads « Mises à jour signalées, installées quand vous voulez ». *Failure*: an address refused shows its sentence under the field; a repository that does not answer marks the row « Impossible de joindre le dépôt » — the owner corrects or removes it.
+2. **Importer** opens E-41: the catalogue's components, each plugin once; opening one shows « Ce qu'il apporte » with members that do not land greyed and their reason. *Failure*: a clone that fails shows its reason and **Réessayer**.
+3. **Importer** in the detail: the row reads « Importé »; closing the sheet, E-11 lists it under « Importés » with its pill. *Failure*: an import that fails says why, nothing landed; a name taken shows the notice and **Importer** stays disabled.
+4. Opening the row: E-40 shows its heading, « Ce qu'il apporte à l'agent » (each member opens its read-only file page) or « Son texte ».
+5. **Retirer** › « Retirer <nom> ? » › **Retirer**: the page reads « Ce composant n'est plus importé. »; back on E-11 the row is gone and its files are no longer in the engine's zones.
+6. From E-37 (Plugins), the line « Les plugins importés d'un catalogue sont dans Instructions » leads to E-11; E-9's Instructions tile counts the imported components.
 
 ### P-26 — Import an agent and its companions from a team catalogue
 *(`adestia-bibliotheque`)* The team's agents are eleven-line files pointing at a long definition and `steps/`, `templates/`, `tools/` folders.
