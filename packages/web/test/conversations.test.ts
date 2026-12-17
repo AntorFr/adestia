@@ -94,7 +94,7 @@ describe('titles', () => {
 
 describe('archived conversations (AD-desarchiver-1)', () => {
   const spy = (status: number, body: unknown) => {
-    const calls: { url: string; init?: RequestInit }[] = []
+    const calls: { url: string; init: RequestInit | undefined }[] = []
     const fetchImpl = ((url: string, init?: RequestInit) => {
       calls.push({ url, init })
       return respond(status, body)(url, init)
