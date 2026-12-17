@@ -22,15 +22,10 @@ No image of a competitor's screen was opened for this framing; what follows is f
 - **Codex**: `codex plugin marketplace add`, then `/plugins`; activation in `.codex/config.toml`; reviews plugin hooks by fingerprint before running them.
 - **APM** (`apm.lock.yaml`) and **Vercel skills** (`skills-lock.json`): lock the resolved commit and each landed file's hash, say « update available » and « modified locally »; APM translates agents per engine and asks `approve` for hooks.
 
-## Approaches for the screen (sketches: `docs/maquettes/esquisses/bibliotheque-formes.html`)
+## Approaches for the screen — decided by the owner, 2026-12-17
 
-They differ on one starting datum: **where imported packages are seen**.
-- **A — the current form kept**: the Catalogue pop-in (E-12) grows packages, per catalogue. Cheapest; but no place lists every import, dependencies across catalogues or updates together (P-27, P-28 read across catalogues).
-- **B — a Library page under Settings** (E-40, E-41, E-42), a tile on E-9 and a button on E-11; catalogues declared on the same page. One place for state, updates and dependencies; consistent with E-37 Plugins (same page shape). Costs a page and a route.
-- **C — fused into Instructions (E-11)**: file cards grouped under package headers. Files and packages in one list, but package state, update and dependencies have no room except group headers, and E-11 is about editing text.
+Three forms were compared in the first framing: **A** the pop-in kept and grown, **B** a Library page under Settings, **C** components folded into Instructions. The owner's review in session chose **none of the three**: **E-11 Instructions is redone** and sorts everything by origin (*Les vôtres*, *Importés*, *Fournies par Adestia*); a component opens its own page; **Importer** is a short sheet; the **catalogues** live in a window of their own, because components and catalogues are « two notions that have nothing to do with each other ». The page under Settings and the mixed page are set aside by that decision; the sketch of the three forms is withdrawn. The mockup `docs/maquettes/bibliotheque.html` is the one redrawn in session.
 
-**Recommended: B** — it is the only form where P-27 (updates across catalogues) and P-28 (who needs whom) are read in one place, and it reuses E-37's shape (principle 2). `[À TRANCHER]` — the form is Monsieur's (look and feel). A is set aside because it hides the cross-catalogue view; C because it mixes editing and package management.
+## Approaches for delivery — decided
 
-## Approaches for delivery
-
-Three, differing on **who places the files**: Adestia unpacks into the engine's zones (today), the engine mounts the plugin itself, or each driver chooses. Compared in `ARCHITECTURE.md` › AD-46 (Q1), with the recommendation (unpack, companions outside every zone) and the fact that would reverse it (a run per engine at the first tranche).
+Unpack into the engine's zones, companions outside every zone, links rewritten (AD-46, the owner's Q1); a real run per engine at the first tranche stays planned. The translation of an agent for Codex was offered and **declined** (AD-53): an agent is marked « non compatible avec Codex » there and its skills arrive.
