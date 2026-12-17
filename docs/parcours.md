@@ -568,7 +568,7 @@ Needs: B-46, B-47, B-49, B-50
 
 1. On E-41, **Remove package** opens a confirmation listing what leaves (the agent, 18 skills, the companions) and what stays because another import needs it (2 skills, each with who needs it) (B-45).
 2. The owner confirms: the files leave, the two shared skills stay, now counted by the other import only; E-40 no longer lists the plugin.
-3. Trying to remove one of the two remaining skills alone (Remove on its member row in E-41 of the other package, or on E-11) is refused with the name of the package that needs it.
+3. A member has no removal of its own: E-41 removes by package only, E-11 shows the member delivered (no Save, no delete), and the library route refuses removing a package another import depends on (409, with the names) — so the two shared skills leave only with the last package that counts them.
 
 Needs: B-45, B-50
 
