@@ -72,6 +72,7 @@ export class LibraryService {
   readonly #reach = new Map<string, { reachable: boolean; reason?: string }>()
   readonly #chains = new Map<string, Promise<unknown>>()
   readonly #counts = new Map<string, number>()
+  readonly #partials = new Map<string, boolean>()
 
   constructor(options: LibraryServiceOptions) {
     this.store = options.store
@@ -112,8 +113,40 @@ export class LibraryService {
         ...(reach.reason !== undefined ? { reason: reach.reason } : {}),
       })
     }
-    const imports = store.imports.map((entry) => ({ ...entry, state: entry.commit === '' ? 'pin-unknown' : 'current' }))
+    const imports = []
+    for (const entry of store.imports) {
+      imports.push({
+        ...entry,
+        state: entry.commit === '' ? 'pin-unknown' : 'current',
+        // One of its members has no landing on this engine: « Partiel sur ce moteur ».
+        partial: await this.#partial(store.catalogues, entry),
+      })
+    }
     return answer(200, { catalogues, imports })
+  }
+
+  /** Whether a member of the import, read at its pin, has no landing on this engine. Never fetches. */
+  async #partial(catalogues: readonly LibraryCatalogue[], entry: LibraryImport): Promise<boolean> {
+    if (!FULL_SHA.test(entry.commit) || !catalogues.some((candidate) => candidate.id === entry.catalogue)) return false
+    const dir = this.cloneDir(entry.catalogue)
+    const present = await exec('git', ['-C', dir, 'cat-file', '-e', `${entry.commit}^{commit}`], { timeout: GIT_TIMEOUT_MS }).then(
+      () => true,
+      () => false,
+    )
+    if (!present) return false
+    const engine = this.#engine()
+    const key = `${entry.catalogue}\0${engine.id}\0${entry.commit}\0${entry.kind}\0${entry.name}`
+    const known = this.#partials.get(key)
+    if (known !== undefined) return known
+    try {
+      const scan = await scanLibrary({ tree: await openTree(dir, entry.commit), catalogue: entry.catalogue, engine })
+      const found = findComponent(scan, entry.kind, entry.name)?.component
+      const partial = (found?.members ?? []).some((member) => member.landing !== undefined && 'reason' in member.landing)
+      this.#partials.set(key, partial)
+      return partial
+    } catch {
+      return false
+    }
   }
 
   async #countComponents(catalogue: LibraryCatalogue): Promise<number> {
