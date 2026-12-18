@@ -2,9 +2,8 @@
 
 Part of `docs/systemes/pages.md`. Screens: E-3 Section, E-4 Page (reader and editor), E-5 Page
 properties, E-6 Block settings, E-7 Collection page, E-8 Missing page, E-34 Block gallery, E-35
-Block data form. The screens that create and set up folders (E-36, E-38, E-39) are in
-`docs/systemes/pages/ecrans-creation.md`, the project summary (E-synthese-1, E-synthese-2) in
-`docs/systemes/pages/ecrans-synthese.md`. Journeys: P-4 to P-6, P-16 to P-20, P-22, P-23. Needs:
+Block data form, E-36 New from template, E-38 Create, E-39 Folder settings, E-synthese-1 and
+E-synthese-2 (the project summary). Journeys: P-4 to P-6, P-16 to P-20, P-22, P-23. Needs:
 B-17, B-23 to B-31, B-36 to B-40, B-entete-1. The shell's format, navigation, roles and shared
 states are in `docs/systemes/socle.md`.
 
@@ -148,12 +147,9 @@ reached by Tab before the editor text; on a phone, under 820 px, **Reload** wrap
 | editing, file deleted or moved | the same banner; **Reload** leads to E-8, the unsaved text goes with it (no copy is kept) |
 | editing, **Done** with the banner up | behaves as usual, including when the save is refused; once the editor has closed the page is followed again as in reading |
 | read-only editor state | not touched by the feed; the page refreshes as in reading |
-| long title | wraps in the title row; the banner is a separate row and keeps the column width |
 | Reload | immediate (the page was read when the banner rose): no loading, no failure |
 | the side read fails (server down, 401/403, 5xx) | nothing on screen; offline is E-32's; the next change retries; nothing is caught up when the server returns |
 | the side read answers 404 | the banner, then E-8 at Reload |
-| agent writes repeatedly, or the page is long | one read per batch, the latest answer wins; one banner |
-| the agent empties the page | shown as any empty page |
 | watch off | nothing |
 
 The banner and the save-time 409 line are two messages that may show together: the first is the
@@ -212,10 +208,6 @@ already in force writes nothing, so a default is written only when the user pick
 value. **Edit data** is a button alone at the foot of the popover, shown only for a block that
 declares `fields` and only where **Edit** is shown. `Segmented` has the `text` and `image` kinds
 (`app/ui/Segmented.tsx`).
-
-| Screen | Normal and extreme | Failure and absence |
-|---|---|---|
-| E-6 | a block with one `view` shows no *Look* group; a long title wraps in its field; `fr` help is longer than `en` and nothing is cut; a plugin block with many attributes scrolls inside the panel; an attribute or block with no label or picture shows its identifier / the text variant | a change that cannot be written leaves the block as it was and raises E-4's save-failed state, not a message in the popover; no loading or offline state of its own; read-only mode has no settings control |
 
 ## E-7 — Collection page
 
@@ -300,23 +292,295 @@ changed, **Apply** stays disabled. Texts: **Edit data** / « Modifier les donné
 **Add** / « Ajouter », "Writes:" / « Écrit : ». In this text "gallery" alone means E-34; the core
 block `gallery` (images) is written `gallery` in code type.
 
-## Redrawn core blocks (B-25)
+# Creating and setting up folders and pages
 
-`figures`, `list`, `table`, `callout`, `content` and `gallery` are drawn on the charter's tokens;
-both themes and the phone width wrap rather than scroll. `figures` `view=tiles` (also what an
-unknown value reads as) draws a tile per figure, label and caption under the value, with a
-`role="meter"` bar (`aria-valuemin=0`, `aria-valuemax=100`, `aria-valuenow`, `aria-valuetext` the
-value text) under a value that starts with a percentage; `view=inline` draws one wrapping line of
-"value label" pairs, no bar. `list` has `rows` | `cards` | `chips` over pages or written rows. The
-other four blocks have one drawing and no `view`. Reading never rewrites the page file.
+Screens E-36, E-38, E-39 and the **Folder** link. Journeys P-20, P-21, P-23; mock-ups `docs/maquettes/nouveau-modele.html`, `etat-projet-page.html`, `rename-e37.html`, `dossier-reglages.html`.
 
-## Components of the screens
+## E-36 — New from template
 
-The cards, pills, meters, table, sheet and field are the charter's: `Button`, `Sheet`, `Field`
-with `adestia-input`, `Segmented` (`text` and `image` kinds), `tableblock`. The **image card** (E-36)
-is a card with its picture above name and line, one of a `radiogroup`; the **state pill** says a
-word *and* an icon, never the tint alone (done, next, late, planned; High, Medium, Low; late is the
-dashed `--text-muted` outline, High the danger tone, Medium neutral, Low plain, never amber); the
-**figure tile** is a big number over a label, the three tiles of `progress` folding to one column
-by a container query; the **meter** is a bar with `role=progressbar` and its value in words.
-`adestia-card--static` is the card without hover or press. Chip and inline empty state are AD-13's.
+`app/NewFromTemplate.tsx` (the sheet, with E-3's button), `app/templates.ts` (seed sources, file
+name, store order), `styles/components.css` (image card), in the shared sheet. Choose a shipped
+template, name the page, create it in the folder and open it in editing (E-4). A page can also be
+created by asking the agent. Opened from the **New from template** button of E-3 (shown by E-3's
+rule: the folder in `writableFolders` and a template shipped), or from the **+** of E-38 on a
+creation's template.
+
+Content, top to bottom: the templates as cards (picture, name, one line; the first selected by
+default; arrow keys move, a click selects), a **Title** field (focused on open), **Cancel** and
+**Create** (the accent button). From the home the sheet has one more field, **Folder** (a native
+`select` in a `Field`, `.adestia-select`): the root first, labelled « Root » (fr « Racine »), when
+`''` is writable, otherwise the list opens on the first writable folder, then the other
+`writableFolders` in path order; the choice is kept only for that opening; the field is absent
+while the index has not answered (Create inert) and absent when opened from E-3 (the open folder
+is the place); with one writable folder it is still drawn, with that option. A creation opens
+directly on its template, listed in the plugin's `templates` key or not, without the gallery; the
+gallery opened from E-3 lists every core seed, **New page** included.
+
+| State | What is drawn | Notes |
+|---|---|---|
+| Loading | the shared loading row in place of the cards, **Create** inert | while the templates' files are read |
+| Template unreadable | the shared error line naming the template, with **Retry**; the other cards stay usable | from a creation: the card is replaced by « This template cannot be read » and Create is inert |
+| Ready | one card selected, empty title | **Create** is inert with an empty slug and says why under the field: « Give the page a title with at least one letter or digit. » (fr « Donnez à la page un titre d'au moins une lettre ou un chiffre. ») |
+| Name taken | « A page named "<slug>" already exists here. Choose another title. » (fr « Une page nommée "<slug>" existe déjà ici. Choisissez un autre titre. ») under the field, field in the error colour; from the home the folder is named: « … already exists in <folder>. … » (fr « … existe déjà dans <folder>. … ») | judged on the logical path across the union of stores (index) and on the `409` of the write; nothing written, focus back on the field; **Create** stays available |
+| Writing | **Create** inert with the shared busy mark | one write at a time |
+| Write refused | « The page could not be written. Try again. » (fr « La page n'a pas pu être écrite. Réessayez. »; with the Folder field: « … written in <folder>. … ») in the sheet, title kept, Create available again | any other failure of the `PUT`, offline included (E-32 shows above) |
+| Done | the sheet closes and E-4 opens the new page, read-write | the user lands where the forms (E-35) are |
+| No template | the E-3 button is not drawn | the core ships « Project summary » then « New page », so where the folder can be written the sheet always has a card |
+| One seed only (opened by **New page**) | the single card selected, with its name and line (« New page » / « An empty page, with just a title. »; fr « Nouvelle page » / « Une page vide, avec seulement un titre. »); no picture, no empty space; no Folder field; Create writes `<folder>/<slug>.md`; Name taken reads « already exists here » | the card is carried by the core, not read from a file, so Loading and Template unreadable do not apply |
+
+Keyboard: `Esc` closes (focus returns to the button), `Enter` in the field creates. Phone: the
+shared bottom sheet, cards in one column, a long name or line wraps, a long title scrolls in its
+field, the file name is cut at 80 characters. Texts in `en` and `fr` (« Nouveau depuis un modèle »,
+« Titre », « Créer », « Annuler »). Rights: Owner, User and Agent all write where the folder can be
+written; the button is hidden only where the folder cannot be written (a read-only store, a folder
+an app absorbs) or no template is shipped. A write is the page's write (AD-etat-projet-3); an
+error is a line inside the sheet, never a toast.
+
+**Model « Project summary »** is a core card (picture 160×72, name « Project summary », one line
+« A table of the projects of a folder ») that creates a page with `type: project-summary`, no
+`columns` (so the defaults), `scope: children` and a line of text; the title is the name typed.
+**« Project status »** (`project-management`) opens E-4 on a page with a summary section, a
+two-column band (progress and milestones, risks) and the timeline; the two written blocks start
+empty with a sentence that names **Edit data**.
+
+## E-38 — Create
+
+`app/CreateEntry.tsx` (the **+** or the buttons, the name sheet, the call to `POST /api/folders`;
+the typed name goes through `slugOf` and a name it reduces to nothing leaves Create disabled),
+`app/Creations.tsx` (the declared list, the buttons), `app/creations.ts` (core table, merge with
+enabled plugins, scoping), `app/RenameFolder.tsx`, reusing `EmptyState`, the shared sheet and E-36.
+
+**Places.** The main one is the **+** (B-32): (a) on E-2, with tiles or without, beside the « Ask »
+button, outside the hero (a skin that replaces the hero does not remove it); (b) in the E-3 header,
+beside **New from template**, which stays as the template shortcut. The complement: (c) E-2 with no
+tile and no section but Settings keeps « Nothing to show yet. » (fr « Rien à afficher pour
+l'instant. ») and shows the entry buttons (at least **New folder**) and one line « or turn a plugin
+on in Settings » (fr « ou activez un plugin dans les Réglages »), where « Settings » links to the
+Plugins page (E-37); a folder created from here ends this state, and the buttons are hidden while
+the list is open; (d) E-3 empty (« This section holds nothing yet »): the entries of the folder as
+buttons. The **+** is drawn whenever the list for the place is not empty; the list is empty only on
+a read-only root or folder, where nothing is drawn (every entry creates a page or a folder, so
+each needs the write right). On the home, **New folder** is drawn only when `''` is in
+`writableFolders`, a `template` button only when at least one folder is; on a read-only root E-2
+keeps « Nothing to show yet. » and the hint to edit the configuration.
+
+**List.** A sheet titled « Create » (fr « Créer »; centred on a desk, a bottom sheet on a phone) of
+**Action rows** (`.adestia-action-row`, `app/Creations.tsx`), one per line; choosing one closes the
+list and does what the button does. The buttons are the same list everywhere, filtered by where
+they are valid (`home`, `folder`) and, in a folder, by `writableFolders`; the same rows are the
+buttons of the empty states, which keep `EmptyState` and its text line. The **+** is a ghost
+`Button` with the `plus` icon and the `aria-label` « New… » (fr « Nouveau… »).
+
+**Buttons.** Icon, label, one line. Core: **New folder** (fr « Nouveau dossier », `folder-plus`,
+valid on the home and in a folder, where it makes a sub-folder) and **New page** (B-nouvelle-page-1;
+fr « Nouvelle page », `file-text`, the default creation icon; line « An empty page, with just a
+title. »; valid in a folder only, and only where the folder can be written, never on the home).
+Plugin buttons come from enabled plugins only and carry the plugin's name as a caption when two
+buttons in the list being drawn share a label; a plugin's `icon` is a name of the closed icon set,
+a name outside it (or none) falling back to the plain page icon. Wording: en « New folder », « Folder
+name », « Create », « Cancel », « Rename », « Root », « Task list », « Journal », « New page »; fr
+« Nouveau dossier », « Nom du dossier », « Créer », « Annuler », « Renommer », « Racine », « Liste de
+tâches », « Journal », « Nouvelle page ».
+
+**What a button does.** `folder` (core only): the folder-name sheet. `template`: opens E-36 on that
+template, in the open folder or, from the home, with the **Folder** field. **New page** is a
+`template` button on the core seed `core/page`, opened without the Folder field. A line never
+fills the composer or asks the agent.
+
+**Folder-name sheet** (`ui/NameSheet` with a `submitLabel`): `Sheet` + `Field` (error with its alert
+icon) + two `Button`s. Entering a name that the slug rule refuses shows « this name cannot be
+used » under the field; a name taken, in any store, is refused under the field and nothing is
+written. While writing the button is busy and inert, the field read-only. A write refused leaves
+the sheet open with the existing « write refused » line.
+
+**States of the list.** Until `writableFolders` has answered the **+** is not drawn; an index in error leaves it absent. Offline: the list opens (local data); writing fails with « write refused », the sheet staying open. Extreme: the list scrolls inside the sheet, long labels wrap, two identical labels each carry their plugin's name. A Journal creation opens its cover page beside a folder that does not exist yet; the first entry creates the folder.
+
+### Rename (B-35)
+
+**Control.** A text button with the `pencil` icon and the label **Rename** in the E-3 header, after
+**+** and **New from template**; on a phone it keeps its icon and its accessible name and drops the
+visible word (`.adestia-btn__word` hidden). It is drawn by `canRename`: the folder and its parent in
+`writableFolders`, the folder in `folders` (an address typed for a folder that does not exist shows
+the usual empty state, no control), and `ownerOf` empty (never on a folder an active app owns), so
+it is never shown to meet a 403.
+
+**Sheet.** The folder-name sheet in rename mode, title « Rename folder », the field preset to the
+last segment only (the parent path above it as plain `--text-muted` text, not editable), text
+selected on open (`data-autofocus`), buttons **Rename** and **Cancel**. Rename is disabled while
+the field is empty or its slug equals the current last segment, or while the request runs. Enter
+confirms, Escape closes; focus returns to the Rename control. The sheet sends the **slug** of the
+typed name. Errors, under the field, the sheet staying open: 409 « name already taken » (also for a
+name taken in another store), 400 the slug rule's message, 422 the server's reason in words
+(« this folder is named in the configuration », « several stores hold this folder »), 403 « this
+folder cannot be written », 404 « this folder no longer exists » with **Close**, any other failure
+« Something went wrong. Try again. » (fr « Une erreur est survenue. Réessayez. ») with **Retry**.
+Offline: the same generic line (E-32 shows the banner), the typed name kept, nothing written.
+
+**After.** The sheet closes, the shell opens E-3 at the new path (the tab, if the folder was open
+in one, is rewritten, and every tab of a page inside it too) and reads the index again. If
+`unrewritten` is above zero, a notice under the E-3 header, `.adestia-notice` (`ui/Notice.tsx`:
+`role="status"`, the `triangle-alert` icon, `--text` on the `--warning` tint, buttons under the
+sentence below 820 px, no animation), says « 2 pages still point to the old name » (fr « 2 pages
+pointent encore vers l'ancien nom ») with a **Details** button (neutral `--sm`, `aria-expanded`,
+`aria-controls`) that unfolds a column of links to the pages (each target at least 24×24 px,
+wrapping) and **Close**; it stays until closed or until the user leaves E-3, and is not a toast.
+The route answers a count, not a list, so the shell finds the pages by reading the pages the index
+lists (eight at a time, the first 400 at most, stopping at the count) for a path link into the old
+folder; the list can be shorter than the count and says so when it finds none. `unrewritten` of
+zero draws nothing. Roles: Owner and User alike. Extreme: a long name wraps in the field and is cut
+by the slug rule's length limit; a folder of thousands of pages shows the busy state until the
+answer, and a refusal never leaves the sheet half-applied.
+
+## E-39 — Folder settings
+
+`app/FolderSettings.tsx` (reads the folder's entry of the index, passed by `Canvas.tsx`; writes to
+`PUT /api/folders/settings`), the shared sheet, and three components under `app/ui/`: the **setting
+row** (`SettingRow.tsx`: label, optional help, control), the **icon picker** (`IconPicker.tsx`) and
+the **colour picker** (`HuePicker.tsx`), each entered in `docs/charte.md` § 4 and styled in
+`components.css`; the Cancel / Save row reuses `.adestia-sheet__foot`.
+
+**Places.** **Folder settings** (icon `sliders-horizontal`, not the gear of the app's settings; fr
+« Réglages du dossier ») sits in the E-3 header action row, drawn only where the folder is in
+`writableFolders` (the settings file lives in the folder). E-3 reached by `?classic` offers it too,
+so the choice can always be undone from the interface.
+
+**The Folder link** (B-39, B-40): drawn by the shell, not by a plugin, one component with the
+`folder-open` icon in its own row at the top of the body (the folder's name on the left, the link on
+the right), when the page shown on E-4 is a folder's replacement page and on the screen of a plugin
+that owns the folder, never floating alone. Label **Folder** / fr **Dossier**, target
+`#/section/<folder>?classic`; absent on any other page or screen; shown to everybody, including in a
+read-only folder (it only navigates). On E-4 it carries the folder's displayed name as tooltip; if
+the replacement page cannot be read (refused or missing), E-4 shows E-8 and the link is drawn there
+too. A replacement page that points at a missing file opens the classic E-3 with no error screen and
+no message.
+
+**The sheet** (a bottom sheet on a phone). Fields, top to bottom, with their exact labels (fr in
+brackets):
+
+- **Name shown** [Nom affiché]: a text field preset to the current display name; empty = the
+  folder's own name. Help « Empty shows the folder's own name. » [« Vide : le nom du dossier. »]
+- **Icon** [Icône]: a radiogroup with a first choice **None** [Aucune] and the six folder
+  pictograms of `FOLDER_ICONS` (`sliders-horizontal`, `file-text`, `image`, `list`, `plus`,
+  `pen-line`), not the whole icon set; a single Tab stop, arrows choose. The stored name is drawn
+  as that pictogram, never as its raw text.
+- **Colour** [Couleur]: a radiogroup of the twelve `--adestia-hue-*` tokens plus **None** [Aucune],
+  each swatch named by its hue (never a hex).
+- **Show attachments** [Afficher les pièces jointes]: a switch, on by default.
+- **Replacement page** [Page de remplacement]: a choice among the folder's own pages and
+  **None — the classic view** [Aucune — la vue classique]. Help « Opening the folder shows this page.
+  The classic view stays one link away. » [« Ouvrir le dossier montre cette page. La vue classique
+  reste à un lien. »]
+- If the folder declares a plugin `app:`, a read-only line « Opens as the *journal* screen »
+  [« S'ouvre comme l'écran *journal* »] and the help adds « It is behind that screen. » [« Elle
+  passe après cet écran. »]; `app:` is shown, never edited, there.
+- **Cancel** [Annuler], **Save** [Enregistrer]. Escape and Cancel change nothing.
+
+States: *normal*; *empty* (a folder with no setting yet: name = the folder's own name, icon None,
+colour None, attachments on, replacement None; Save is enabled); *loading* (the button exists only
+once the index has answered, so the sheet opens with its data); *saving* (« Saving… » [«
+Enregistrement… »], Save disabled, Cancel stays); *write refused* (error line « The settings could
+not be written. Try again. » [« Les réglages n'ont pas pu être écrits. Réessayez. »], the sheet
+stays with its entries); *permission refused* (401/403 at Save: « You can no longer change this
+folder. » [« Vous ne pouvez plus modifier ce dossier. »], Save disabled); *revision conflict* (« The
+folder settings changed. Reload » [« Les réglages du dossier ont changé. Recharger »]; the button
+re-reads the file into the fields); *offline* (the sheet stays open and keeps the entries, Save
+disabled with « You are offline. » [« Vous avez perdu la connexion. »], enabled again when the
+connection returns); *the folder has no page* (the replacement choice is disabled and says « This
+folder holds no page yet. » [« Ce dossier ne contient encore aucune page. »]); *the saved
+replacement page is missing* (the choice opens on a first entry « *name* (missing) » [« *nom*
+(introuvable) »], selected, so Save does not clear it silently; choosing **None** or another page
+replaces it); *extreme* (a long name, a long page title and a folder of dozens of pages never widen
+the sheet: texts truncate on one line with the full text in the tooltip, the page choice scrolls
+inside its own list). Light and dark, desk and phone.
+
+
+# The project summary
+
+Screens E-synthese-1 and E-synthese-2; journey P-synthese-1; mock-up `docs/maquettes/synthese-projets.html`.
+
+Both are drawn by the core like E-7: the layout registered for `project-summary` in
+`useContributions.ts`, before the plugins', in `app/Synthese.tsx` (`SyntheseLayout`),
+`synthese.ts`, `app/SyntheseSettings.tsx`, `styles/synthese.css`. Light and dark, desk and phone.
+
+## E-synthese-1 — Project summary
+
+The page's own text first, then a toolbar, then the table. The toolbar is one line: the page
+title on the left, **Table settings** (icon `sliders-horizontal`, only where the page can be
+written) on its right, then in the same band the count (« 7 projects », « 1 project », « 3 of 7
+projects » when a filter hides some), **Filter** (opens a row of filter chips; each chip is one
+column, its condition and a remove `×`) and the chips.
+
+**Sort.** Header cells are buttons: a click cycles ascending → descending → none (`aria-sort` and
+an arrow icon, `arrow-up` turned half a turn when descending, say it); one column sorts at a time;
+empty values go last whichever the direction. Text sorts by locale, number numerically, date by
+its ISO text, list by the order of its values. **Filters**: text *contains*; number *from … to …*;
+date *from … to …*; list *one or more values* plus *Other* (values outside the list) and *Empty*;
+all filters apply together. Sort and filter are view state (AD-synthese-5): kept in memory per
+summary page for the session, so opening a project and pressing the browser's back returns to
+the same view; the scroll position is the browser's own. A reload loses them.
+
+**Cells.** The **Name** cell is a link to `#/page/<path>` (with `?store=` when two stores hold it),
+always first, never defined. The **Status** column draws the `adestia-stat` tone chip (`toneOf`),
+never a bare word; a date reads in the reader's language; a number is right-aligned. On a phone
+the table scrolls sideways under a frozen Name column; nothing wraps into a card. The table is
+the charter's `tableblock` look (`--surface`, `--border`, `--text-sm`): one row per project,
+sticky header, row height `--space-8`, no zebra, drawn whole (500 rows scroll and sort without a
+visible stall; no virtualisation).
+
+**Editable cells** (B-synthese-5). At rest a desk cell is a plain value with a dotted underline
+that tells it can be changed; a read-only cell has neither underline nor affordance. The control
+opens on hover or focus, always on a phone: a text, number or date input (confirmed by Enter or
+blur, cancelled by Escape) or, for a list, the shared select with the list's values. States of
+a cell: *rest*; *editing*; *saving* (the cell's own spinner, disabled); *refused* (the control
+stays open, `--danger` border, alert icon and the reason under it: « Not a number » [Pas un
+nombre], « Not a date (YYYY-MM-DD) » [Pas une date (AAAA-MM-JJ)], « Not in the list » [Hors de la
+liste]); *write refused* (« Write refused » [Écriture refusée]) and *revision conflict* (« This
+page changed. Reload ») say so in the cell and leave the old value; *read-only* (a column not
+editable, a page the user may not write, the offline state with E-32 as the explanation). A value
+already on a page outside the list is shown as written with a small « outside the list » [hors
+liste] mark and its cell opens on the list. Between a save and the index refresh the cell keeps
+the saved value; if the write is then refused the old value returns with the reason.
+
+**States of the screen.** *loading* (the index is not there yet: the shared line « Loading… », no
+table); *empty scope* (« No project here. » [Aucun projet ici.] with the scope named on a second
+line, « Direct children » / « Whole depth » [Enfants directs / Toute profondeur]; with scope
+`space`, « No project in this space. » [Aucun projet dans cet espace.]); *filtered to nothing* (« No
+project matches. » [Aucun projet ne correspond.] with **Clear filters** [Effacer les filtres]);
+*normal*; *unreadable column line* (a reference notice, warning icon and words, above the table:
+« Column line n is unreadable and is left out: <the line as written> » [La ligne de colonne n est
+illisible et laissée de côté : …], the column absent); *unknown scope* (the page reads as
+`children` and says « Unknown scope « x »: showing direct children » [Portée « x » inconnue :
+enfants directs affichés] in the same place); *no column defined* (Name plus `project-status`,
+`start`, `due`); *index failed or not answering after loading* (« Something went wrong. Try
+again. » [Une erreur est survenue. Réessayez.] with **Retry** [Réessayer], no table); *offline*
+after a first load (the last list is kept, every cell read-only, E-32 above); *permission
+refused* to read the page (E-8, no table); *extreme* (a Name longer than the column wraps on at
+most two lines, the full title in the tooltip; a long value truncates on one line with the full
+text in the tooltip; many columns scroll sideways under the frozen Name). Roles: whoever reads the
+page sees the table; whoever may write a project's page edits its cells; whoever may write the
+summary page sees **Table settings**.
+
+## E-synthese-2 — Table settings
+
+The shared sheet (a bottom sheet on a phone), titled **Table settings** [Réglages du tableau].
+**Scope** [Portée]: a radiogroup *Direct children* [Enfants directs] / *Whole depth* [Toute
+profondeur] / *Whole space* [Tout l'espace], each with a one-line help (« Only the projects
+directly under this page » [Seulement les projets directement sous cette page], « Every project
+under this page, at any depth » [Tous les projets sous cette page, à toute profondeur], « Every
+project of the space » [Tous les projets de l'espace]). **Columns**: one row per column —
+**Field** (text; suggests the keys found on the projects of the scope; the three defaults are
+offered by their names), **Name**, **Type** (select: Text, Number, Date, List), **Values** (only for
+List: the token entry, one value per token, an empty list refused), **Editable** (a switch), move
+up / down (and a grip to drag on a desk), remove; **Add column** [Ajouter une colonne] at the end.
+Refusals under the row: « Two columns on one field » [Deux colonnes sur un même champ], « A name is
+needed » [Il faut un nom], « A field is needed » [Il faut un champ], « Add at least one value »
+[Ajoutez au moins une valeur], « « | » cannot be used here » [« | » est interdit ici].
+**Cancel** / **Save**; Escape and Cancel change nothing, and **nothing is applied before Save** (no
+live preview). Saving writes `scope` and `columns` in the summary page's frontmatter
+(AD-synthese-2, AD-synthese-4); *saving*, *write refused* (« Write refused »), *revision conflict*
+(« This page changed. Reload » [Cette page a changé. Rechargez]) and *offline* behave as the
+folder-settings sheet (E-39), the errors under the
+footer, the sheet staying open with its edits. With no column defined the sheet shows the three
+default columns as rows (`project-status` named Status, `start`, `due`), none editable. No loading
+state: the page is already read. Extreme: long names truncate on one line with the full text in the
+tooltip; thirty columns scroll inside the sheet.

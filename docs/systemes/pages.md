@@ -11,9 +11,7 @@ plugins use to add blocks, layouts and creations is in `docs/systemes/plugins/ex
 
 | Page | Holds |
 |---|---|
-| `docs/systemes/pages/ecrans.md` | E-3 Section, E-4 Page (reader, editor, follow the agent, move), E-5, E-6, E-7, E-8, E-34 gallery, E-35 block form |
-| `docs/systemes/pages/ecrans-creation.md` | E-36 New from template, E-38 Create and Rename, E-39 Folder settings and the Folder link |
-| `docs/systemes/pages/ecrans-synthese.md` | E-synthese-1 Project summary, E-synthese-2 Table settings |
+| `docs/systemes/pages/ecrans.md` | E-3 Section, E-4 Page (reader, editor, follow the agent, move), E-5, E-6, E-7, E-8, E-34 gallery, E-35 block form, E-36 New from template, E-38 Create and Rename, E-39 Folder settings, E-synthese-1, E-synthese-2 |
 | `docs/systemes/pages/grammaire.md` | the markdown grammar, `:::` directives, the block vocabulary, reserved attributes, diagnostics |
 | `docs/systemes/pages/donnees.md` | page, page index, collection, project summary, folder settings, templates, creations, brief, folder routes and their files |
 
