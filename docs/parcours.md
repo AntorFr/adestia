@@ -593,7 +593,7 @@ Needs: B-44, B-45, B-50, B-52
 
 1. On `claude-code`: `.claude/skills`, `.claude/agents`, `.claude/rules` with `paths:`. On `copilot-cli`: `.github/skills`, `.github/agents`, `.github/instructions/*.instructions.md` with `applyTo`.
 2. On `codex-cli`: skills in `.agents/skills`; an agent is shown **« non compatible avec Codex »** and not landed, its skills arrive; a path-targeted rule is shown « Codex n'a pas de règle ciblée ».
-3. In each case the component's page says where each member landed or why not; the epic's criterion is played on each engine (a plugin of about twenty skills, an agent with companions — on Codex, the agent marked not compatible and its skills used —, one update, one removal).
+3. In each case the component's page says where each member landed or why not; the epic's criterion is played on each driver, on the files, with no engine running (owner, 2026-12-18): a plugin of about twenty skills and an agent with companions land where each engine's documentation says it reads them (on Codex, the agent marked not compatible and its skills landed), every rewritten link leads to a file that exists, then one update and one removal.
 
 Needs: B-48, B-50
 
