@@ -86,12 +86,15 @@ async function api(method: string, path: string, body?: unknown): Promise<{ stat
 
 const declare = (repo: string, id: string, ref = 'main') =>
   api('POST', '/api/instruction-catalogues', { repo: `file://${repo}`, ref, id })
-const importItem = (id: string, itemPath: string) =>
-  api('PUT', `/api/instruction-catalogues/${id}/items/${itemPath}`)
-const withdrawItem = (id: string, itemPath: string) =>
-  api('DELETE', `/api/instruction-catalogues/${id}/items/${itemPath}`)
-const refresh = (id: string) => api('POST', `/api/instruction-catalogues/${id}/refresh`)
-const items = async (id: string) => (await api('GET', `/api/instruction-catalogues/${id}/items`)).json.items as any[]
+// The library's component routes (AD-55): an item `skills/<n>` is the component skill/<n>, `<n>.agent.md` agent/<n>.
+const componentOf = (itemPath: string) =>
+  itemPath.startsWith('skills/') ? `skill/${itemPath.slice('skills/'.length)}` : `agent/${itemPath.replace(/\.agent\.md$/, '')}`
+const importItem = (id: string, itemPath: string) => api('PUT', `/api/library/components/${id}/${componentOf(itemPath)}`)
+const withdrawItem = (id: string, itemPath: string) => api('DELETE', `/api/library/components/${id}/${componentOf(itemPath)}`)
+// What a catalogue offers, from the library's route: the component's name and kind, whether it is imported.
+const items = async (id: string) => (await api('GET', `/api/library/catalogues/${id}/components`)).json.components as any[]
+const importedOf = async () =>
+  ((await api('GET', '/api/library')).json.imports as { catalogue: string; kind: string; name: string }[]).map((e) => `${e.catalogue}/${e.kind}/${e.name}`).sort()
 const read = (path: string) => readFile(join(workspace, path), 'utf8')
 
 beforeEach(async () => {
@@ -115,7 +118,7 @@ describe('B-declare: a list of catalogue repositories, kept by the instance, not
     await reboot()
     const listed = (await api('GET', '/api/instruction-catalogues')).json
     expect(listed).toEqual({
-      catalogues: [{ id: 'core', repo: `file://${repo}`, ref: 'main', hasToken: false, imports: [] }],
+      catalogues: [{ id: 'core', repo: `file://${repo}`, ref: 'main', hasToken: false, autoUpdate: false }],
     })
   })
 
@@ -181,12 +184,12 @@ describe('B-browse: the grain is the item, found by the shape of the files', () 
     await boot()
     await declare(repo, 'core')
     const listed = await items('core')
-    const summary = listed.map((i) => `${i.kind}:${i.itemPath}:${i.imported}`).sort()
+    const summary = listed.map((i) => `${i.kind}:${i.name}:${i.imported}`).sort()
     expect(summary).toEqual([
-      'agent:scout.agent.md:false',
-      'instruction:CLAUDE.md:false',
-      'skill:deep/er/beta:false',
-      'skill:skills/alpha:false',
+      'agent:scout:false',
+      'instruction:CLAUDE:false',
+      'skill:alpha:false',
+      'skill:beta:false',
     ])
     expect(await exists(join(workspace, '.claude/skills/alpha'))).toBe(false)
     expect(await exists(join(workspace, '.claude/agents/scout.md'))).toBe(false)
@@ -195,14 +198,14 @@ describe('B-browse: the grain is the item, found by the shape of the files', () 
   it('a repository that cannot be reached says so and offers nothing', async () => {
     await boot()
     await declare(join(root, 'does-not-exist'), 'ghost')
-    const response = await api('GET', '/api/instruction-catalogues/ghost/items')
+    const response = await api('GET', '/api/library/catalogues/ghost/components')
     expect(response.status).toBe(502)
     expect(typeof response.json.error).toBe('string')
   })
 
   it('an unknown catalogue is a 404, not an empty list', async () => {
     await boot()
-    expect((await api('GET', '/api/instruction-catalogues/nope/items')).status).toBe(404)
+    expect((await api('GET', '/api/library/catalogues/nope/components')).status).toBe(404)
   })
 
   it('a repository holding no instruction at all lists no item', async () => {
@@ -223,8 +226,7 @@ describe('B-import: importing copies the item into the folder the active engine 
     await boot()
     await declare(repo, 'core')
     const done = await importItem('core', 'skills/alpha')
-    expect(done.status).toBe(200)
-    expect(done.json.landedAt).toBe('.claude/skills/alpha')
+    expect(done.status).toBe(201)
     expect(await read('.claude/skills/alpha/SKILL.md')).toContain('ALPHA-BODY-1')
     expect(await read('.claude/skills/alpha/references/notes.md')).toContain('REF-NOTES')
     // A physical copy, not a link into the clone.
@@ -233,8 +235,8 @@ describe('B-import: importing copies the item into the folder the active engine 
     // Only the chosen item.
     expect(await exists(join(workspace, '.claude/skills/beta'))).toBe(false)
     const listed = await items('core')
-    expect(listed.find((i) => i.itemPath === 'skills/alpha').imported).toBe(true)
-    expect(listed.find((i) => i.itemPath === 'skills/beta').imported).toBe(false)
+    expect(listed.find((i) => i.name === 'alpha').imported).toBe(true)
+    expect(listed.find((i) => i.name === 'beta').imported).toBe(false)
   })
 
   it('an agent lands under .claude/agents on a claude-code instance', async () => {
@@ -242,11 +244,11 @@ describe('B-import: importing copies the item into the folder the active engine 
     await boot()
     await declare(repo, 'core')
     const done = await importItem('core', 'scout.agent.md')
-    expect(done.status).toBe(200)
+    expect(done.status).toBe(201)
     expect(await read('.claude/agents/scout.md')).toContain('SCOUT-BODY')
   })
 
-  it('the copy is not a live view: upstream moves, the copy stays until a refresh', async () => {
+  it('the copy is not a live view: upstream moves, the copy stays where it was', async () => {
     // Fails if the import were a link or a read on demand.
     const repo = await makeRepo(root, 'core', { 'skills/alpha/SKILL.md': skill('alpha', 'OLD-BODY') })
     await boot()
@@ -271,9 +273,9 @@ describe('B-import: importing copies the item into the folder the active engine 
     await writeFile(join(root, 'secret.md'), '---\nname: secret\ndescription: s\n---\nTOP-SECRET\n')
     await boot()
     await declare(repo, 'core')
-    const response = await api('PUT', '/api/instruction-catalogues/core/items/..%2F..%2Fsecret.md')
+    const response = await api('PUT', '/api/library/components/core/skill/..%2F..%2Fsecret')
     expect([400, 404]).toContain(response.status)
-    const response2 = await api('PUT', '/api/instruction-catalogues/core/items/skills/../../secret.md')
+    const response2 = await api('PUT', '/api/library/components/core/skill/../../secret.md')
     expect([400, 404]).toContain(response2.status)
     expect(await exists(join(workspace, '.claude/skills/secret'))).toBe(false)
   })
@@ -313,9 +315,8 @@ describe('B-import: importing copies the item into the folder the active engine 
     await declare(repo, 'core')
     await importItem('core', 'skills/alpha')
     await reboot()
-    const catalogue = (await api('GET', '/api/instruction-catalogues')).json.catalogues[0]
-    expect(catalogue.imports.map((i: any) => i.itemPath)).toEqual(['skills/alpha'])
-    expect((await items('core')).find((i) => i.itemPath === 'skills/alpha').imported).toBe(true)
+    expect(await importedOf()).toEqual(['core/skill/alpha'])
+    expect((await items('core')).find((i) => i.name === 'alpha').imported).toBe(true)
   })
 })
 
@@ -360,10 +361,11 @@ describe('B-driver: compatibility is bounded by the zones the ACTIVE driver decl
     const repo = await makeRepo(root, 'core', { 'scout.agent.md': agent('scout', 'S') })
     await boot()
     await declare(repo, 'core')
-    expect((await items('core'))[0].importable).toBe(true)
+    expect((await items('core'))[0].members[0].landing).toEqual({ path: '.claude/agents/scout.md' })
+    expect((await importItem('core', 'scout.agent.md')).status).toBe(201)
   })
 
-  it('on codex-cli an agent is listed but cannot be imported (422), nothing is written; a skill still can', async () => {
+  it('on codex-cli an agent is listed without a landing, « codex-incompatible », nothing is written; a skill still lands', async () => {
     driverId = 'codex-cli'
     const repo = await makeRepo(root, 'core', {
       'scout.agent.md': agent('scout', 'S'),
@@ -372,80 +374,19 @@ describe('B-driver: compatibility is bounded by the zones the ACTIVE driver decl
     await boot()
     await declare(repo, 'core')
     const listed = await items('core')
-    expect(listed.find((i) => i.kind === 'agent').importable).toBe(false)
-    expect(listed.find((i) => i.kind === 'skill').importable).toBe(true)
-    expect((await importItem('core', 'scout.agent.md')).status).toBe(422)
+    expect(listed.find((i) => i.kind === 'agent').members[0].landing).toEqual({ reason: 'codex-incompatible' })
+    expect(listed.find((i) => i.kind === 'skill').members[0].landing).toEqual({ path: '.agents/skills/alpha' })
     expect(await exists(join(workspace, '.claude/agents'))).toBe(false)
     expect(await exists(join(workspace, '.codex/agents'))).toBe(false)
-    expect((await api('GET', '/api/instruction-catalogues')).json.catalogues[0].imports).toEqual([])
-    expect((await importItem('core', 'skills/alpha')).status).toBe(200)
+    expect(await importedOf()).toEqual([])
+    expect((await importItem('core', 'skills/alpha')).status).toBe(201)
   })
 })
 
-describe('B-reload: refresh on demand, per catalogue, and at boot', () => {
-  it('refresh re-copies what was imported, without a restart', async () => {
-    const repo = await makeRepo(root, 'core', { 'skills/alpha/SKILL.md': skill('alpha', 'OLD-BODY') })
-    await boot()
-    await declare(repo, 'core')
-    await importItem('core', 'skills/alpha')
-    await commitFiles(repo, { 'skills/alpha/SKILL.md': skill('alpha', 'NEW-BODY') }, 'change')
-    const done = await refresh('core')
-    expect(done.status).toBe(200)
-    expect(done.json.refreshed).toEqual(['skills/alpha'])
-    expect(await read('.claude/skills/alpha/SKILL.md')).toContain('NEW-BODY')
-    expect(await read('.claude/skills/alpha/SKILL.md')).not.toContain('OLD-BODY')
-  })
-
-  it('refresh touches only that repository: another catalogue, a non-imported item and a local file stay as they were', async () => {
-    const one = await makeRepo(root, 'one', {
-      'skills/alpha/SKILL.md': skill('alpha', 'ONE-OLD'),
-      'skills/gamma/SKILL.md': skill('gamma', 'GAMMA-OLD'),
-    })
-    const two = await makeRepo(root, 'two', { 'skills/beta/SKILL.md': skill('beta', 'TWO-OLD') })
-    await boot()
-    await mkdir(join(workspace, '.claude/skills/mine'), { recursive: true })
-    await writeFile(join(workspace, '.claude/skills/mine/SKILL.md'), skill('mine', 'LOCAL'))
-    await declare(one, 'one')
-    await declare(two, 'two')
-    await importItem('one', 'skills/alpha')
-    await importItem('two', 'skills/beta')
-    await commitFiles(
-      one,
-      { 'skills/alpha/SKILL.md': skill('alpha', 'ONE-NEW'), 'skills/gamma/SKILL.md': skill('gamma', 'GAMMA-NEW') },
-      'change',
-    )
-    await commitFiles(two, { 'skills/beta/SKILL.md': skill('beta', 'TWO-NEW') }, 'change')
-    await refresh('one')
-    expect(await read('.claude/skills/alpha/SKILL.md')).toContain('ONE-NEW')
-    expect(await read('.claude/skills/beta/SKILL.md')).toContain('TWO-OLD')
-    expect(await exists(join(workspace, '.claude/skills/gamma'))).toBe(false)
-    expect(await read('.claude/skills/mine/SKILL.md')).toContain('LOCAL')
-  })
-
-  it('refreshing a catalogue with nothing imported refreshes nothing; an unknown one is a 404', async () => {
-    const repo = await makeRepo(root, 'core', { 'skills/alpha/SKILL.md': skill('alpha', 'A') })
-    await boot()
-    await declare(repo, 'core')
-    const done = await refresh('core')
-    expect(done.status).toBe(200)
-    expect(done.json.refreshed).toEqual([])
-    expect((await refresh('nope')).status).toBe(404)
-  })
-
-  it('a refresh while the repository is gone leaves the copies where they were', async () => {
-    // What the call answers is a gap in the need (see the report); the copies are not.
-    const repo = await makeRepo(root, 'core', { 'skills/alpha/SKILL.md': skill('alpha', 'KEPT-BODY') })
-    await boot()
-    await declare(repo, 'core')
-    await importItem('core', 'skills/alpha')
-    await rm(repo, { recursive: true, force: true })
-    await refresh('core')
-    expect(await read('.claude/skills/alpha/SKILL.md')).toContain('KEPT-BODY')
-  })
-
-  it('at boot the imported items are still there, and carry the content the repository has by then', async () => {
-    // The need: reload at boot AND by button. Fails if a restart drops the
-    // copies, or leaves yesterday's content.
+describe('B-reload: at boot an import comes back from its pin, never from the head of the ref', () => {
+  it('at boot the imported items are still there, and carry the content of the commit they were pinned to', async () => {
+    // AD-47: a restart never moves a copy to the head of the ref. Fails if a
+    // restart drops the copies, or takes the repository's later content.
     const repo = await makeRepo(root, 'core', {
       'skills/alpha/SKILL.md': skill('alpha', 'OLD-BODY'),
       'scout.agent.md': agent('scout', 'SCOUT-OLD'),
@@ -462,8 +403,9 @@ describe('B-reload: refresh on demand, per catalogue, and at boot', () => {
     await reboot()
     expect(await exists(join(workspace, '.claude/skills/alpha/SKILL.md'))).toBe(true)
     expect(await exists(join(workspace, '.claude/agents/scout.md'))).toBe(true)
-    expect(await read('.claude/skills/alpha/SKILL.md')).toContain('NEW-BODY')
-    expect(await read('.claude/agents/scout.md')).toContain('SCOUT-NEW')
+    expect(await read('.claude/skills/alpha/SKILL.md')).toContain('OLD-BODY')
+    expect(await read('.claude/skills/alpha/SKILL.md')).not.toContain('NEW-BODY')
+    expect(await read('.claude/agents/scout.md')).toContain('SCOUT-OLD')
   })
 
   it('a restart with no upstream change keeps the imported copies in place', async () => {
@@ -492,9 +434,8 @@ describe('B-withdraw: removing an item removes what it copied, and only that', (
     expect(await exists(join(workspace, '.claude/skills/alpha'))).toBe(false)
     expect(await read('.claude/skills/beta/SKILL.md')).toContain('B-STAYS')
     expect(await read('.claude/skills/mine/SKILL.md')).toContain('LOCAL-STAYS')
-    const catalogue = (await api('GET', '/api/instruction-catalogues')).json.catalogues[0]
-    expect(catalogue.imports.map((i: any) => i.itemPath)).toEqual(['skills/beta'])
-    expect((await items('core')).find((i) => i.itemPath === 'skills/alpha').imported).toBe(false)
+    expect(await importedOf()).toEqual(['core/skill/beta'])
+    expect((await items('core')).find((i) => i.name === 'alpha').imported).toBe(false)
   })
 
   it('withdrawing an item that was never imported is a 404 and removes nothing', async () => {

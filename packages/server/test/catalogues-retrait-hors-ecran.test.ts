@@ -3,7 +3,8 @@
  * stays, the removal persists across a restart, the copies imported from it (the files of its
  * lock) are withdrawn and only those, the instructions list drops them, and a re-declared
  * address starts with nothing imported. The store is seeded as a schema 1 file, which the
- * boot migrates. The 409 on a catalogue that still has imports belongs to the routes task.
+ * boot migrates. A catalogue that still has imports is refused (409 in-use, AD-55): its copies are
+ * withdrawn one by one through the library's routes first, and only then does the catalogue go.
  *
  * A real instance over HTTP; no engine binary, no credential.
  */
@@ -52,6 +53,13 @@ async function api(method: string, path: string, body?: unknown): Promise<{ stat
   })
   const text = await response.text()
   return { status: response.status, json: text === '' ? undefined : JSON.parse(text) }
+}
+/** Withdraws every component imported from a catalogue, through the library's route. */
+async function withdrawAllOf(catalogue: string): Promise<void> {
+  const imports = (await api('GET', '/api/library')).json.imports as { catalogue: string; kind: string; name: string }[]
+  for (const entry of imports.filter((e) => e.catalogue === catalogue)) {
+    expect((await api('DELETE', `/api/library/components/${catalogue}/${entry.kind}/${entry.name}`)).status).toBe(204)
+  }
 }
 const declaredIds = async () => ((await api('GET', '/api/instruction-catalogues')).json.catalogues as { id: string }[]).map((c) => c.id)
 const storedImports = async () =>
@@ -115,17 +123,25 @@ describe('catalogue removal by its route', () => {
   it('removing one of two catalogues leaves the other in the list, after a restart too', async () => {
     await boot()
     expect(await declaredIds()).toEqual(['core', 'other'])
+    expect((await api('DELETE', '/api/instruction-catalogues/core')).status).toBe(409)
+    await withdrawAllOf('core')
     expect((await api('DELETE', '/api/instruction-catalogues/core')).status).toBe(204)
     expect(await declaredIds()).toEqual(['other'])
     await reboot()
     expect(await declaredIds()).toEqual(['other'])
   })
 
-  it('deletes the copies imported from it and its imports, keeps the other catalogue\'s and the hand-written skill', async () => {
+  it('refuses while a copy is imported (409 in-use, nothing touched), then withdrawing the copies and the catalogue keeps the other catalogue\'s and the hand-written skill', async () => {
     await boot()
     expect(await storedImports()).toEqual(['core/alpha', 'core/scout', 'other/gamma'])
     const before = await joinedTree(join(workspace, '.claude'))
     for (const text of ['ALPHA-OLD', 'SCOUT-OLD', 'GAMMA-OLD', 'LOCAL-HAND']) expect(before).toContain(text)
+    const refused = await api('DELETE', '/api/instruction-catalogues/core')
+    expect(refused.status).toBe(409)
+    expect(refused.json.error).toBe('in-use')
+    expect(await joinedTree(join(workspace, '.claude'))).toBe(before)
+    expect(await storedImports()).toEqual(['core/alpha', 'core/scout', 'other/gamma'])
+    await withdrawAllOf('core')
     expect((await api('DELETE', '/api/instruction-catalogues/core')).status).toBe(204)
     const after = await joinedTree(join(workspace, '.claude'))
     expect(after).not.toContain('ALPHA-OLD')
@@ -138,6 +154,7 @@ describe('catalogue removal by its route', () => {
 
   it('after the removal the instructions list no longer holds the withdrawn items, and still holds the others', async () => {
     await boot()
+    await withdrawAllOf('core')
     await api('DELETE', '/api/instruction-catalogues/core')
     const paths = ((await api('GET', '/api/instructions')).json.files as { path: string }[]).map((f) => f.path)
     expect(paths).not.toContain('.claude/skills/alpha/SKILL.md')
@@ -147,6 +164,7 @@ describe('catalogue removal by its route', () => {
 
   it('declaring the same address again after a removal starts with nothing imported', async () => {
     await boot()
+    await withdrawAllOf('core')
     await api('DELETE', '/api/instruction-catalogues/core')
     expect((await api('POST', '/api/instruction-catalogues', { repo: 'https://example.org/core', ref: 'main', id: 'core' })).status).toBe(201)
     expect((await storedImports()).filter((entry) => entry.startsWith('core/'))).toEqual([])
@@ -156,6 +174,7 @@ describe('catalogue removal by its route', () => {
   it('never withdraws a file the lock holds when a hand edit took the managed marker away', async () => {
     await boot()
     await put('.claude/skills/alpha/SKILL.md', '# I rewrote it by hand\n')
+    await withdrawAllOf('core')
     expect((await api('DELETE', '/api/instruction-catalogues/core')).status).toBe(204)
     expect(await readFile(join(workspace, '.claude/skills/alpha/SKILL.md'), 'utf8')).toBe('# I rewrote it by hand\n')
   })
