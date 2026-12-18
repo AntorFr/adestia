@@ -29,6 +29,8 @@ const CHARTE = [
   'table', 'chart-column',
   // The create list (adestia-decouverte-creer-dossier)
   'folder-plus',
+  // The archived conversations (adestia-desarchiver-conversation)
+  'archive-restore',
 ]
 
 afterEach(() => {
@@ -57,7 +59,7 @@ describe('icon sprite', () => {
     mountSprite()
     mountSprite()
     expect(document.querySelectorAll('#adestia-icon-sprite')).toHaveLength(1)
-    expect(document.querySelectorAll('symbol')).toHaveLength(56)
+    expect(document.querySelectorAll('symbol')).toHaveLength(57)
   })
 
   it('is decorative and takes the text colour, not a hard-coded one', () => {

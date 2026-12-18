@@ -178,7 +178,7 @@ columns are the same except where the instance's configuration decides what exis
 | E-13 | read | same | runs the delegated turns | creates the rows through inbound MCP `ask_<name>` |
 | E-14 | edit, save, restart — only when the server got a `configPath`; else "does not expose its configuration" (the tile is still shown) | same | — | — |
 | E-15 | arm the token, theme, sign out | same (token is the instance's) | — | — |
-| E-16 | talk, create and archive conversations; **Retry** a failed list or thread; read the context-lost line (not dismissable) | same, own conversations under OIDC (another owner's: denied as today) | answers, renames conversations (`rename_conversation`) | — (its threads are not in this list; they show on E-13 only, `DelegationChannel`); a refused turn (too many running) is explained to the Owner and the User alike |
+| E-16 | talk, create, archive and unarchive conversations (the archived view, `adestia-desarchiver-conversation`); **Retry** a failed list or thread; read the context-lost line (not dismissable) | same, own conversations under OIDC (another owner's: denied as today) | answers, renames conversations (`rename_conversation`), finds and unarchives the user's archived conversations (`find_archived_conversations`, `unarchive_conversation`) | — (its threads are not in this list; they show on E-13 only, `DelegationChannel`; it has no shell tools, so the archived conversations are hidden from it); a refused turn (too many running) is explained to the Owner and the User alike |
 | E-17, E-18 | answer, sign | same | asks permission, holds actions | may hold actions for signature |
 | E-19 | read | same | background trouble from its scheduled turns | — |
 | E-20 | use | same | — | — |
@@ -1019,7 +1019,8 @@ Screens E-16, E-17, E-18 (and the thread of E-13 where it shares `Bubble`), afte
 components of `docs/charte.md` § 4, the icons of § 2, the request helper (AD-11) and
 the type scale. **B-1 binds this section**: words of today stay (a string is changed only by B-14 for the refused turn, and
 by `B-8`'s language rule), no state, control or gesture is added or removed, the
-conversation gestures stay the five of P-2 step 9 (create, archive, open, reorder, close).
+conversation gestures stay the five of P-2 step 9 (create, archive, open, reorder, close) —
+six since `adestia-desarchiver-conversation`, which adds unarchive (« E-16 — the archived conversations »).
 Where `docs/charte.md` says otherwise, this line wins.
 
 **Icons** (`docs/charte.md` § 2). Header: `list`, `plus`, `panel-right-open`;
@@ -1400,7 +1401,7 @@ An error of the write is a line inside the sheet, never a toast.
 **B-copie-1** adds one element to the thread of E-16 (and wherever `Bubble`/`Prose` draw an
 agent's reply): the **copy box**, drawn from a code block whose info string is `copy` and only
 there. It is not a new screen, a state of the list or a new gesture of the conversation: the
-five of P-2 step 9 stay.
+five of P-2 step 9 stay (six since `adestia-desarchiver-conversation`, which adds unarchive).
 
 **Anatomy.** A frame (`.adestia-copybox`) inside the reply: border `--border`, background
 `--surface-sunken` (the same sink as a code block, so it reads as "set apart" in light and dark
@@ -1635,3 +1636,110 @@ As E-37: every signed-in identity may do everything (no owner/user distinction e
 | all | offline | E-32 banner; buttons that write are disabled |
 
 **Phone.** One column; rows wrap kind, source and pill under the name; E-41 and E-42 are full screen (the shared sheet's phone form); a text difference scrolls horizontally inside its block, never the page.
+
+## E-16 — the archived conversations (`adestia-desarchiver-conversation`)
+
+Mockup: `docs/maquettes/archivees-e16.html` (desk and phone, light and dark, and the states).
+Parcours: P-2 step 9 and steps 9a–9b (`docs/parcours.md`). This section adds to E-16 one
+**view** of its conversation list and one **gesture**, unarchive (**B-desarchiver-1**,
+**B-desarchiver-2**): the conversation gestures become six (create, archive, unarchive, open,
+reorder, close). Where "The chat's screens, as built" and "The copy box in E-16" say « the five of
+P-2 step 9 », they describe E-16 before this tranche: from it on, the gestures are these six. Nothing else of E-16 changes: the header,
+its `list` icon, the tab strip, the thread and the composer stay as they are.
+
+**Entry.** The conversation list (`ConversationList`, opened by the header's `list` icon; the
+whole navigation on a phone) ends with one more element, below its rows **and** below its empty
+state (« No conversation yet. » / « Aucune conversation. », unchanged): a ghost button, icon `archive`, label `t('Archived conversations')`, in a footer separated
+from the rows by a hairline (`--border`). It is drawn only when the list has answered (`ready`):
+not beside `Loading`, not beside the list's `Failure`. It carries no count: knowing whether
+anything is archived would cost a read the list does not need.
+
+**The archived view.** Pressing it replaces the list's content, in the same panel, by:
+
+1. a return row: the shared `BackButton` labelled `t('Conversations')`, then the view's name
+   `t('Archived conversations')` as a muted heading (`<h2>` level of the rail, the size of the
+   list's text, `--text-muted`);
+2. the user's archived conversations, from `GET /api/conversations?archived=only`
+   (AD-desarchiver-1), most recent activity first (the order of the live list). A row is the
+   conversation's title on one line (ellipsis when too long, the full title in its `title`
+   attribute), its last activity below in `--text-muted`, small text, formatted by
+   `Intl.DateTimeFormat(locale, { dateStyle: 'medium' })` — the date tells two « Conversation »
+   apart — and, at the row's end, an **Unarchive** button: `.adestia-btn` neutral, small, icon
+   `archive-restore` and the visible label `t('Unarchive')` (an action this view exists for is
+   named in words, not left to an icon). Its accessible name is
+   `` `${t('Unarchive')} — ${title}` ``, like the list's archive button. A row is not a link: the
+   thread of an archived conversation is not read from here; it is read once it is back.
+
+The return row (or Escape while focus is in the view) goes back to the live list, which is
+read again on the way (`refreshConversations`), so a conversation just unarchived is there. The
+view is not remembered: closing the list and opening it again shows the live list.
+
+**Components** (verdict of the design-system guardian, 2026-12-17: 6 existing, 2 new). The foot
+button is `Button` ghost with icon `archive`; the return is `BackButton`; the Unarchive button is
+`Button` neutral `--sm` with icon and label; empty, loading and failure are `EmptyState`,
+`Loading` and `Failure` (with its `circle-alert`, as the mockup draws it); the alert line under a row is the Field's error line `.adestia-field__error`
+with `circle-alert` (as `adestia-attachments__error` in `Composer.tsx`) — no view-specific
+error class, and never colour alone. **New:** the archived row, a variant of the list's row in
+`conversations.css` (« Archived row », `docs/charte.md` § 4), and the icon `archive-restore`, added
+to `icons.ts` and to the closed list of `docs/charte.md` § 2. No new token.
+
+**Unarchive.** Pressing the button sends `POST /api/conversations/:id/archive` with
+`{ "archived": false }` (the route exists, AD-desarchiver-1). While it runs, that button is inert
+(`aria-disabled`, dimmed) and the others stay usable. Answered 2xx: the row leaves the view, and
+the live list is read again in the background, so the conversation is in it with its title, its
+dot and its messages when the user returns; its tab is not opened and the active tab does not
+change. Answered otherwise or not at all: the row stays, the button is usable again, and one line
+under the row, `role="alert"`, `--danger-text`, says the server's `error`, else the locale's
+`request failed (%n)` sentence (a cut server: the offline banner E-32 explains, as everywhere); the
+line goes at the next press of that button or when the view is left. 404 (archived from another
+device and deleted since, or another owner's id): the row leaves too, without a line — there is
+nothing left to bring back.
+
+**States.**
+
+| State | Draws |
+|---|---|
+| loading (the archived list has not answered) | the shared `Loading` row under the return row; no rows beside it |
+| failed (network or 5xx) | the shared `Failure` (`circle-alert`, then the server's `error`, else `request failed (%n)` / « la requête a échoué (%n) », then **Retry** / **Réessayer** with `rotate-ccw`); Retry draws `Loading` and reads the archived list again (the Retry rule of § Target states). The component is the reference, not the mockup's vignette |
+| offline (server not answering) when the view opens | `Loading`, then the `Failure` above when the request fails — no timer of its own, the same request helper and the same sentence as the live list's Failure when the server is cut (AD-29); the banner E-32 says why (it is E-32's, drawn above the rail on a phone); Retry works once the server is back |
+| offline after the view was shown | the rows stay as they were, not marked stale (the rule of the live list: a reread that fails after the list was shown changes nothing); E-32 says the server is cut; an Unarchive pressed then fails with its alert line |
+| denied (401/403) | nothing of its own: the shell's sign-in/denied handling, as for the list |
+| empty | the shared `EmptyState`, icon `archive`, text `t('No archived conversation.')` |
+| normal | the rows, as above |
+| reread while rows are shown (back to the list; a turn's end with the view open) | no `Loading`, no blank: the rows on screen stay until the answer, then are replaced by it at once (the live list on the way back, the archived rows at a turn's end); a failed reread changes nothing |
+| extreme: a title of 200 characters | one line, ellipsis, full title in the `title` attribute; the button never shrinks |
+| extreme: an untitled conversation | the store's default title « Conversation », as the live list shows it; the date tells several apart |
+| extreme: a hundred archived conversations | the view scrolls inside the rail like the list; no paging |
+| unarchiving | that row's button inert and dimmed |
+| unarchive failed | the row, its button usable again, the alert line under it |
+| agent turn ending while the view is shown | the archived list is read again (as the live list is at every turn end), so a conversation the agent brought back leaves the view |
+
+**Roles.** The Owner and the User see the same view; each sees only their own archived
+conversations. Another person's archived conversations are **hidden**, not refused: they are not
+in the view, and nothing says they exist (the server derives the folder from the identity, as for
+every conversation route). An Unarchive on an id that is not the caller's (forged, or deleted
+since) answers 404, and the row leaves without a line, as above. A **calling agent** (E-13) has
+no shell tools: a delegated turn is built without them (`delegations.ts`), so it can neither list
+nor unarchive anyone's conversations, and a scheduled turn (no conversation) has none either. The agent does not draw anything here: its two tools
+(P-2 step 9b) write the same meta line, and the turn's end refreshes what is shown.
+
+**Words** (`t()` keys, French value): `Archived conversations` → « Conversations archivées »,
+`Unarchive` → « Désarchiver », `No archived conversation.` → « Aucune conversation archivée. ».
+`Conversations`, `Loading…`, `Retry` and `request failed (%n)` exist.
+
+**Phone.** Same panel, full width; the return row and the rows keep 44 px targets (the rule of
+the list's buttons on a phone); the Unarchive label stays visible — at 390 px the title takes the
+remaining width and truncates before the button does. **Desk.** The rail's width; same layout.
+
+**Extreme content** is in the table above. A
+conversation archived while its turn runs: it is listed like the others (the dot is not drawn in
+this view; the turn finishes on the server as today).
+
+Given a conversation archived from the list, When the user opens **Archived conversations**,
+Then it is listed with its title and date. When the user presses **Unarchive** on it, Then the
+row leaves the view, and back on the list the conversation is there, and opening it shows its
+messages. Given no archived conversation, Then the view says « No archived conversation. ». Given
+the archived list fails, Then Failure and Retry are drawn and Retry reads it again. Given the
+unarchive answers 500, Then the row stays with the alert line and the button works again. Given
+the agent unarchives a conversation while the view is open, Then at the turn's end the row
+leaves the view. Given two users, Then neither sees the other's archived conversations.
