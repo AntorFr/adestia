@@ -568,7 +568,7 @@ Needs: B-42, B-43, B-44, B-50, B-51
 
 Needs: B-44, B-45, B-46, B-47, B-49, B-50, B-52
 
-**What the tranche `adestia-bibliotheque-mises-a-jour` plays of these journeys.** P-27 entirely, P-29 step 3 (the real run). Its own steps, numbered for a tester, on the test catalogue `maj` (AD-maj-8) moved from v1 to v2:
+**What the tranche `adestia-bibliotheque-mises-a-jour` plays of these journeys.** P-27 entirely, P-29 step 3 (on the files, per driver, AD-maj-8: no engine runs). Its own steps, numbered for a tester, on the test catalogue `maj` (AD-maj-8) moved from v1 to v2:
 
 1. A restart changes no landed file; E-11 still shows *À jour*.
 2. **⋯** › **Vérifier les mises à jour**: « Vérification… », then `style` reads *Mise à jour disponible*; the menu reads « Vérifié à l'instant »; E-9's tile « 1 mise à jour disponible ».
