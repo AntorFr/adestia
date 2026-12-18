@@ -506,19 +506,6 @@ export interface InstructionZone {
    * described never existed.
    */
   readonly entry?: string
-  /**
-   * The engine's documentation that names this place, and the day it was read
-   * (AD-49). Required of every skill or agent zone a driver WRITES; a zone it
-   * only reads (`.codex/skills`) carries none. The image pins no engine, so
-   * the page's date is the version a decision can rely on.
-   */
-  readonly source?: ZoneSource
-}
-
-/** A documentation page and the date it was read (ISO day). */
-export interface ZoneSource {
-  readonly page: string
-  readonly read: string
 }
 
 /**
@@ -585,6 +572,13 @@ export interface Driver {
    * for why the kind is said here rather than read off the folder's name.
    */
   instructionPaths?(): readonly (string | InstructionZone)[]
+  /**
+   * The documentation page that names each skill or agent zone this driver
+   * WRITES, and the day it was read (AD-49). The image pins no engine, so the
+   * page's date is the version a decision can rely on. A zone that is only
+   * read (`.codex/skills`) has no entry.
+   */
+  zoneSources?(): readonly { readonly path: string; readonly page: string; readonly read: string }[]
   /**
    * Environment merged UNDER the turn's own env at the single spawn site.
    * The core owns the secrets; the driver only says how to hand them over.

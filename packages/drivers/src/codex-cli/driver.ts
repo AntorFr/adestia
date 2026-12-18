@@ -206,10 +206,20 @@ export class CodexDriver implements Driver {
   }
 
   /**
+   * Source of each skill or agent zone written (AD-49): the engine's page and
+   * the date it was read. Only written zones cite.
+   */
+  zoneSources(): readonly { readonly path: string; readonly page: string; readonly read: string }[] {
+    return [
+      { path: '.agents/skills', page: 'https://developers.openai.com/codex/skills', read: '2026-12-18' },
+    ]
+  }
+
+  /**
    * Codex reads workspace skills from `.agents/skills` (AD-49, AD-plugin-6).
    * `.codex/skills` stays readable — and listed — for what is already there,
-   * but nothing is written in it any more; the documentation page cited in
-   * `instructionPaths` is the authority (no engine is run).
+   * but nothing is written in it any more; the page cited in `zoneSources` is the
+   * authority (no engine is run). `.codex/skills` is read, not written: no source.
    */
   skillsPath(): string {
     return '.agents/skills'
@@ -223,13 +233,8 @@ export class CodexDriver implements Driver {
   instructionPaths(): readonly InstructionZone[] {
     return [
       { path: 'AGENTS.md', kind: 'instruction' },
-      // Read, no longer written: no source to cite (AD-49).
       { path: '.codex/skills', kind: 'skill', entry: '<name>/SKILL.md' },
-      {
-        path: '.agents/skills', kind: 'skill', entry: '<name>/SKILL.md',
-        // Source (AD-49): https://developers.openai.com/codex/skills, read 2026-12-18.
-        source: { page: 'https://developers.openai.com/codex/skills', read: '2026-12-18' },
-      },
+      { path: '.agents/skills', kind: 'skill', entry: '<name>/SKILL.md' },
     ]
   }
 
