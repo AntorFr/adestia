@@ -9,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import * as h from './charte-browser.js'
 
-// The browser library is reached through the shared helper only (its name is cut in two, as the guard of docs/tests-ecran does).
+// The browser library is reached through the shared helper only (its name is cut in two, as the guard of docs/systemes/outillage/tests-ecran does).
 const hasBrowser = Boolean((h as Record<string, unknown>)['play' + 'wright'])
 
 type Entry = { path: string; store?: string }

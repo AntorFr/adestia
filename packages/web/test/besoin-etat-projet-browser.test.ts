@@ -4,7 +4,7 @@
  * plugin ships the template). Every expectation is written by hand from docs/parcours.md, docs/ecrans.md,
  * docs/donnees.md and the mock-ups, never read back from the code. Needs `npm run build`.
  * The browser library is reached through the shared helper only, and its name is cut in two below, as the
- * guard of docs/tests-ecran does for its own file.
+ * guard of docs/systemes/outillage/tests-ecran does for its own file.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

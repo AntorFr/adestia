@@ -45,7 +45,7 @@ function lancer(base) {
 }
 
 // Panne visee : une regle de selection qui compterait un fichier de doc (status.md, charte, README, DESIGN, notes d'ecran) comme code.
-for (const doc of ['.agent/status.md', 'docs/charte.md', 'docs/parcours.md', 'docs/tests-ecran/web-chat-charte.md', 'README.md', 'DESIGN.md', 'CLAUDE.md', 'ARCHITECTURE.md']) {
+for (const doc of ['.agent/status.md', 'docs/charte.md', 'docs/parcours.md', 'docs/systemes/outillage/tests-ecran/web-chat-charte.md', 'README.md', 'DESIGN.md', 'CLAUDE.md', 'ARCHITECTURE.md']) {
   test(`un commit sur ${doc} seul : sortie vide, code 0`, () => {
     reset()
     const base = sha

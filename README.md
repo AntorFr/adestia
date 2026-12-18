@@ -245,13 +245,13 @@ Adestia is a few hundred megabytes, and it is the burst that kills it. Raise
 
 The tests that load a page in a browser take about 100 minutes, one file after the other (the whole attested
 suite plays only two of the `bench/tests` files and runs vitest in parallel, so ~35 minutes, `.sdlc.yaml`: the two figures are not comparable). What is not display is now also proved by tests without a
-browser (`docs/tests-ecran/`), but **no screen test has been lightened or removed yet**: the lines classified
+browser (`docs/systemes/outillage/tests-ecran/`), but **no screen test has been lightened or removed yet**: the lines classified
 `effet` or `scindé` all say `gardé` in the column « À l'écran » (none says `allégé` or `retiré`). The lightening comes after, test by test, once its
 out-of-screen test is replayed. The figures below are therefore two measures of the same screen tests: their
 difference (about 4 minutes in all, -206 s to +190 s per cluster) is the spread between two runs of unchanged tests, not a gain per cluster. Seconds are the
 rounded sum of each file's measured time, so they can differ by one from `avant.md`.
 
-| Cluster | Before (`main`, `docs/tests-ecran/avant.md`) | After (measured on the feature branch, screen tests unchanged) | Difference |
+| Cluster | Before (`main`, `docs/systemes/outillage/tests-ecran/avant.md`) | After (measured on the feature branch, screen tests unchanged) | Difference |
 |---|---|---|---|
 | web-chat-charte | 1297 s (21 min 37 s) | 1295 s (21 min 35 s) | -2 s |
 | web-hors-ligne-acces | 282 s (4 min 42 s) | 252 s (4 min 12 s) | -29 s |
@@ -267,7 +267,7 @@ rounded sum of each file's measured time, so they can differ by one from `avant.
   The time is that of the whole command, startup included. `--grappe <name>` measures one cluster.
 - **Machine**: a pod of 18 cores (`nproc`) with Playwright and Chromium, like `avant.md` (any machine with 18 cores, Playwright and Chromium gives comparable figures).
 - **Same reds as before**: the files that were red or skipped on `main` still are (listed in `avant.md`); their time is
-  counted anyway, and the command then exits 1 while still printing the table (expected on `main`; `avant.md` lists the causes). Per-file times: `docs/tests-ecran/avant.md`; the screen tests kept are the display ones.
+  counted anyway, and the command then exits 1 while still printing the table (expected on `main`; `avant.md` lists the causes). Per-file times: `docs/systemes/outillage/tests-ecran/avant.md`; the screen tests kept are the display ones.
 
 ## Publishing the image
 
@@ -336,7 +336,7 @@ The first row was measured before `Canvas.tsx` (E-20) and `App.tsx` (E-32) were 
 duration on this machine. That run ended with one red, `besoin-hors-ligne-bords` (the « B-19 » 502 case), which passes
 alone (4/4 in 17 s): a timing flake under load, unrelated to the change, not a level's fault.
 
-A test that loads a page in a browser checks what the user sees; what the server does is proved by its route, without a browser. Every screen test is classified in `docs/tests-ecran/` (rule: `docs/tests-ecran/README.md`; AD-ecran-1), and `node scripts/tests-ecran.mjs` checks the inventories. A new browser test file joins a cluster there, or that check fails.
+A test that loads a page in a browser checks what the user sees; what the server does is proved by its route, without a browser. Every screen test is classified in `docs/systemes/outillage/tests-ecran/` (rule: `docs/systemes/outillage/tests-ecran/README.md`; AD-ecran-1), and `node scripts/tests-ecran.mjs` checks the inventories. A new browser test file joins a cluster there, or that check fails.
 
 The web shell dispatches screens in `app/Canvas.tsx`; `CanvasHeader.tsx` owns the
 breadcrumb and phone return. `Home.tsx` composes `Brief` and `Domains`; the page

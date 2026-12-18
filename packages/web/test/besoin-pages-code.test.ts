@@ -2,7 +2,7 @@
  * The code criteria of the pages tranche that bench/tests/pages-besoin and pages-verify
  * used to read through a Node runner next to a browser (B-7, R-11, R-12): five sheets
  * written with tokens, one definition of the shared helpers, one request helper, short
- * functions. They read files; nothing here draws a page. See docs/tests-ecran/bench-pages.md.
+ * functions. They read files; nothing here draws a page. See docs/systemes/outillage/tests-ecran/bench-pages.md.
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
