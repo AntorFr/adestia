@@ -134,22 +134,30 @@ function Group({
   id,
   title: heading,
   lede,
+  count,
   actions,
   children,
 }: {
   readonly id: string
   readonly title: string
   readonly lede: string
+  readonly count?: number
+  /** At the right of the heading, as the mockup draws them. */
   readonly actions?: ReactNode
   readonly children: ReactNode
 }) {
   return (
     <section className="adestia-igroup" aria-labelledby={`${id}-title`}>
-      <header className="adestia-igroup__head">
-        <h2 id={`${id}-title`} className="adestia-igroup__title">{heading}</h2>
-        <p className="adestia-igroup__lede">{lede}</p>
+      <header className="adestia-igroup__head adestia-igroup__bar">
+        <div className="adestia-igroup__text">
+          <h2 id={`${id}-title`} className="adestia-igroup__title">
+            {heading}
+            {count !== undefined && <span className="adestia-igroup__count">{count}</span>}
+          </h2>
+          <p className="adestia-igroup__lede">{lede}</p>
+        </div>
+        {actions ? <div className="adestia-igroup__actions">{actions}</div> : null}
       </header>
-      {actions}
       {children}
     </section>
   )
@@ -206,19 +214,13 @@ export function InstructionList(props: InstructionListProps) {
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <Button variant="accent" icon="download" onClick={onImport}>
-          {t('Import')}
-        </Button>
-        <ActionMenu
-          label={t('More')}
-          items={[{ key: 'catalogues', label: t('Manage catalogues…'), icon: 'git-branch', onSelect: onCatalogues }]}
-        />
       </div>
 
       <Group
         id="yours"
         title={t('Yours')}
         lede={t('Written by hand or by the agent. Saved exactly as typed.')}
+        {...(files !== undefined && !filesFailure ? { count: mine.length } : {})}
         actions={<Tools {...props} />}
       >
         {filesFailure ?? (
@@ -242,6 +244,18 @@ export function InstructionList(props: InstructionListProps) {
         id="imported"
         title={t('Imported components')}
         lede={t('Came from a catalogue, with what they need. At start, Adestia puts back what is missing.')}
+        {...(imports !== undefined && !importsFailure ? { count: rows.length } : {})}
+        actions={
+          <>
+            <Button variant="accent" icon="download" onClick={onImport}>
+              {t('Import')}
+            </Button>
+            <ActionMenu
+              label={t('More')}
+              items={[{ key: 'catalogues', label: t('Manage catalogues…'), icon: 'git-branch', onSelect: onCatalogues }]}
+            />
+          </>
+        }
       >
         {importsFailure ?? (
           <>

@@ -69,7 +69,7 @@ const SCREENS = [
   { id: 'E-10', name: 'mcp', seed: 'base', route: '/settings/mcp', proof: '.adestia-prefs__page .adestia-tiles .adestia-tile' },
   { id: 'E-11', name: 'instructions', seed: 'base', route: '/settings/instructions', proof: '.adestia-prefs__page .adestia-filecard' },
   { id: 'E-40', name: 'component', seed: 'base', route: '/settings/components/outils/plugin/atelier-bois', proof: '.adestia-component .adestia-members__group' },
-  { id: 'E-41', name: 'import-sheet', seed: 'base', route: '/settings/instructions', open: click('.adestia-instructions__tools .adestia-btn--accent'), proof: '.adestia-sheet .adestia-pick' },
+  { id: 'E-41', name: 'import-sheet', seed: 'base', route: '/settings/instructions', open: click('.adestia-igroup__actions .adestia-btn--accent'), proof: '.adestia-sheet .adestia-pick' },
   { id: 'E-42', name: 'catalogues', seed: 'base', route: '/settings/instructions', open: catalogues, proof: '.adestia-sheet .adestia-catrow' },
   { id: 'E-13', name: 'delegations', seed: 'base', route: '/settings/delegations', proof: '.adestia-deleg .adestia-deleg__group .adestia-conversations__item' },
   { id: 'E-14', name: 'configuration', seed: 'config-writable', route: '/settings/config', proof: '.adestia-prefs__page :is(input, select, textarea)' },
@@ -125,7 +125,7 @@ async function sessionLost(page, { base }) {
 
 /** E-42: from the ⋯ menu of E-11, **Gérer les catalogues…**. */
 async function catalogues(page) {
-  await page.locator('.adestia-instructions__tools .adestia-menu-host button').first().click({ timeout: patient(10_000) })
+  await page.locator('.adestia-igroup__actions .adestia-menu-host button').first().click({ timeout: patient(10_000) })
   await page.locator('[role=menuitem]').first().click({ timeout: patient(10_000) })
 }
 

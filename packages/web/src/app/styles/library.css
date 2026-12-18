@@ -49,7 +49,6 @@
 /* ── E-11: the rows of « Importés » ──────────────────────────────────────── */
 .adestia-filecard--imported .adestia-filecard__head { flex-wrap: wrap; }
 .adestia-filecard__counts { color: var(--text-muted); font-size: var(--text-sm); }
-.adestia-instructions .adestia-igroup .adestia-instructions__tools { margin: 0 0 var(--space-3); }
 .adestia-instructions .adestia-igroup .adestia-empty { margin-top: var(--space-2); }
 
 /* ── Pick row (E-41) ─────────────────────────────────────────────────────── */
@@ -155,3 +154,19 @@
 /* E-37's line to Instructions. */
 .adestia-plugins__imported { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
 .adestia-plugins__imported a { color: var(--accent-text); }
+
+/* A group's heading, its count, and its buttons at the right (the mockup's layout). */
+.adestia-igroup__bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-2) var(--space-3); }
+.adestia-igroup__text { min-width: 0; flex: 1 1 260px; }
+.adestia-igroup__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.adestia-igroup__actions .adestia-instructions__tools { margin: 0; }
+.adestia-igroup__count {
+  margin-inline-start: var(--space-2);
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0;
+}
