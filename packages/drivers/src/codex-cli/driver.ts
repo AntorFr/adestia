@@ -208,8 +208,8 @@ export class CodexDriver implements Driver {
   /**
    * Codex reads workspace skills from `.agents/skills` (AD-49, AD-plugin-6).
    * `.codex/skills` stays readable — and listed — for what is already there,
-   * but nothing is written in it any more; the real run of the library tranche
-   * measures the pinned binary, and the measurement wins.
+   * but nothing is written in it any more; the documentation page cited in
+   * `instructionPaths` is the authority (no engine is run).
    */
   skillsPath(): string {
     return '.agents/skills'
@@ -223,8 +223,13 @@ export class CodexDriver implements Driver {
   instructionPaths(): readonly InstructionZone[] {
     return [
       { path: 'AGENTS.md', kind: 'instruction' },
+      // Read, no longer written: no source to cite (AD-49).
       { path: '.codex/skills', kind: 'skill', entry: '<name>/SKILL.md' },
-      { path: '.agents/skills', kind: 'skill', entry: '<name>/SKILL.md' },
+      {
+        path: '.agents/skills', kind: 'skill', entry: '<name>/SKILL.md',
+        // Source (AD-49): https://developers.openai.com/codex/skills, read 2026-12-18.
+        source: { page: 'https://developers.openai.com/codex/skills', read: '2026-12-18' },
+      },
     ]
   }
 

@@ -196,8 +196,22 @@ export class CopilotDriver implements Driver {
     return [
       { path: 'AGENTS.md', kind: 'instruction' },
       { path: '.github/copilot-instructions.md', kind: 'instruction' },
-      { path: '.github/agents', kind: 'agent', entry: '<name>.agent.md' },
-      { path: '.github/skills', kind: 'skill', entry: '<name>/SKILL.md' },
+      {
+        path: '.github/agents', kind: 'agent', entry: '<name>.agent.md',
+        // Source (AD-49): https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents, read 2026-12-18.
+        source: {
+          page: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents',
+          read: '2026-12-18',
+        },
+      },
+      {
+        path: '.github/skills', kind: 'skill', entry: '<name>/SKILL.md',
+        // Source (AD-49): https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills, read 2026-12-18.
+        source: {
+          page: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills',
+          read: '2026-12-18',
+        },
+      },
     ]
   }
 

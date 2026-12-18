@@ -20,6 +20,7 @@ export {
   type TurnRequest,
   type InstructionKind,
   type InstructionZone,
+  type ZoneSource,
   type Driver,
   type AuthManagement,
   type ModelSelection,

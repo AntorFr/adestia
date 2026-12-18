@@ -311,8 +311,16 @@ export class ClaudeCodeDriver implements Driver {
   instructionPaths(): readonly InstructionZone[] {
     return [
       { path: 'CLAUDE.md', kind: 'instruction' },
-      { path: '.claude/agents', kind: 'agent', entry: '<name>.md' },
-      { path: '.claude/skills', kind: 'skill', entry: '<name>/SKILL.md' },
+      {
+        path: '.claude/agents', kind: 'agent', entry: '<name>.md',
+        // Source (AD-49): https://code.claude.com/docs/en/sub-agents, read 2026-12-18.
+        source: { page: 'https://code.claude.com/docs/en/sub-agents', read: '2026-12-18' },
+      },
+      {
+        path: '.claude/skills', kind: 'skill', entry: '<name>/SKILL.md',
+        // Source (AD-49): https://code.claude.com/docs/en/skills, read 2026-12-18.
+        source: { page: 'https://code.claude.com/docs/en/skills', read: '2026-12-18' },
+      },
     ]
   }
 
