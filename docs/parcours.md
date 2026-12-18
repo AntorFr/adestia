@@ -595,7 +595,7 @@ Needs: B-42, B-48, B-50, B-51
 3. On `codex-cli`: the rule muted « Codex n'a pas de règle ciblée », the skill landed in `.agents/skills`.
 4. The lone rule `commits` imports alone and lands in the same zone; on E-11 it is a row of kind « Règle ».
 5. With the owner's own `.claude/rules/commits.md`: E-41 says « Vous avez déjà une règle nommée commits … », **Renommer la vôtre…** renames it (« La vôtre s'appelle maintenant … »), then **Importer** passes. *Failure*: the rename sheet's own refusals.
-6. A turn on a file matching the rule's globs follows it on Claude and Copilot (the real run).
+Not played by the tranche: whether a turn on a file matching the rule's globs follows it (owner, 2026-12-18: no real run; the files land where each engine's documentation says it reads them, AD-regles-5). A check by hand on an instance after delivery stays possible.
 
 ## Out of scope
 
