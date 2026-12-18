@@ -150,11 +150,22 @@ describe('the scan reads a catalogue by its manifests', () => {
       expect(instructions.map((entry) => posix.basename(entry.component.members[0]?.originPath ?? ''))).toEqual(
         expect.arrayContaining(['CLAUDE.md', 'style.md']),
       )
-      // The landing of the root CLAUDE.md itself is left untested: the criterion
-      // (« sans atterrissage, no-rule-zone ») and AD-45 (« lands as today ») disagree.
       const rule = instructions.find((entry) => posix.basename(entry.component.members[0]?.originPath ?? '') === 'style.md')
       expect(rule?.component.members[0]?.landing, `${engine.id}: lone rule`).toEqual({ reason })
     }
+  })
+
+  it('lands the root CLAUDE.md in the single-file zone the engine declares (AD-45), and has no landing where there is none', async () => {
+    const root = async (engine: Engine) => {
+      const { scan } = await plugin(engine)
+      return scan.components.find(
+        (entry) => entry.component.kind === 'instruction' && entry.component.members[0]?.originPath === 'CLAUDE.md',
+      )?.component.members[0]
+    }
+    expect((await root(CLAUDE))?.landing).toEqual({ path: 'CLAUDE.md' })
+    expect((await root(COPILOT))?.landing).toHaveProperty('path')
+    const noZone: Engine = { ...CLAUDE, zones: CLAUDE.zones.filter((zone) => zone.kind !== 'instruction') }
+    expect((await root(noZone))?.landing).toHaveProperty('reason')
   })
 
   it('gives a plugin member rule the same reason (no rule zone)', async () => {
