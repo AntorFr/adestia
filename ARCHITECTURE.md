@@ -2601,3 +2601,76 @@ stays with the local level.
 `tests.outillage` gains every script that decides or plays the socle (`scripts/jouer.sh` and the helper it
 uses; `scripts/niveaux.mjs` is already there), so a branch cannot lighten what plays its own proof. The
 `.sdlc.yaml` change is made last, once `--socle` and `jouer.sh` exist on the branch, in one commit.
+
+## Decisions of adestia-chat-arret-attente
+
+Three display defects of the chat, seen by Monsieur on 2026-12-17 on v0.107.1: nothing is lost on the
+server (the desk keeps the held message and dispatches it as the next turn), the screen says the wrong
+thing. Each decision below is the repair of one cause; the server's queue and the stop itself are
+unchanged.
+
+### AD-arret-1 — A turn stream says it is open before its first event
+
+**Decision.** `streamJob` (`packages/server/src/routes/turns.ts`), shared by `POST /api/turn` and
+`GET /api/turn/attach`, writes an SSE comment frame (`: open\n\n`) right after `writeHead`, before
+replaying the job's log. The frame is not an event: it is not in `job.log`, the browser's `SseParser`
+already drops a frame without `data:`, and the reducer never sees it.
+
+**Why.** Measured: Node keeps the response head in memory until the first body write, so a job that has
+emitted nothing yet answers `fetch` only at its first event. The chat lifts its working indicator when the
+attach is answered (`consume` / `adopt`, `packages/web/src/chat/useConversations.ts`), so a chained turn
+(the held message dispatched after the running one settled) and a conversation reopened on a turn that
+has said nothing drew no indicator until the agent's first word or tool. Writing a body byte sends the
+head and the byte at once, through a proxy too (`x-accel-buffering: no` is already set).
+
+*Rejected:* `reply.raw.flushHeaders()` alone (sends the head without a body byte; a buffering proxy or a
+compression layer may still hold it — a comment frame is what SSE servers send for exactly this);
+lifting the indicator in the browser before the attach answers (it cannot know whether a turn follows:
+the 204 "nothing running" answer is the same wait). *Reversed if:* the stream moves off SSE.
+
+### AD-arret-2 — After a stopped result, an engine's error is the stop, not a failure
+
+**Decision.** In the desk's turn loop (`TurnDesk` in `packages/server/src/turns.ts`, the loop over
+`#events` that builds the `TurnOutcome`), once the driver has yielded a `result` whose `stopped` is
+true, a later `error` event or a later throw from the driver is the engine winding down from the stop:
+it is not emitted to the job (so neither the live stream nor a re-attach replays it) and it does not
+become the outcome's `failure` (so the filed message carries `stopped` and no `error`). Before such a
+result, and after a result that is not `stopped`, an error is handled exactly as today.
+
+**Why.** Measured with the real Claude CLI against a fake API: stopped, the engine yields its result
+(`error_during_execution`, `stopped: true`) and then the SDK throws « Claude Code returned an error
+result… ». The desk filed that text as the turn's error (shown under « Turn interrupted. », defect 3), and
+emitted it as a fatal `error` event; the browser then held a turn with an error, not running and with no
+part — `isErrorOnly`, its sign of a refused message — and put back the messages from before the reread,
+losing the held message and the interruption mark (defect 2). Repaired at the desk, it holds for every
+engine and for a test driver that throws after its stopped result, which is how the tests reproduce it.
+
+*Rejected:* swallowing the throw in `ClaudeCodeDriver` only (the next engine to do the same repeats the
+defect, and a desk-level test cannot hold it); hiding the error under « Turn interrupted. » in the
+browser only (the conversation file would keep a false error, and every later read of it — a
+reload, another device — would show it). *Reversed if:* an engine reports, after a stopped result, an
+error the user must see (none known: the stop was asked, and its result is already there).
+
+### AD-arret-3 — A stopped turn is never taken for a refused message
+
+**Decision.** `isErrorOnly` (`useConversations.ts`) is false for a turn whose state is `stopped`: a turn
+the server reported as stopped has been filed, so `settleTurn` takes the reread conversation as it is —
+the held message that became an ordinary message, the stopped answer with its mark. The refused-message
+path (optimistic bubble kept, error line under it) is unchanged for every turn that was not stopped.
+
+**Why.** Belt to AD-arret-2's braces, on the browser's side: the rule « an error and nothing written means
+refused » was right only for turns that never reached the engine; a stop is the user's own act and its
+result is always filed (`recordOutcome` writes a line even for an empty turn). A stream that still
+carries an engine error after a stopped result (a server not yet repaired, a re-attach) must not erase
+the thread. *Reversed if:* a refused turn could ever carry `stopped` (it cannot: a refusal is an HTTP
+answer, before any engine event).
+
+**Dimensions (AD-arret-1 to 3).** *Data:* no migration; a conversation filed before this repair keeps the
+engine error it stored under its interruption mark (history is not rewritten). *Failure:* an engine error
+before any result, or after a normal result, is still filed and shown as today; a stream lost before its
+result is still `lost`. *Observability:* the dropped post-stop error is not shown; the server's own
+logging of a turn is unchanged. *Security, i18n:* none; no new word (« Turn interrupted. » and the working
+indicator already exist in `en` and `fr`). *Engines:* Codex and Copilot are not changed; AD-arret-2 applies
+to them too if they ever error after a stopped result. *Tests:* a test driver that yields its stopped
+result then throws (and one that yields an `error` event instead), held on a signal, never a count of
+ticks; an attach answered before the job's first event.
