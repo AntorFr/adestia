@@ -1357,3 +1357,11 @@ branch and that `test:plugins` is replayed after a red vitest run.
   marker and any message held behind it) instead of being treated as a failed connection. The
   turn stream also answers at once, so the screen sees the response open before the engine has
   said anything.
+
+## v0.108.0
+
+- **Archived conversations can be found and restored** — the conversation list has an entry for
+  the archived conversations, a screen that lists them from the most recent activity and brings
+  one back to the live list with its messages intact (`GET /api/conversations?archived=only`).
+  The agent can do the same with two tools: `find_archived_conversations` lists the person's
+  archived conversations, and `unarchive_conversation` restores one.

@@ -54,17 +54,20 @@ Three roots, plus the extension folders. Nothing is held in a database.
 ## Entities
 
 Who acts: the **user** through a screen, the **agent** through its file tools and the shell
-tools (`rename_conversation`, `new_id`, `find_pages`), the **owner** through the config file
+tools (`rename_conversation`, `new_id`, `find_pages`, `find_archived_conversations`, `unarchive_conversation`, …), the **owner** through the config file
 and the environment, a **calling agent** through inbound MCP. No route tells the owner from
 a user (see Rules of access).
 
 - **Conversation** — a chat thread of one user. Stored as one JSONL file per conversation
   under that user's hashed directory (`ConversationStore`). From E-16 Chat rail the user
-  creates it (first message, or **＋**) and archives it, nothing more; the agent renames it
-  with `rename_conversation`; a turn appends to it. The server also answers a rename
-  (`PATCH /api/conversations/:id`), an unarchive (`archived: false`) and a delete
+  creates it (first message, or **＋**), archives it and unarchives it from the archived view
+  (`adestia-desarchiver-conversation`), nothing more; the agent renames it with
+  `rename_conversation`, finds the user's archived ones with `find_archived_conversations` and
+  unarchives one with `unarchive_conversation` (AD-desarchiver-2); a turn appends to it. The server
+  also answers a rename (`PATCH /api/conversations/:id`) and a delete
   (`DELETE /api/conversations/:id`), which no screen reaches (`ARCHITECTURE.md` › Known
-  defects, `deleteConversation`); an archived conversation is not listed. Carries the engine session it resumes
+  defects, `deleteConversation`); an archived conversation is not in the live list, and is listed
+  by `GET /api/conversations?archived=only` (AD-desarchiver-1). Carries the engine session it resumes
   (`session` line). Belongs to exactly one user; the workspace is shared, conversations are
   not.
 - **Context-lost mark** (`adestia-ajouts`, B-22) — not an entity: one optional boolean
@@ -173,7 +176,7 @@ subject.
 
 | Path | Format | Mode | Writer | Readers | Written when |
 |---|---|---|---|---|---|
-| `D/conversations/<userhash>/<uuid>.jsonl` | JSONL, append-only. Lines: `{"type":"meta","id","title","updatedAt"}` at creation and on rename; `{"type":"meta","id","archived":bool}` on (un)archive; `{"type":"session","sessionId","at"}`; `{"type":"message","id","role":"user"\|"agent","text","at",…}` with optional `tools:[{name,target?,ok?}]`, `signatures:[{id,kind:"consent"\|"grant",url,expiresAt?}]`, `stopped`, `error`, `usage:{contextTokens?,outputTokens?}`, `turn`, `after`, `contextLost:true`. Later meta lines win field by field. After `compact`: one meta line (with `updatedAt` of the last message, `archived`, `sessionId` if any), one session line without `at`, then messages in reading order | default | `ConversationStore` (chat routes, turns, `rename_conversation`) | `ConversationStore`, `ShellToolsService` | each message, turn end, rename, archive; rewritten whole by `compact` at the end of a turn that called `rename_conversation`; removed by delete |
+| `D/conversations/<userhash>/<uuid>.jsonl` | JSONL, append-only. Lines: `{"type":"meta","id","title","updatedAt"}` at creation and on rename; `{"type":"meta","id","archived":bool}` on (un)archive; `{"type":"session","sessionId","at"}`; `{"type":"message","id","role":"user"\|"agent","text","at",…}` with optional `tools:[{name,target?,ok?}]`, `signatures:[{id,kind:"consent"\|"grant",url,expiresAt?}]`, `stopped`, `error`, `usage:{contextTokens?,outputTokens?}`, `turn`, `after`, `contextLost:true`. Later meta lines win field by field. After `compact`: one meta line (with `updatedAt` of the last message, `archived`, `sessionId` if any), one session line without `at`, then messages in reading order | default | `ConversationStore` (chat routes, turns, `rename_conversation`, `unarchive_conversation`) | `ConversationStore`, `ShellToolsService` | each message, turn end, rename, archive, unarchive (screen or agent); rewritten whole by `compact` at the end of a turn that called `rename_conversation`; removed by delete |
 | `D/delegations/conversations/<caller>/<uuid>.jsonl` | same JSONL; `<caller>` is the `x-adestia-caller` header if it matches `^[a-z][a-z0-9_-]{0,31}$`, else `agent`; title = first line of the request, cut at 60 characters | default | `DelegationChannel` | `DelegationChannel` (`ask_*`, E-13 Delegations) | each ask and its answer |
 | `D/inbox/<userhash>/<batch uuid>/<safe name>` | the uploaded bytes; name via `safeName` | default | `AttachmentInbox.store` | the agent (box declared as a root) | upload |
 | `D/inbox/<userhash>/owner.txt` | two lines: display name (or id), then user id | default | `AttachmentInbox.store` | a person tidying | every upload batch that stored a file |
