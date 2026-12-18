@@ -2774,7 +2774,7 @@ that passed (`ok`) and every step that runs no tests (`install`, `install-web`, 
 of the tool reports, which keeps every case whatever the step's status. The rule is in the one script
 all four levels share (`scripts/suite-attestee.sh`, `scripts/suite-locale.sh`, `scripts/suite-ecrans.sh`,
 `scripts/jouer.sh`), so it holds for each of them; the comment at the head of `scripts/jouer.sh` says
-that a tool step appears only when its tool failed without a red test.
+that a failed tool step appears only when its tool failed without a red test (a passed one stays green).
 
 **Why.** A failed tool step and its red tests are the same failure. The report must stay red whenever
 the tool failed, never green: with the rule, a failed tool step yields either at least one red test
