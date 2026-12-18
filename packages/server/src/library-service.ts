@@ -47,7 +47,7 @@ export function engineOf(driver: Driver, id: string): Engine {
   return { id, zones: instructionZones(driver), skillsPath: driver.skillsPath?.() }
 }
 
-export interface LibraryServiceOptions {
+interface LibraryServiceOptions {
   readonly store: LibraryStore
   readonly workspaceRoot: string
   readonly dataDir: string
