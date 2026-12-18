@@ -206,7 +206,7 @@ async function plan(
 }
 
 /** Members whose target is held by a file the owner wrote. */
-async function takenMembers(workspaceRoot: string, members: readonly ResolvedMember[]): Promise<TakenMember[]> {
+export async function takenMembers(workspaceRoot: string, members: readonly ResolvedMember[]): Promise<TakenMember[]> {
   const taken: TakenMember[] = []
   for (const member of members) {
     if (!member.landing || !('path' in member.landing)) continue
@@ -348,4 +348,58 @@ export async function removeImport(
     await pruneEmpty(root, dirname(path))
   }
   return { removed, kept }
+}
+
+/**
+ * Boot's repair (AD-plugin-4): every file of the lock that is missing, or whose
+ * bytes are no longer the lock's, is written again from the pin. A member's file
+ * is rewritten only while its entry still carries the marker — a file somebody
+ * took over by removing it is theirs, left and reported; a shared copy is always
+ * ours. The lock is not touched: the pin did not move.
+ */
+export async function repairImport(options: {
+  readonly workspaceRoot: string
+  readonly tree: CatalogueTree
+  readonly catalogue: string
+  readonly resolved: ResolvedComponent
+  readonly imported: Pick<LibraryImport, 'lock'>
+}): Promise<{ repaired: readonly string[]; left: readonly string[]; unknown: readonly string[] }> {
+  const { tree, catalogue, resolved, imported } = options
+  const root = resolve(options.workspaceRoot)
+  const { outputs } = await plan(tree, catalogue, resolved)
+  const byTarget = new Map(outputs.map((output) => [output.item.target, output]))
+
+  const entryOf = new Map<string, LibraryLockEntry>()
+  for (const entry of imported.lock) {
+    if (entry.kind === 'skill' && posix.basename(entry.file) === 'SKILL.md') entryOf.set(entry.member, entry)
+  }
+
+  const repaired: string[] = []
+  const left: string[] = []
+  const unknown: string[] = []
+  for (const entry of imported.lock) {
+    const path = resolve(root, entry.file)
+    if (path !== root && !path.startsWith(root + sep)) continue
+    const present = await readFile(path).catch(() => undefined)
+    if (present !== undefined && sha256(present) === entry.sha256) continue
+
+    const output = byTarget.get(entry.file)
+    if (!output) {
+      unknown.push(entry.file)
+      continue
+    }
+    if (entry.kind !== 'companion') {
+      const guard = entry.kind === 'skill' ? (entryOf.get(entry.member) ?? entry) : entry
+      const guardPath = resolve(root, guard.file)
+      if ((await exists(guardPath)) && !(await marked(guardPath))) {
+        left.push(entry.file)
+        continue
+      }
+    }
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, output.bytes)
+    if (tree.executable(output.item.origin)) await chmod(path, 0o755)
+    repaired.push(entry.file)
+  }
+  return { repaired, left, unknown }
 }

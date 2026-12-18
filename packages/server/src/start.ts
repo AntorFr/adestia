@@ -39,6 +39,7 @@ import { UserTokens } from './user-tokens.js'
 import { SecretStore } from './secrets.js'
 import { fetchSources } from './sources.js'
 import { baseManifest, mergeSkinManifest, withInstanceName, type WebManifest } from './webmanifest.js'
+import { engineOf, LibraryService } from './library-service.js'
 import { LibraryStore, lockedPaths } from './library-store.js'
 import { collectSkills, deliverAgents, deliverSkills, sweepManagedSkills } from './skills.js'
 import { foreignRoots, resolveStores, type Store } from './stores.js'
@@ -318,6 +319,7 @@ async function startShellTools(
   config: AdestiaConfig,
   dataDir: string,
   stores: readonly Store[],
+  library: LibraryService,
   log: BootLog,
 ) {
   // The instance's own tools: one registry, hosted in-process by a driver
@@ -330,6 +332,7 @@ async function startShellTools(
     // The same stores the pages API answers for, so `find_pages` and the
     // browser's index can never disagree about what memory contains.
     stores,
+    library,
     ...(config.locale ? { locale: config.locale } : {}),
     log,
   })
@@ -385,6 +388,7 @@ async function deliverContracts(
   plugins: readonly DiscoveredPlugin[],
   shellTools: ShellToolsService,
   mcpServers: readonly McpServer[],
+  library: LibraryService,
   log: BootLog,
 ) {
   // Contracts are refreshed at every boot rather than installed once: a
@@ -440,8 +444,7 @@ async function deliverContracts(
     // them at every restart while the state file still lists them.
     // Reading is what migrates a schema 1 store, once; a newer schema throws
     // here and stops the boot with the file untouched.
-    const library = new LibraryStore({ dataDir, workspaceRoot })
-    const imported = lockedPaths(await library.read(), workspaceRoot)
+    const imported = lockedPaths(await library.store.read(), workspaceRoot)
     const { written, removed } = await deliverSkills(join(workspaceRoot, skillsPath), skills, imported)
     log(`${written} agent contract(s) delivered${removed > 0 ? `, ${removed} withdrawn` : ''}`)
 
@@ -477,6 +480,11 @@ async function deliverContracts(
       )
     }
   }
+
+  // Last, and within a ceiling: what an import wrote is put back from its pin
+  // where the disk no longer says what the lock says (AD-47). The sweeps above
+  // spared every locked file; the pin, not the head of the ref, is read.
+  await library.relandAtBoot()
 }
 
 async function mountBootApp(
@@ -654,7 +662,14 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
   // naming the driver and each gap, rather than surfacing as an empty panel.
   assertConformance(driver, await driver.describe())
 
-  const shellTools = await startShellTools(config, dataDir, stores, log)
+  const library = new LibraryService({
+    store: new LibraryStore({ dataDir, workspaceRoot }),
+    workspaceRoot,
+    dataDir,
+    engine: () => engineOf(driver, config.driver.id),
+    log,
+  })
+  const shellTools = await startShellTools(config, dataDir, stores, library, log)
   await checkPermissions(config, driver, log)
   const secrets = await restoreCredentials(config, driver, dataDir, log)
 
@@ -664,7 +679,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
   for (const problem of setupProblems) log(`extension "${problem.id}": ${problem.reason}`)
 
   await deliverContracts(
-    config, driver, workspaceRoot, dataDir, stores, plugins, shellTools, mcpServers, log,
+    config, driver, workspaceRoot, dataDir, stores, plugins, shellTools, mcpServers, library, log,
   )
   const { app, resolved } = await mountBootApp(
     options, cwd, workspaceRoot, configPath,
@@ -677,6 +692,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
       mcpStore,
       ...(asks ? { asks } : {}),
       shellTools,
+      library,
     },
     activeSkin, webManifest, log,
   )
