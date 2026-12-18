@@ -228,68 +228,75 @@ describe.skipIf(!playwright)('pages tranche, second pass from the need', () => {
           for (const theme of THEMES)
             for (const size of SIZES) {
               const { context, page } = await visit(browser, instance.url, locale, theme, size, '/page/haut')
-              await page.waitForSelector('.adestia-problems', { timeout: patience(15_000) })
-              await page.getByRole('button', { name: w.edit, exact: true }).click()
-              await page.waitForSelector('[data-block="callout"]', { timeout: patience(15_000) })
-              await page.locator('[data-block="callout"]').hover({ timeout: patience(3_000) }).catch(() => undefined) // a touch screen has no hover
-              await page.getByRole('button', { name: w.block }).first().click()
-              await page.waitForSelector('.adestia-popover', { timeout: 10_000 })
-              // The popover places itself in steps (hidden at 0,0, then placed, then re-placed as the form fills and fonts
-              // arrive), and a band can appear or change height under load, which re-places the popover a frame later:
-              // wait for the signal that the WHOLE set is settled — popover visible, and the rectangles of the popover, the
-              // canvas header and every band, and the number of bands, identical on 5 consecutive frames.
-              await page.waitForFunction(
-                () =>
-                  new Promise<boolean>((resolve) => {
-                    const box = (e: Element) => {
-                      const r = e.getBoundingClientRect()
-                      return `${r.top}|${r.left}|${r.width}|${r.height}`
-                    }
-                    const key = (el: Element) => {
-                      const header = document.querySelector('.adestia-canvas__header')
-                      const bands = [...document.querySelectorAll('.adestia-problems')]
-                      return [box(el), header ? box(header) : 'no-header', String(bands.length), ...bands.map(box)].join('#')
-                    }
-                    let last = ''
-                    let same = 0
-                    const frame = () => {
-                      const el = document.querySelector('.adestia-popover')
-                      if (!el || !el.isConnected || getComputedStyle(el).visibility === 'hidden') return resolve(false)
-                      const k = key(el)
-                      same = k === last ? same + 1 : 0
-                      last = k
-                      if (same >= 5) return resolve(true)
-                      requestAnimationFrame(frame)
-                    }
-                    requestAnimationFrame(frame)
-                  }),
-                undefined,
-                { timeout: 20_000 },
-              )
-              const g = (await page.evaluate(() => {
-                const rect = (e: Element) => {
-                  const r = e.getBoundingClientRect()
-                  return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }
-                }
-                const header = document.querySelector('.adestia-canvas__header')
-                return {
-                  pop: rect(document.querySelector('.adestia-popover')!),
-                  header: header ? rect(header) : null,
-                  bands: [...document.querySelectorAll('.adestia-problems')].map(rect),
-                  vw: innerWidth,
-                  vh: innerHeight,
-                }
-              })) as { pop: Box; header: Box | null; bands: Box[]; vw: number; vh: number }
-              const overlaps = (a: Box, b: Box) => a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5
               const label = `${theme} ${size}`
-              expect(g.header, 'the canvas header exists').not.toBeNull()
-              expect(overlaps(g.pop, g.header!), `${label}: covers the canvas header`).toBe(false)
-              for (const band of g.bands.filter((b) => b.bottom > 0 && b.top < g.vh)) expect(overlaps(g.pop, band), `${label}: covers a band`).toBe(false)
-              expect(g.pop.top, `${label}: above the viewport`).toBeGreaterThanOrEqual(0)
-              expect(g.pop.right, `${label}: right of the viewport`).toBeLessThanOrEqual(g.vw + 0.5)
-              expect(g.pop.bottom, `${label}: below the viewport`).toBeLessThanOrEqual(g.vh + 0.5)
-              await shot(page, `reglages-haut-${skin}-${locale}-${theme}-${size}`)
-              await context.close()
+              // a wait that runs out says which theme and size, and what it was waiting for
+              const blame = (wanted: string) => (error: unknown) => {
+                throw new Error(`${label}: ${wanted} (never came): ${String(error)}`)
+              }
+              try {
+                await page.waitForSelector('.adestia-problems', { timeout: patience(15_000) }).catch(blame('the problems band on the page'))
+                await page.getByRole('button', { name: w.edit, exact: true }).click().catch(blame('the Edit button, clickable'))
+                await page.waitForSelector('[data-block="callout"]', { timeout: patience(15_000) }).catch(blame('the callout block in the editor'))
+                await page.locator('[data-block="callout"]').hover({ timeout: patience(3_000) }).catch(() => undefined) // a touch screen has no hover
+                await page.getByRole('button', { name: w.block }).first().click().catch(blame('the block settings button, clickable'))
+                await page.waitForSelector('.adestia-popover', { timeout: patience(10_000) }).catch(blame('the block settings popover'))
+                // The popover places itself in steps (hidden at 0,0, then placed, then re-placed as the form fills and fonts
+                // arrive), and a band can appear or change height under load, which re-places the popover a frame later:
+                // wait for the signal that the WHOLE set is settled — popover visible, and the rectangles of the popover, the
+                // canvas header and every band, and the number of bands, identical on 5 consecutive frames.
+                await page.waitForFunction(
+                  () =>
+                    new Promise<boolean>((resolve) => {
+                      const box = (e: Element) => {
+                        const r = e.getBoundingClientRect()
+                        return `${r.top}|${r.left}|${r.width}|${r.height}`
+                      }
+                      const key = (el: Element) => {
+                        const header = document.querySelector('.adestia-canvas__header')
+                        const bands = [...document.querySelectorAll('.adestia-problems')]
+                        return [box(el), header ? box(header) : 'no-header', String(bands.length), ...bands.map(box)].join('#')
+                      }
+                      let last = ''
+                      let same = 0
+                      const frame = () => {
+                        const el = document.querySelector('.adestia-popover')
+                        if (!el || !el.isConnected || getComputedStyle(el).visibility === 'hidden') return resolve(false)
+                        const k = key(el)
+                        same = k === last ? same + 1 : 0
+                        last = k
+                        if (same >= 5) return resolve(true)
+                        requestAnimationFrame(frame)
+                      }
+                      requestAnimationFrame(frame)
+                    }),
+                  undefined,
+                  { timeout: patience(20_000) },
+                ).catch(blame('the popover, the header and the bands settled on 5 consecutive frames'))
+                const g = (await page.evaluate(() => {
+                  const rect = (e: Element) => {
+                    const r = e.getBoundingClientRect()
+                    return { top: r.top, bottom: r.bottom, left: r.left, right: r.right }
+                  }
+                  const header = document.querySelector('.adestia-canvas__header')
+                  return {
+                    pop: rect(document.querySelector('.adestia-popover')!),
+                    header: header ? rect(header) : null,
+                    bands: [...document.querySelectorAll('.adestia-problems')].map(rect),
+                    vw: innerWidth,
+                    vh: innerHeight,
+                  }
+                })) as { pop: Box; header: Box | null; bands: Box[]; vw: number; vh: number }
+                const overlaps = (a: Box, b: Box) => a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5 && a.left < b.right - 0.5 && a.right > b.left + 0.5
+                expect(g.header, `${label}: the canvas header exists`).not.toBeNull()
+                expect(overlaps(g.pop, g.header!), `${label}: covers the canvas header`).toBe(false)
+                for (const band of g.bands.filter((b) => b.bottom > 0 && b.top < g.vh)) expect(overlaps(g.pop, band), `${label}: covers a band`).toBe(false)
+                expect(g.pop.top, `${label}: above the viewport`).toBeGreaterThanOrEqual(0)
+                expect(g.pop.right, `${label}: right of the viewport`).toBeLessThanOrEqual(g.vw + 0.5)
+                expect(g.pop.bottom, `${label}: below the viewport`).toBeLessThanOrEqual(g.vh + 0.5)
+                await shot(page, `reglages-haut-${skin}-${locale}-${theme}-${size}`)
+              } finally {
+                await context.close()
+              }
             }
         }, patience(240_000))
 
@@ -298,37 +305,40 @@ describe.skipIf(!playwright)('pages tranche, second pass from the need', () => {
         it('editeur_montre_les_champs_dune_page_crlf_comme_ceux_de_sa_jumelle_lf', async () => {
           const read = async (route: string, title: string) => {
             const { context, page } = await visit(browser, instance.url, locale, 'light', 'desk', route)
-            // Each step waits for the proof that the previous one landed, never for a duration: the page loaded,
-            // the editor mounted (its Done button), the gear drawn, the popover open AND filled (title is non-empty).
-            const edit = page.getByRole('button', { name: w.edit, exact: true })
-            await edit.waitFor({ timeout: patience(20_000) })
-            // The editor reads what the plugins contribute (the vocabulary behind the selects) when it MOUNTS; the index
-            // answers only after the plugins are loaded. Open the editor before that and the properties come up as
-            // bare text fields, whatever the page says.
-            await indexLoaded(page)
-            await edit.click()
-            await page.getByRole('button', { name: w.done, exact: true }).waitFor({ timeout: patience(20_000) })
-            const gear = page.locator('.adestia-editor__meta-gear')
-            await gear.waitFor({ state: 'visible', timeout: patience(20_000) })
-            // A click that lands while the editor is still remounting is lost: click again until the popover is there.
-            const deadline = Date.now() + patience(20_000)
-            while (!(await page.locator('.adestia-popover').count()) && Date.now() < deadline) {
-              await gear.click()
-              await page.locator('.adestia-popover').waitFor({ timeout: patience(2_000) }).catch(() => null)
+            try {
+              // Each step waits for the proof that the previous one landed, never for a duration: the page loaded,
+              // the editor mounted (its Done button), the gear drawn, the popover open AND filled (title is non-empty).
+              const edit = page.getByRole('button', { name: w.edit, exact: true })
+              await edit.waitFor({ timeout: patience(20_000) })
+              // The editor reads what the plugins contribute (the vocabulary behind the selects) when it MOUNTS; the index
+              // answers only after the plugins are loaded. Open the editor before that and the properties come up as
+              // bare text fields, whatever the page says.
+              await indexLoaded(page)
+              await edit.click()
+              await page.getByRole('button', { name: w.done, exact: true }).waitFor({ timeout: patience(20_000) })
+              const gear = page.locator('.adestia-editor__meta-gear')
+              await gear.waitFor({ state: 'visible', timeout: patience(20_000) })
+              // A click that lands while the editor is still remounting is lost: click again until the popover is there.
+              const deadline = Date.now() + patience(20_000)
+              while (!(await page.locator('.adestia-popover').count()) && Date.now() < deadline) {
+                await gear.click()
+                await page.locator('.adestia-popover').waitFor({ timeout: patience(2_000) }).catch(() => null)
+              }
+              // the fields are filled: the first input carries the title, read from the page, not an empty form
+              await page.waitForFunction(
+                (t: string) => (document.querySelector('.adestia-popover input') as HTMLInputElement | null)?.value === t,
+                title,
+                { timeout: patience(30_000) },
+              )
+              const fields = (await page.evaluate(() => ({
+                inputs: [...document.querySelectorAll('.adestia-popover input')].map((i) => (i as HTMLInputElement).value),
+                selects: [...document.querySelectorAll('.adestia-popover select')].map((s) => (s as HTMLSelectElement).value),
+              }))) as { inputs: string[]; selects: string[] }
+              await shot(page, `proprietes-${route.slice(6)}-${skin}-${locale}`)
+              return fields
+            } finally {
+              await context.close()
             }
-            // the fields are filled: the first input carries the title, read from the page, not an empty form
-            await page.waitForFunction(
-              (t: string) => (document.querySelector('.adestia-popover input') as HTMLInputElement | null)?.value === t,
-              title,
-              { timeout: patience(30_000) },
-            )
-            const fields = (await page.evaluate(() => ({
-              inputs: [...document.querySelectorAll('.adestia-popover input')].map((i) => (i as HTMLInputElement).value),
-              selects: [...document.querySelectorAll('.adestia-popover select')].map((s) => (s as HTMLSelectElement).value),
-            }))) as { inputs: string[]; selects: string[] }
-            await shot(page, `proprietes-${route.slice(6)}-${skin}-${locale}`)
-            await context.close()
-            return fields
           }
           const crlf = await read('/page/editeur-crlf', 'Fiche éditeur CRLF')
           const lf = await read('/page/editeur-lf', 'Fiche éditeur LF')
@@ -349,34 +359,37 @@ describe.skipIf(!playwright)('pages tranche, second pass from the need', () => {
           for (const theme of THEMES)
             for (const size of SIZES) {
               const { context, page } = await visit(browser, instance.url, locale, theme, size, '/planif')
-              const titles = ['Note at CRLF', 'Note at LF', 'Note coupée CRLF', 'Note coupée LF', 'Note mission CRLF', 'Note mission LF', 'Note CRLF valide', 'Note LF valide', 'Note CRLF trop rapide']
-              // every title must be rendered before the rows are read: the notes arrive one by one
-              await page.waitForFunction((expected: string[]) => {
-                const text = document.querySelector('.adestia-canvas__body')?.textContent ?? ''
-                return expected.every((title: string) => text.includes(title))
-              }, titles, { timeout: patience(15_000) })
-              const all = await lines(page, '.adestia-canvas__body')
-              const row = (title: string): string[] => {
-                const from = all.indexOf(title)
-                expect(from, `${title} is listed`).toBeGreaterThanOrEqual(0)
-                let to = all.length
-                for (const t of titles) if (all.indexOf(t) > from && all.indexOf(t) < to) to = all.indexOf(t)
-                const end = all.findIndex((l, i) => i > from && /^(＋|\+)/.test(l))
-                return all.slice(from + 1, end >= 0 ? Math.min(to, end) : to)
+              try {
+                const titles = ['Note at CRLF', 'Note at LF', 'Note coupée CRLF', 'Note coupée LF', 'Note mission CRLF', 'Note mission LF', 'Note CRLF valide', 'Note LF valide', 'Note CRLF trop rapide']
+                // every title must be rendered before the rows are read: the notes arrive one by one
+                await page.waitForFunction((expected: string[]) => {
+                  const text = document.querySelector('.adestia-canvas__body')?.textContent ?? ''
+                  return expected.every((title: string) => text.includes(title))
+                }, titles, { timeout: patience(15_000) })
+                const all = await lines(page, '.adestia-canvas__body')
+                const row = (title: string): string[] => {
+                  const from = all.indexOf(title)
+                  expect(from, `${title} is listed`).toBeGreaterThanOrEqual(0)
+                  let to = all.length
+                  for (const t of titles) if (all.indexOf(t) > from && all.indexOf(t) < to) to = all.indexOf(t)
+                  const end = all.findIndex((l, i) => i > from && /^(＋|\+)/.test(l))
+                  return all.slice(from + 1, end >= 0 ? Math.min(to, end) : to)
+                }
+                const label = `${theme} ${size}`
+                // at: the fixed time is what the row shows
+                expect(row('Note at CRLF'), label).toContain('08:00')
+                expect(row('Note at CRLF'), label).toEqual(row('Note at LF'))
+                // until: the mission's deadline is shown
+                expect(row('Note mission CRLF').join(' '), label).toContain('2099-12-31')
+                expect(row('Note mission CRLF'), label).toEqual(row('Note mission LF'))
+                // enabled: false: the CRLF note reads as suspended like its twin, and not as the plain every: note
+                expect(row('Note coupée CRLF'), label).toEqual(row('Note coupée LF'))
+                expect(row('Note coupée LF'), 'the suspended note differs from a running one').not.toEqual(row('Note LF valide'))
+                expect(row('Note coupée CRLF'), label).not.toEqual(row('Note CRLF valide'))
+                await shot(page, `planif-cles-${skin}-${locale}-${theme}-${size}`)
+              } finally {
+                await context.close()
               }
-              const label = `${theme} ${size}`
-              // at: the fixed time is what the row shows
-              expect(row('Note at CRLF'), label).toContain('08:00')
-              expect(row('Note at CRLF'), label).toEqual(row('Note at LF'))
-              // until: the mission's deadline is shown
-              expect(row('Note mission CRLF').join(' '), label).toContain('2099-12-31')
-              expect(row('Note mission CRLF'), label).toEqual(row('Note mission LF'))
-              // enabled: false: the CRLF note reads as suspended like its twin, and not as the plain every: note
-              expect(row('Note coupée CRLF'), label).toEqual(row('Note coupée LF'))
-              expect(row('Note coupée LF'), 'the suspended note differs from a running one').not.toEqual(row('Note LF valide'))
-              expect(row('Note coupée CRLF'), label).not.toEqual(row('Note CRLF valide'))
-              await shot(page, `planif-cles-${skin}-${locale}-${theme}-${size}`)
-              await context.close()
             }
         }, patience(180_000))
       })
