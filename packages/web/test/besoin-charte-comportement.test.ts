@@ -120,7 +120,8 @@ describe.skipIf(!playwright)('charter — behaviour of the shared components on 
 
     it('marks a delivered file read-only with the lock icon', async () => {
       await visit(browser, 'base', { route: '/settings/instructions' }, async (page) => {
-        // The cards load after the shell: wait for the badges themselves, not for a fixed delay.
+        // « Fournies par Adestia » is folded behind « N fichiers… — Afficher » (E-11 redone): open it, then wait for the badges themselves, not for a fixed delay.
+        await page.locator('.adestia-disclosure__toggle').first().click({ timeout: patience(20_000) })
         await page.waitForSelector('.adestia-filecard__badge', { timeout: 20_000 })
         const marks = await page.evaluate(() => [...document.querySelectorAll('.adestia-filecard__badge')].map((b) => `${(b.textContent ?? '').trim()}=${b.querySelector('use')?.getAttribute('href')}`))
         expect(marks.length).toBeGreaterThan(0)

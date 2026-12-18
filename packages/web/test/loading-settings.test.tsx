@@ -56,7 +56,7 @@ describe('E-9 the mosaic', () => {
     expect(screen.getByText('MCP servers')).toBeTruthy()
     expect(screen.getByText('Instructions')).toBeTruthy()
     expect(retryButton()).toBeNull()
-    const urls = ['/api/mcp/status', '/api/mcp/servers', '/api/instructions', '/api/delegations']
+    const urls = ['/api/mcp/status', '/api/mcp/servers', '/api/library', '/api/delegations']
     const calls = await Promise.all(urls.map((u) => h.next(u)))
     // Three of four answered: the wait stays.
     await act(async () => { calls.slice(0, 3).forEach((c) => c.reply(200, { servers: [], files: [], delegations: [] })) })
@@ -68,7 +68,7 @@ describe('E-9 the mosaic', () => {
   it('ends Loading when the reads fail, leaves the tiles, shows no counts and no Retry', async () => {
     const h = held()
     mosaic(h.impl)
-    const urls = ['/api/mcp/status', '/api/mcp/servers', '/api/instructions', '/api/delegations']
+    const urls = ['/api/mcp/status', '/api/mcp/servers', '/api/library', '/api/delegations']
     const calls = await Promise.all(urls.map((u) => h.next(u)))
     await act(async () => {
       calls[0]!.reply(500, { error: 'boom' })
@@ -92,7 +92,10 @@ describe('E-11 the instructions list', () => {
     screenOf(h)
     expect(loading()).not.toBeNull()
     expect(screen.queryByText(/CLAUDE\.md/)).toBeNull()
+    // The list and the library are one wait: the screen shows Loading until both answered
     await act(async () => { (await h.next('/api/instructions')).reply(200, { files: FILES, paths: [] }) })
+    expect(loading()).not.toBeNull()
+    await act(async () => { (await h.next('/api/library')).reply(200, { catalogues: [], imports: [] }) })
     await waitFor(() => expect(screen.getAllByText(/CLAUDE\.md/).length).toBeGreaterThan(0))
     expect(loading()).toBeNull()
   })
@@ -104,6 +107,7 @@ describe('E-11 the instructions list', () => {
     it(`${name}: message and Retry in place of the list; Retry reloads and shows the list`, async () => {
       const h = held()
       screenOf(h)
+      await act(async () => { (await h.next('/api/library')).reply(200, { catalogues: [], imports: [] }) })
       await act(async () => { settle(await h.next('/api/instructions')) })
       await waitFor(() => expect(retryButton()).not.toBeNull())
       expect(screen.queryByText(/CLAUDE\.md/)).toBeNull()
@@ -239,6 +243,7 @@ describe('the fallback failure sentence, capitalised (AD-29 failure block)', () 
   it('E-11 list: a 500 with an empty body says "Request failed (500)"', async () => {
     const h = held()
     render(<Instructions open={undefined} onOpen={vi.fn()} fetchImpl={h.impl} />)
+    await act(async () => { (await h.next('/api/library')).reply(200, { catalogues: [], imports: [] }) })
     await act(async () => { (await h.next('/api/instructions')).reply(500, {}) })
     await waitFor(() => expect(retryButton()).not.toBeNull())
     expect(said()).toContain('Request failed (500)')
