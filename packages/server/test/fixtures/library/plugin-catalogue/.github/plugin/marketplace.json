@@ -1,0 +1,6 @@
+{
+  "name": "catalogue-test",
+  "plugins": [
+    { "name": "revue-code", "pluginRoot": "dist/copilot/revue-code", "description": "Vingt points de relecture de code et un relecteur" }
+  ]
+}

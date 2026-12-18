@@ -167,6 +167,11 @@ export class CopilotDriver implements Driver {
     return '.github/skills'
   }
 
+  /** Custom agents: `.github/agents/<name>.agent.md` (AD-49), a zone that already existed. */
+  agentsPath(): string {
+    return '.github/agents'
+  }
+
   /**
    * This CLI takes `--add-dir`, so a store — or an attachment inbox — mounted
    * outside the working directory is declared rather than refused read by

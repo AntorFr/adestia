@@ -205,9 +205,14 @@ export class CodexDriver implements Driver {
     return { CODEX_HOME: this.#home }
   }
 
-  /** Codex reads workspace skills from here — measured against 0.154.0. */
+  /**
+   * Codex reads workspace skills from `.agents/skills` (AD-49, AD-plugin-6).
+   * `.codex/skills` stays readable — and listed — for what is already there,
+   * but nothing is written in it any more; the real run of the library tranche
+   * measures the pinned binary, and the measurement wins.
+   */
   skillsPath(): string {
-    return '.codex/skills'
+    return '.agents/skills'
   }
 
   /**

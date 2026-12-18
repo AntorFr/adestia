@@ -1,0 +1,548 @@
+/**
+ * Reading a catalogue as COMPONENTS, at a commit (AD-45, AD-plugin-1, AD-plugin-2).
+ *
+ * The clone is never moved: every byte is read through `git ls-tree` and
+ * `git cat-file` at the pinned commit, so two imports of one catalogue may sit
+ * on two commits at once. What a scan finds is computed, never stored.
+ *
+ * Readers, in the order of AD-45: marketplaces, plugin manifests, then — for
+ * the files no manifest claimed — the shape of a file (a `SKILL.md` folder, an
+ * agent, a root `CLAUDE.md`/`AGENTS.md`, a lone rule). Two manifests that name
+ * one plugin are FORMS of one component; the engine's own form lands.
+ */
+
+import { execFile } from 'node:child_process'
+import { posix } from 'node:path'
+import { promisify } from 'node:util'
+
+import type { InstructionZone } from '@antorfr/adestia-drivers'
+import type {
+  LibraryComponent,
+  LibraryComponentKind,
+  LibraryLanding,
+  LibraryLandingReason,
+  LibraryMember,
+} from '@antorfr/adestia-schemas'
+
+import { field, parseFrontmatter } from './frontmatter.js'
+
+const exec = promisify(execFile)
+const GIT_TIMEOUT_MS = 60_000
+
+/** The catalogue as it stood at one commit: regular files only. */
+export interface CatalogueTree {
+  readonly commit: string
+  /** Every regular file, catalogue-relative with forward slashes, sorted. Links and submodules are absent. */
+  readonly paths: readonly string[]
+  has(path: string): boolean
+  /** A folder is a prefix of at least one file. */
+  hasDirectory(path: string): boolean
+  /** The files under a folder (all depths), sorted. */
+  under(directory: string): readonly string[]
+  executable(path: string): boolean
+  read(path: string): Promise<Buffer>
+}
+
+/** Reads a clone at `commit` without touching its working tree. */
+export async function openTree(cloneDir: string, commit: string): Promise<CatalogueTree> {
+  const run = (args: readonly string[]) =>
+    exec('git', [...args], {
+      cwd: cloneDir,
+      encoding: 'buffer',
+      maxBuffer: 256 * 1024 * 1024,
+      timeout: GIT_TIMEOUT_MS,
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    })
+  const listing = (await run(['ls-tree', '-r', '-z', commit])).stdout.toString('utf8')
+  const files = new Map<string, { oid: string; executable: boolean }>()
+  for (const line of listing.split('\0')) {
+    if (line === '') continue
+    const tab = line.indexOf('\t')
+    const [mode, type, oid] = line.slice(0, tab).split(' ')
+    // 120000 is a link, 160000 a submodule: neither is ever followed.
+    if (type !== 'blob' || mode === '120000' || oid === undefined) continue
+    files.set(line.slice(tab + 1), { oid, executable: mode === '100755' })
+  }
+  const paths = [...files.keys()].sort()
+  const cache = new Map<string, Buffer>()
+  return {
+    commit,
+    paths,
+    has: (path) => files.has(path),
+    hasDirectory: (path) => (path === '' ? paths.length > 0 : paths.some((p) => p.startsWith(`${path}/`))),
+    under: (directory) => (directory === '' ? paths : paths.filter((p) => p.startsWith(`${directory}/`))),
+    executable: (path) => files.get(path)?.executable === true,
+    async read(path) {
+      const hit = cache.get(path)
+      if (hit) return hit
+      const entry = files.get(path)
+      if (!entry) throw new Error(`${path} is not a regular file of ${commit}`)
+      const bytes = (await run(['cat-file', 'blob', entry.oid])).stdout
+      cache.set(path, bytes)
+      return bytes
+    },
+  }
+}
+
+/** What the active engine reads, as the scan needs it. */
+export interface Engine {
+  /** `claude-code`, `copilot-cli`, `codex-cli`. */
+  readonly id: string
+  readonly zones: readonly InstructionZone[]
+  /** Where the driver writes skills; picks among several skill zones. */
+  readonly skillsPath?: string | undefined
+}
+
+type Family = 'claude' | 'github' | 'agent' | 'legacy' | 'codex'
+
+/** Preference per engine (AD-plugin-1); a missing one falls to the scan order. */
+const PREFERRED: Readonly<Record<string, readonly Family[]>> = {
+  'claude-code': ['claude', 'agent'],
+  'copilot-cli': ['github', 'agent', 'claude', 'legacy'],
+  'codex-cli': ['codex', 'agent', 'claude'],
+}
+
+interface Form {
+  /** Catalogue-relative path of the manifest (or of the marketplace that declares it). */
+  readonly id: string
+  readonly family: Family
+  readonly root: string
+  readonly name: string
+  readonly description?: string
+  readonly version?: string
+  readonly spec: Record<string, unknown>
+  readonly order: number
+}
+
+/** A member with the files it owns, as the landing needs them. */
+export interface ResolvedMember extends LibraryMember {
+  /** Catalogue paths of every file the member owns (a skill: its whole folder). */
+  readonly files: readonly string[]
+  /** What a link "inside" the member means: the skill folder, or the file itself. */
+  readonly folder: string
+  /** Where the slug of the landing came from. */
+  readonly slug: string
+  /** A root `CLAUDE.md`/`AGENTS.md`, which lands in a single-file zone. */
+  readonly singleFile?: boolean
+}
+
+export interface ResolvedComponent {
+  readonly component: LibraryComponent
+  /** Catalogue-relative root of the form that lands; empty for a lone file. */
+  readonly root: string
+  /** Stored as `form`. */
+  readonly form: string
+  readonly members: readonly ResolvedMember[]
+}
+
+export interface LibraryScan {
+  readonly commit: string
+  readonly components: readonly ResolvedComponent[]
+}
+
+const SKIPPED_SEGMENTS = new Set(['node_modules', '.git'])
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+async function readJson(tree: CatalogueTree, path: string): Promise<Record<string, unknown> | undefined> {
+  try {
+    const parsed: unknown = JSON.parse((await tree.read(path)).toString('utf8'))
+    return isObject(parsed) ? parsed : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function readFields(tree: CatalogueTree, path: string): Promise<Record<string, unknown>> {
+  return parseFrontmatter((await tree.read(path).catch(() => Buffer.alloc(0))).toString('utf8'))
+}
+
+function str(value: unknown): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+}
+
+/** A path from a manifest: relative, inside the catalogue, or nothing. */
+function clean(path: string): string | undefined {
+  const normal = posix.normalize(path.replace(/^\.\//, ''))
+  if (normal.startsWith('..') || posix.isAbsolute(normal)) return undefined
+  return normal === '.' ? '' : normal.replace(/\/$/, '')
+}
+
+function list(value: unknown): readonly string[] {
+  if (typeof value === 'string') return [value]
+  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : []
+}
+
+const MARKETPLACES: readonly { readonly path: string; readonly family: Family }[] = [
+  { path: '.claude-plugin/marketplace.json', family: 'claude' },
+  { path: '.github/plugin/marketplace.json', family: 'github' },
+  { path: '.agents/plugins/marketplace.json', family: 'codex' },
+]
+
+function manifestFamily(path: string, spec: Record<string, unknown>): Family | undefined {
+  if (path.endsWith('.claude-plugin/plugin.json')) return 'claude'
+  if (path.endsWith('.github/plugin/plugin.json')) return 'github'
+  if (path.endsWith('.codex-plugin/plugin.json')) return 'codex'
+  if (path === 'plugin.json' || path.endsWith('/plugin.json')) return typeof spec.$schema === 'string' ? 'agent' : 'legacy'
+  return undefined
+}
+
+/** The folder a manifest governs: the one holding `.claude-plugin/` and the like. */
+function rootOfManifest(path: string): string {
+  const folder = posix.dirname(path)
+  for (const marker of ['.claude-plugin', '.github/plugin', '.codex-plugin']) {
+    if (folder === marker) return ''
+    if (folder.endsWith(`/${marker}`)) return folder.slice(0, -marker.length - 1)
+  }
+  return folder === '.' ? '' : folder
+}
+
+async function readForms(tree: CatalogueTree): Promise<Form[]> {
+  const forms: Form[] = []
+  let order = 0
+  const seen = new Set<string>()
+  const add = (form: Omit<Form, 'order'>) => {
+    const key = `${form.family}\0${form.root}\0${form.name}`
+    if (seen.has(key)) return
+    seen.add(key)
+    forms.push({ ...form, order: order++ })
+  }
+
+  // Marketplaces first: their entries with a relative source.
+  for (const marketplace of MARKETPLACES) {
+    const file = await readJson(tree, marketplace.path)
+    if (!file) continue
+    const metadata = isObject(file.metadata) ? file.metadata : {}
+    const base = str(metadata.pluginRoot) ?? ''
+    const entries = Array.isArray(file.plugins) ? file.plugins : []
+    for (const entry of entries) {
+      if (!isObject(entry)) continue
+      const source = entry.source
+      // An entry that lives in another repository is not followed (AD-52).
+      if (source !== undefined && typeof source !== 'string') continue
+      const declared = str(entry.pluginRoot) ?? (typeof source === 'string' ? source : undefined)
+      if (declared === undefined) continue
+      const relativeSource = declared.startsWith('./') || declared.startsWith('../') || str(entry.pluginRoot) !== undefined
+      const root = clean(relativeSource || base === '' ? declared : posix.join(base, declared))
+      if (root === undefined) continue
+      const manifestPath = posix.join(root, ...(marketplace.family === 'claude' ? ['.claude-plugin', 'plugin.json'] : marketplace.family === 'github' ? ['.github', 'plugin', 'plugin.json'] : ['.codex-plugin', 'plugin.json']))
+      const manifest = tree.has(manifestPath) ? await readJson(tree, manifestPath) : undefined
+      const name = str(entry.name) ?? str(manifest?.name) ?? (root === '' ? undefined : posix.basename(root))
+      if (name === undefined) continue
+      const description = str(manifest?.description) ?? str(entry.description)
+      const version = str(manifest?.version) ?? str(entry.version)
+      add({
+        id: manifest ? manifestPath : marketplace.path,
+        family: marketplace.family,
+        root,
+        name,
+        ...(description ? { description } : {}),
+        ...(version ? { version } : {}),
+        spec: { ...entry, ...(manifest ?? {}) },
+      })
+    }
+  }
+
+  // Then the manifests themselves.
+  for (const path of tree.paths) {
+    if (path.split('/').some((segment) => SKIPPED_SEGMENTS.has(segment))) continue
+    if (!path.endsWith('plugin.json') || posix.basename(path) !== 'plugin.json') continue
+    const spec = await readJson(tree, path)
+    if (!spec) continue
+    const family = manifestFamily(path, spec)
+    if (!family) continue
+    const root = rootOfManifest(path)
+    const name = str(spec.name) ?? (root === '' ? undefined : posix.basename(root))
+    if (name === undefined) continue
+    // The marketplace entry that already named this manifest said it first.
+    if (forms.some((form) => form.id === path)) continue
+    const description = str(spec.description)
+    const version = str(spec.version)
+    add({
+      id: path,
+      family,
+      root,
+      name,
+      ...(description ? { description } : {}),
+      ...(version ? { version } : {}),
+      spec,
+    })
+  }
+  return forms
+}
+
+function chooseForm(forms: readonly Form[], engineId: string): Form {
+  const preferred = PREFERRED[engineId] ?? []
+  for (const family of preferred) {
+    const hit = forms.find((form) => form.family === family)
+    if (hit) return hit
+  }
+  return [...forms].sort((a, b) => a.order - b.order)[0] as Form
+}
+
+/** `<name>` of a landed file: the slug is what the path says, never `..`. */
+export function slugOf(raw: string): string {
+  const cleaned = raw.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/^-+|-+$/g, '')
+  return cleaned === '' || /^\.+$/.test(cleaned) ? 'item' : cleaned
+}
+
+function skillZone(engine: Engine): InstructionZone | undefined {
+  const zones = engine.zones.filter((zone) => zone.kind === 'skill')
+  return zones.find((zone) => zone.path === engine.skillsPath) ?? zones[0]
+}
+
+function ruleReason(engine: Engine): LibraryLandingReason {
+  return engine.id === 'codex-cli' ? 'codex-no-targeted-rule' : 'no-rule-zone'
+}
+
+function landingOf(kind: 'skill' | 'agent' | 'rule', slug: string, engine: Engine, singleFile: boolean): LibraryLanding {
+  if (kind === 'rule' && singleFile) {
+    const zone = engine.zones.find((candidate) => candidate.kind === 'instruction' && candidate.entry === undefined)
+    return zone ? { path: zone.path } : { reason: ruleReason(engine) }
+  }
+  if (kind === 'rule') return { reason: ruleReason(engine) }
+  const zone = kind === 'skill' ? skillZone(engine) : engine.zones.find((candidate) => candidate.kind === 'agent')
+  if (!zone) return { reason: 'codex-incompatible' }
+  if (zone.entry === undefined) return { path: zone.path }
+  return { path: posix.join(zone.path, zone.entry.includes('/') ? slug : zone.entry.replace('<name>', slug)) }
+}
+
+function stem(path: string): string {
+  return posix.basename(path).replace(/\.(agent|instructions)\.md$/i, '').replace(/\.md$/i, '')
+}
+
+async function skillMember(tree: CatalogueTree, folder: string, engine: Engine): Promise<ResolvedMember> {
+  const fields = await readFields(tree, posix.join(folder, 'SKILL.md'))
+  const name = field(fields, 'name') ?? posix.basename(folder)
+  const slug = slugOf(name)
+  return {
+    kind: 'skill',
+    name,
+    originPath: folder,
+    landing: landingOf('skill', slug, engine, false),
+    files: tree.under(folder),
+    folder,
+    slug,
+  }
+}
+
+async function fileMember(
+  tree: CatalogueTree,
+  kind: 'agent' | 'rule',
+  path: string,
+  engine: Engine,
+  singleFile = false,
+): Promise<ResolvedMember> {
+  const fields = await readFields(tree, path)
+  const name = singleFile ? stem(path) : (field(fields, 'name') ?? stem(path))
+  const slug = slugOf(name)
+  return {
+    kind,
+    name,
+    originPath: path,
+    landing: landingOf(kind, slug, engine, singleFile),
+    files: [path],
+    folder: path,
+    slug,
+    ...(singleFile ? { singleFile: true } : {}),
+  }
+}
+
+/** The skill folders a spec names: a skill folder itself, or a folder of them. */
+function skillFolders(tree: CatalogueTree, root: string, specs: readonly string[]): string[] {
+  const out: string[] = []
+  for (const spec of specs) {
+    const path = clean(spec)
+    if (path === undefined) continue
+    const folder = posix.join(root, path)
+    if (tree.has(posix.join(folder, 'SKILL.md'))) {
+      out.push(folder === '.' ? '' : folder)
+      continue
+    }
+    const children = new Set<string>()
+    for (const file of tree.under(folder === '.' ? '' : folder)) {
+      const parts = posix.relative(folder, file).split('/')
+      if (parts.length === 2 && parts[1] === 'SKILL.md') children.add(posix.join(folder, parts[0] as string))
+    }
+    out.push(...[...children].sort())
+  }
+  return out
+}
+
+/** The files a spec names: a file, or the `.md` files directly in a folder. */
+function markdownFiles(tree: CatalogueTree, root: string, specs: readonly string[]): string[] {
+  const out: string[] = []
+  for (const spec of specs) {
+    const path = clean(spec)
+    if (path === undefined) continue
+    const target = posix.join(root, path)
+    if (tree.has(target)) {
+      out.push(target)
+      continue
+    }
+    for (const file of tree.under(target)) {
+      if (posix.dirname(file) === target && file.endsWith('.md') && !/^readme/i.test(posix.basename(file))) out.push(file)
+    }
+  }
+  return out
+}
+
+async function membersOfForm(tree: CatalogueTree, form: Form, engine: Engine): Promise<ResolvedMember[]> {
+  const members: ResolvedMember[] = []
+  const seen = new Set<string>()
+  const push = (member: ResolvedMember) => {
+    const key = `${member.kind}\0${member.name}`
+    if (seen.has(key)) return
+    seen.add(key)
+    members.push(member)
+  }
+  const skills = list(form.spec.skills)
+  for (const folder of skillFolders(tree, form.root, skills.length > 0 ? skills : ['skills'])) {
+    push(await skillMember(tree, folder, engine))
+  }
+  const agents = list(form.spec.agents)
+  for (const file of markdownFiles(tree, form.root, agents.length > 0 ? agents : ['agents'])) {
+    push(await fileMember(tree, 'agent', file, engine))
+  }
+  const rules = list(form.spec.rules)
+  for (const file of markdownFiles(tree, form.root, rules.length > 0 ? rules : ['rules'])) {
+    push(await fileMember(tree, 'rule', file, engine))
+  }
+  return members
+}
+
+function component(
+  catalogue: string,
+  kind: LibraryComponentKind,
+  name: string,
+  forms: readonly string[],
+  members: readonly ResolvedMember[],
+  extra: { description?: string | undefined; version?: string | undefined },
+): LibraryComponent {
+  return {
+    id: `${catalogue}/${kind}/${name}`,
+    name,
+    kind,
+    forms,
+    ...(extra.version ? { version: extra.version } : {}),
+    ...(extra.description ? { description: extra.description } : {}),
+    members: members.map(({ kind: memberKind, name: memberName, originPath, landing }) => ({
+      kind: memberKind,
+      name: memberName,
+      originPath,
+      ...(landing ? { landing } : {}),
+    })),
+    requires: [],
+    programs: [],
+    hooks: [],
+  }
+}
+
+function underAny(path: string, roots: ReadonlySet<string>): boolean {
+  for (const root of roots) {
+    if (root === '' ? true : path.startsWith(`${root}/`)) return true
+  }
+  return false
+}
+
+/** Every component of a catalogue at a commit, for the active engine. */
+export async function scanLibrary(options: {
+  readonly tree: CatalogueTree
+  readonly catalogue: string
+  readonly engine: Engine
+}): Promise<LibraryScan> {
+  const { tree, catalogue, engine } = options
+  const resolved: ResolvedComponent[] = []
+  const taken = new Set<string>()
+
+  // 1. Manifests: forms of one plugin are one component.
+  const forms = await readForms(tree)
+  const byName = new Map<string, Form[]>()
+  for (const form of forms) byName.set(form.name, [...(byName.get(form.name) ?? []), form])
+  const claimedRoots = new Set<string>()
+  for (const form of forms) claimedRoots.add(form.root)
+
+  for (const [name, group] of byName) {
+    const chosen = chooseForm(group, engine.id)
+    const members = await membersOfForm(tree, chosen, engine)
+    const ordered = [...group].sort((a, b) => a.order - b.order)
+    taken.add(`plugin\0${name}`)
+    resolved.push({
+      component: component(catalogue, 'plugin', name, [...new Set(ordered.map((form) => form.id))], members, {
+        description: chosen.description,
+        version: chosen.version,
+      }),
+      root: chosen.root,
+      form: chosen.id,
+      members,
+    })
+  }
+
+  // 2. The files no manifest claimed, by their shape.
+  const lone = tree.paths.filter((path) => {
+    if (path.split('/').some((segment) => SKIPPED_SEGMENTS.has(segment))) return false
+    // A catalogue that is one plugin still has a root instruction of its own.
+    if (path === 'CLAUDE.md' || path === 'AGENTS.md') return true
+    return !underAny(path, claimedRoots)
+  })
+  const claimed = new Set<string>()
+  const add = (kind: LibraryComponentKind, name: string, member: ResolvedMember, root: string, extra: { description?: string }) => {
+    const key = `${kind}\0${name}`
+    if (taken.has(key)) return
+    taken.add(key)
+    resolved.push({
+      component: component(catalogue, kind, name, [], [member], extra),
+      root,
+      form: '',
+      members: [member],
+    })
+  }
+
+  for (const path of lone) {
+    if (posix.basename(path) !== 'SKILL.md') continue
+    const folder = posix.dirname(path) === '.' ? '' : posix.dirname(path)
+    const member = await skillMember(tree, folder, engine)
+    for (const file of member.files) claimed.add(file)
+    const description = field(await readFields(tree, path), 'description')
+    add('skill', member.name, member, '', { ...(description ? { description } : {}) })
+  }
+
+  for (const path of lone) {
+    if (claimed.has(path) || !path.endsWith('.md')) continue
+    const base = posix.basename(path)
+    const fields = await readFields(tree, path)
+    const description = field(fields, 'description')
+    if (!path.includes('/') && (base === 'CLAUDE.md' || base === 'AGENTS.md')) {
+      const member = await fileMember(tree, 'rule', path, engine, true)
+      add('instruction', member.name, member, '', { ...(description ? { description } : {}) })
+      continue
+    }
+    const named = field(fields, 'name') !== undefined && description !== undefined
+    const underAgents = path.split('/').slice(0, -1).includes('agents')
+    if (/\.agent\.md$/i.test(base) ? named : underAgents && named) {
+      const member = await fileMember(tree, 'agent', path, engine)
+      add('agent', member.name, member, '', { ...(description ? { description } : {}) })
+      continue
+    }
+    const underRules = path.split('/').slice(0, -1).includes('rules')
+    const targeted = fields.paths !== undefined || fields.applyTo !== undefined
+    if ((underRules && targeted) || (/\.instructions\.md$/i.test(base) && fields.applyTo !== undefined)) {
+      const member = await fileMember(tree, 'rule', path, engine)
+      add('instruction', member.name, member, '', { ...(description ? { description } : {}) })
+    }
+  }
+
+  resolved.sort((a, b) => a.component.id.localeCompare(b.component.id))
+  return { commit: tree.commit, components: resolved }
+}
+
+/** One component of a scan, by identity. */
+export function findComponent(
+  scan: LibraryScan,
+  kind: LibraryComponentKind,
+  name: string,
+): ResolvedComponent | undefined {
+  return scan.components.find((entry) => entry.component.kind === kind && entry.component.name === name)
+}

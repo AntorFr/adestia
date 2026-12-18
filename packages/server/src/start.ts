@@ -12,7 +12,7 @@ import { mkdir, readFile, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { AskDesk, assertConformance, type AuthManagement, type Driver } from '@antorfr/adestia-drivers'
+import { AskDesk, assertConformance, type AuthManagement, type Driver, instructionZones } from '@antorfr/adestia-drivers'
 import type { FastifyInstance } from 'fastify'
 
 import { buildApp, type AppDependencies } from './app.js'
@@ -40,7 +40,7 @@ import { SecretStore } from './secrets.js'
 import { fetchSources } from './sources.js'
 import { baseManifest, mergeSkinManifest, withInstanceName, type WebManifest } from './webmanifest.js'
 import { LibraryStore, lockedPaths } from './library-store.js'
-import { collectSkills, deliverAgents, deliverSkills } from './skills.js'
+import { collectSkills, deliverAgents, deliverSkills, sweepManagedSkills } from './skills.js'
 import { foreignRoots, resolveStores, type Store } from './stores.js'
 
 const DEFAULT_CONFIG_FILE = 'adestia.config.yaml'
@@ -444,6 +444,15 @@ async function deliverContracts(
     const imported = lockedPaths(await library.read(), workspaceRoot)
     const { written, removed } = await deliverSkills(join(workspaceRoot, skillsPath), skills, imported)
     log(`${written} agent contract(s) delivered${removed > 0 ? `, ${removed} withdrawn` : ''}`)
+
+    // The other skill zones the engine still reads (Codex: `.codex/skills`) no
+    // longer receive anything: what Adestia delivered there is swept, the copies
+    // above stand where the engine looks (AD-plugin-6).
+    for (const zone of instructionZones(driver)) {
+      if (zone.kind !== 'skill' || resolve(workspaceRoot, zone.path) === resolve(workspaceRoot, skillsPath)) continue
+      const swept = await sweepManagedSkills(join(workspaceRoot, zone.path), imported)
+      if (swept > 0) log(`${swept} delivered skill(s) moved out of ${zone.path}`)
+    }
 
     // Subagents ride with the skills that name them. Run even when no plugin
     // ships one, so an agent whose plugin was turned off is withdrawn.

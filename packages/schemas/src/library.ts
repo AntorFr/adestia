@@ -17,10 +17,20 @@ export interface LibraryCatalogue {
   readonly autoUpdate: boolean
 }
 
+/**
+ * Why a member has no landing on this engine (AD-plugin-7): the server gives the
+ * code, the web holds the text.
+ */
+export type LibraryLandingReason =
+  | 'codex-incompatible'
+  | 'codex-no-targeted-rule'
+  | 'no-rule-zone'
+  | 'name-taken'
+
 /** What a member does on this engine: a path, or the reason it has none. */
 export type LibraryLanding =
   | { readonly path: string }
-  | { readonly reason: 'no-zone' | 'no-rule' | 'conflict' }
+  | { readonly reason: LibraryLandingReason }
 
 /** A part of a component, computed by the scan (never stored). */
 export interface LibraryMember {
