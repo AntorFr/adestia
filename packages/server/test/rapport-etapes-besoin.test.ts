@@ -143,7 +143,7 @@ const LEVELS: Record<string, Level> = {
 async function play(level: Level, ctl: Record<string, string>): Promise<{ status: number | null; xml: string; out: string }> {
   const root = await tmpDir('niveau-besoin-')
   cpSync(repo + 'scripts', join(root, 'scripts'), { recursive: true })
-  for (const d of ['plugins/web/node_modules/playwright-core', 'plugins/p/test', 'plugins/web/test-navigateur', 'bench/tests', 'packages/server/test']) mkdirSync(join(root, d), { recursive: true })
+  for (const d of ['plugins/web', 'plugins/p/test', 'plugins/web/test-navigateur', 'bench/tests', 'packages/server/test']) mkdirSync(join(root, d), { recursive: true })
   const files = ['packages/server/test/a.test.ts', 'plugins/p/test/a.test.js', 'plugins/web/test-navigateur/a.test.js', 'bench/tests/a.test.mjs']
   for (const f of files) writeFileSync(join(root, f), '')
   writeFileSync(join(root, 'liste.txt'), files.join('\n') + '\n')
