@@ -1350,6 +1350,14 @@ branch and that `test:plugins` is replayed after a red vitest run.
   40rem of header width the buttons show their icons only, and above it they keep their text even
   in a window narrower than 820px. A read-only folder shows no buttons and no empty line.
 
+## v0.107.2
+
+- **After a stop, the chat says what happened** — stopping a turn no longer shows a spurious
+  error from the engine draining after the stop, and a stopped turn keeps its stored thread (its
+  marker and any message held behind it) instead of being treated as a failed connection. The
+  turn stream also answers at once, so the screen sees the response open before the engine has
+  said anything.
+
 ## v0.108.0
 
 - **Archived conversations can be found and restored** — the conversation list has an entry for

@@ -143,9 +143,13 @@ export type ListState =
   | { readonly status: 'loading' | 'ready' | 'denied' }
   | { readonly status: 'failed'; readonly error: string }
 
-/** Nothing was filed for a refusal or a connection that failed before any answer. */
+/**
+ * Nothing was filed for a refusal or a connection that failed before any answer.
+ * A stopped turn is never one: the server filed it (its marker, and the message
+ * that was held behind it), so the stored thread is taken as it is (AD-arret-3).
+ */
 function isErrorOnly(live: TurnState | undefined): boolean {
-  return !!live?.error && !live.running && live.parts.length === 0
+  return !!live?.error && !live.running && !live.stopped && live.parts.length === 0
 }
 
 export interface ConversationsOptions {
