@@ -1326,6 +1326,8 @@ it; behaviour of the product does not change.
 
 ### AD-preuve-1 — The suite is one script, declared in `.sdlc.yaml`
 
+*Amended by AD-rapport-etapes-1: a failed tool step is a case of its own only when its report names no red test.*
+
 `.sdlc.yaml` gains `tests:` (`commande: scripts/suite-attestee.sh`, `rapport: resultats.xml`,
 `format: junit`, `delai: 100m`, raised from a first guess of 45m once the first attested runs measured the
 full suite). The script is what `ci.yml` used to play, from a clean checkout with its own
@@ -2747,3 +2749,40 @@ indicator already exist in `en` and `fr`). *Engines:* Codex and Copilot are not 
 to them too if they ever error after a stopped result. *Tests:* a test driver that yields its stopped
 result then throws (and one that yields an `error` event instead), held on a signal, never a count of
 ticks; an attach answered before the job's first event.
+
+## Decisions of adestia-rapport-etapes
+
+`resultats.xml` named a red test twice: once under its own name, and once more inside the step that
+ran its tool (`etape > vitest`, `etape > plugins`, `etape > web-navigateur`, `etape > guards`), red
+because the tool exits non-zero when one of its tests is red. That step is neither a test a correction
+can carry nor one `scripts/rejouer.sh` can replay (AD-niveaux-4 replays `etape > typecheck|lint` only),
+so it kept a level red after the test itself was repaired. Only the report changes; what the levels
+play, their exit status and the test names do not.
+
+### AD-rapport-etapes-1 — A tool's step is red only when its report names no red test
+
+**Decision.** `scripts/suite-rapport.mjs` pairs each tool step with the report it writes: `vitest` with
+`vitest.xml`, `plugins` with `plugins.xml`, `web-navigateur` with `web-navigateur.xml`, `guards` with
+`guards.xml`. A failed tool step (`ko` in `steps.tsv`) gets **no** `etape` case when its report holds at
+least one `<testcase>` carrying `<failure` or `<error`: those cases are the failure, under their own
+names. It keeps its red `etape` case, with the tail of its log as today, when its report is absent,
+holds no `<testcase>` at all, or holds no red one (a failed hook, an error outside any test, a file the
+tool reports without a test case). Whatever the tool writes for a file that does not load is read the
+same way: a red `<testcase>` is a named red test, its absence leaves the step red. Unchanged: a step
+that passed (`ok`) and every step that runs no tests (`install`, `install-web`, `typecheck`, `lint`,
+`build`, `boot`, and any other name), which stays red when it fails; the « not run » cases; the merge
+of the tool reports, which keeps every case whatever the step's status. The rule is in the one script
+all four levels share (`scripts/suite-attestee.sh`, `scripts/suite-locale.sh`, `scripts/suite-ecrans.sh`,
+`scripts/jouer.sh`), so it holds for each of them; the comment at the head of `scripts/jouer.sh` says
+that a tool step appears only when its tool failed without a red test.
+
+**Why.** A failed tool step and its red tests are the same failure. The report must stay red whenever
+the tool failed, never green: with the rule, a failed tool step yields either at least one red test
+case or its own red case, so the count of failures is never zero for a failed run. *Known limit:* a
+tool that fails both on a red test and on a hook in another file shows only the red test; once that
+test is repaired the next run shows the step red, never a green.
+*Rejected:* dropping every tool step from the report (a hook failure or a missing report would leave
+the run green at zero failures); making `etape > vitest` replayable on its own (outside this repair's
+scope).
+*Reversed if:* a tool is found that writes a red test case for a failure that is not that test's
+(the step would then hide a second cause).
