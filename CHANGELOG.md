@@ -1349,3 +1349,11 @@ branch and that `test:plugins` is replayed after a red vitest run.
   (Folder settings, New from template, +, Rename) drop below the title in the same order. Below
   40rem of header width the buttons show their icons only, and above it they keep their text even
   in a window narrower than 820px. A read-only folder shows no buttons and no empty line.
+
+## v0.108.0
+
+- **Archived conversations can be found and restored** — the conversation list has an entry for
+  the archived conversations, a screen that lists them from the most recent activity and brings
+  one back to the live list with its messages intact (`GET /api/conversations?archived=only`).
+  The agent can do the same with two tools: `find_archived_conversations` lists the person's
+  archived conversations, and `unarchive_conversation` restores one.
