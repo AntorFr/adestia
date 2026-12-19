@@ -2656,10 +2656,12 @@ extension, `etape` or `test` is a classname; otherwise the whole argument is a b
    whose source has a string literal equal to the title — quoted string or template without
    substitution, compared on its value as JavaScript decodes it — or a template with substitutions
    whose fixed parts match the title in order (each `${…}` standing for one or more characters). A
-   template with substitutions counts only as a title: directly after `test(`, `it(`, `describe(`,
-   `suite(`, `skip(`, `only(`, `todo(`, `concurrent(` or the `)(` of `it.each(rows)(`, and with at
-   least one fixed part; any other one (a title passed through a variable, a `${a}: ${b}` elsewhere
-   in the file) is ignored, so it holds no file. One
+   template with substitutions counts only as a title: right after `(` where the word before is `test`,
+   `it`, `describe`, `suite`, `skip`, `only`, `todo` or `concurrent` (method calls such as `x.only(`
+   included), or after the `)(` of a call whose result is called again (`it.each(rows)(`). It also needs a
+   non-empty fixed part, a single space being enough, so a title made of substitutions and spaces
+   brings every file that has one. Any other template (a title passed through a variable, a `${a}: ${b}`
+   elsewhere in the file) is ignored: it holds no file. One
    line per file holding it; none holds it: nothing. The literals are read by the tokenizer of
    `niveaux.mjs` (exported, not copied), never by loading the file.
 
@@ -2681,7 +2683,7 @@ script of its own is what `outillage:` names, and it reuses the level script's f
 `tests.outillage` gains `scripts/tests-fichiers.mjs`, so the chain reads it from `origin/main` like the
 other selection scripts. The key is described where the other `tests:` keys are: a comment above
 `fichiers:` in `.sdlc.yaml` (input, output format, no install), a paragraph of `README.md` beside the
-socle's (line 332 today), and the list of commands in `CLAUDE.md` (`Code and commands`).
+socle's, and the list of commands in `CLAUDE.md` (`Code and commands`).
 `.agent/status.md` gains the entry of this feature (the keys take effect after the merge into `main`).
 *Tests:* a guard `bench/tests/tests-fichiers-besoin.test.mjs` (`node --test`, not played by the suite,
 as the other `*-besoin` guards) runs the command in a fresh `git worktree` of `HEAD` with no
