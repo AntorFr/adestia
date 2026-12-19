@@ -11,12 +11,18 @@ the inventory of all screens) is `socle.md`; the code map is `ARCHITECTURE.md`.
 | Where | What |
 |---|---|
 | `chat/moteurs.md` | the driver contract (core, capabilities, instruction delivery) and the three engines |
+| `chat/archivees.md` | E-16's archived conversations: the view, Unarchive, its states, roles and words (B-desarchiver-1) |
 | `docs/adr/0100-AD-12-chat-code-shape.md` | AD-12 — one message conversion, one request path, three hooks (accepted) |
 | `docs/adr/0101-AD-19-chat-race-held-message.md` | AD-19 — the chat race: a message sent before the turn is posted is held (retired) |
 | `docs/adr/0102-AD-23-chat-repairs.md` | AD-23 — the chat's repairs, and what is kept as it is (accepted) |
 | `docs/adr/0103-AD-28-context-loss.md` | AD-28 — context loss: Claude can still lose it; Copilot and Codex cannot (accepted) |
 | `docs/adr/0104-AD-copie-1-copy-box.md` | AD-copie-1 — the copy box is a fenced block whose info string is `copy` (accepted) |
 | `docs/adr/0105-AD-outils-1-claude-input-open.md` | AD-outils-1 — a Claude turn's input stays open until the CLI's background work is done (accepted) |
+| `docs/adr/0106-AD-desarchiver-1-archived-list-one-parameter.md` | AD-desarchiver-1 — the archived list is one query parameter on the list route; unarchive is the archive route (accepted) |
+| `docs/adr/0107-AD-desarchiver-2-two-shell-tools.md` | AD-desarchiver-2 — two shell tools, the conversation named by the id the first returned (accepted) |
+| `docs/adr/0108-AD-arret-1-stream-says-it-is-open.md` | AD-arret-1 — a turn stream says it is open before its first event (accepted) |
+| `docs/adr/0109-AD-arret-2-error-after-stop-is-the-stop.md` | AD-arret-2 — after a stopped result, an engine's error is the stop, not a failure (accepted) |
+| `docs/adr/0110-AD-arret-3-stopped-turn-not-a-refusal.md` | AD-arret-3 — a stopped turn is never taken for a refused message (accepted) |
 
 Decisions that bind the chat and are indexed elsewhere: AD-11 (the request helper), AD-18 (no
 new component without a need) and AD-17 (the register of defects), all in `socle.md`; AD-13 and
@@ -48,6 +54,12 @@ every journey and are in `socle.md`, `outillage.md`.
   mail client. The agent knows when to use a box (text the user will take away and paste) and
   how (AD-copie-1). Out of scope: copying a whole reply, exporting to a file, sending the email.
   *(P-2 step 11)*
+- **B-desarchiver-1** — A user who archived a conversation by mistake brings it back from the
+  screen: the conversation list ends with an archived view, each row has **Unarchive**, and the
+  conversation is back in the list with its messages. *(P-2 step 9a)*
+- **B-desarchiver-2** — The same user can ask the agent instead: the agent finds the user's
+  archived conversations and unarchives the one meant, and the list on screen shows it at the
+  turn's end. Only the user's own conversations are reachable (AD-desarchiver-2). *(P-2 step 9b)*
 
 ## Journeys
 
@@ -69,7 +81,20 @@ chat and the canvas are two screens with a swipe between them).
    model's window the conversation fills, from the first token on.
 4. While a turn runs, the send button becomes **Stop** (`POST /api/turn/stop`). Messages sent
    meanwhile show as held bubbles: the server queues them and sends them as one merged turn when
-   the running one ends. Past `maxConcurrentTurns`, a new turn is refused (HTTP 429) and the chat
+   the running one ends. When that turn starts, the working indicator is on screen at once, before
+   its first word or tool, and the same when a conversation is reopened on a turn that has not said
+   anything yet (AD-arret-1). Stopping a turn while a message is held keeps that message in the
+   thread, as an ordinary message once its turn starts; the stopped answer carries « Turn
+   interrupted. » (« Tour interrompu. » in French) and no engine error text, whether the stop came
+   before its first word or in the middle of it (AD-arret-2, AD-arret-3). Test (Owner or User, real
+   Claude engine, or the bench seed `chat-arret-attente`, whose scripted engine throws after its
+   stopped result as the real one does — `npm run build`, then `node bench/launch.mjs --engine fake
+   --seed chat-arret-attente`): send a message — `stop-silent` for an answer that says nothing until
+   it is stopped, `stop-speaking` for one that writes a few words and then waits —, send a second
+   (its text starts with `second` on the bench seed) while the answer runs, press **Stop**; the
+   second message stays visible, the stopped answer shows « Turn interrupted. » with no error line,
+   and the working indicator shows as soon as the second message's turn starts. Past
+   `maxConcurrentTurns`, a new turn is refused (HTTP 429) and the chat
    says why, with the server's limit in the user's language, under the message that was refused,
    which stays in the thread; the explanation stays until the user sends again or opens another
    conversation, and the user may send again at once. Test (Owner or User): set
@@ -98,18 +123,52 @@ chat and the canvas are two screens with a swipe between them).
    or the plain text when there is one). Cells keep their values only: a `|` is escaped, a line
    break in a cell becomes `<br>`, colours and formulas are dropped. A paste with no image is left
    to the browser, unchanged.
-8. The agent names the conversation with its `rename_conversation` tool (it also has `new_id` and
-   `find_pages`). The new title shows on the tab and in the list.
+8. The agent names the conversation with its `rename_conversation` tool (it also has `new_id`,
+   `find_pages`, `folder_settings`, and `find_archived_conversations` and
+   `unarchive_conversation` of step 9b). The new title shows on the tab and in the list.
 9. The user manages conversations from E-16. Tabs are desktop only; the browser remembers which
    are open (`adestia.tabs`) and which have been read (`adestia.read`). The user drags tabs to
    reorder them, closes one with the `x` icon or archives it with the `archive` icon, on the tab
    or on its list entry (`POST /api/conversations/:id/archive`). The `list` icon opens the
    conversation list, which is the only navigation on a phone, and the `plus` icon starts a new
-   draft. From the screen the user creates and archives, nothing more: renaming is the agent's
-   (step 8), and the server's rename (`PATCH /api/conversations/:id`), unarchive
-   (`archived: false`) and delete (`DELETE /api/conversations/:id`) are reached by no screen. An
-   archived conversation leaves the list, which never asks for archived ones. The five gestures
-   of the conversation are create, archive, open, reorder and close.
+   draft. From the screen the user creates, archives and unarchives (9a), nothing more: renaming is
+   the agent's (step 8), and the server's rename (`PATCH /api/conversations/:id`) and delete
+   (`DELETE /api/conversations/:id`) are reached by no screen. An archived conversation leaves the
+   list; the live list never asks for archived ones. The six gestures of the conversation are
+   create, archive, unarchive, open, reorder and close.
+   **9a — the user brings an archived conversation back** (B-desarchiver-1). Protagonist: a User
+   (or the Owner, alike) who, tidying the list on a phone, pressed the archive icon on the wrong
+   row and saw the conversation vanish; the moment that counts is the return to the list, where
+   the conversation is back with its messages. The conversation list ends with **Archived
+   conversations** (also under its empty state). It switches the panel to the archived view (E-16,
+   `chat/archivees.md`): the user's archived conversations, most recent activity
+   first, each with its title, its last activity date and **Unarchive**
+   (`GET /api/conversations?archived=only`, AD-desarchiver-1). **Unarchive** sends
+   `POST /api/conversations/:id/archive` with `{ "archived": false }`; the row leaves the view,
+   and back on the list (the `Conversations` return) the conversation is there, where its last
+   activity places it, and opening it shows its messages. Nothing on disk is touched by hand: the
+   store appends one meta line. When it goes wrong: nothing archived, the view says « No archived
+   conversation. »; the archived list cannot be read, it shows the failure with **Retry**; the
+   unarchive fails, the row stays with the reason under it and **Unarchive** can be pressed again.
+   Test (Owner or User): archive a conversation from the list, open **Archived conversations**,
+   press **Unarchive**, return: it is in the list, and its thread shows the messages it had.
+   **9b — the agent brings it back when asked** (B-desarchiver-2). Protagonist: the same user, who
+   would rather ask than look; the moment that counts is the agent's answer naming the conversation
+   it brought back, then the list showing it at the turn's end. In any conversation, the user asks
+   (« j'ai archivé par erreur la conversation X, remets-la »). The agent calls
+   `find_archived_conversations` (optional `what`: words looked for in the titles), which answers
+   the user's archived conversations — id, title, last activity — most recent first; it picks the
+   one meant (asking the user when two fit), then calls `unarchive_conversation` with that id
+   (AD-desarchiver-2). The tool answers « Conversation "X" is back in the list. »; at the turn's
+   end the list on screen is read again (as after a rename) and the conversation is in it. When it
+   cannot, the agent says why in the words the tools give it: no archived conversation at all, none
+   whose title matches (with how many are archived), an id that is none of this user's
+   conversations, or a conversation that is not archived. Both tools see only the conversations of
+   the user whose turn it is: the user is never a parameter, it comes from the turn; a turn without
+   a conversation (a scheduled one) and a delegated turn (E-13) have no shell tools. Test: archive
+   a conversation, then in another one ask the agent to put it back; it names it, unarchives it,
+   and at the turn's end it is in the list with its messages; asked for a conversation that only
+   another user has, it says it finds none.
 10. When a reply arrives while the user is reading something else, the dot on the tab or list
     entry marks the conversation as unread.
 11. The agent sets a text meant to be taken away (a reworded email, a message to send, a snippet
@@ -197,7 +256,7 @@ The inventory of all screens, with navigation, roles and the states every screen
 
 | E-n | Screen | Where | Files (`packages/web/src/`) | Draws | Journeys |
 |---|---|---|---|---|---|
-| E-16 | Chat rail | always (left; full screen on a phone) | `chat/Chat.tsx`, `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx`, `Thread.tsx`, `StatusDot.tsx`, `Composer.tsx`, `paste-table.ts`, `CopyBox.tsx`, `ModelPicker.tsx`, `ContextPill.tsx`, `Bubble.tsx`, `tabs.ts`, `useConversations.ts`, `styles/chat.css`, `conversations.css`, `attachments.css` | header (crest, brand, model picker, context pill, `list` conversations, `plus` new, `panel-right-open` apps), tab strip (desktop), conversation list, thread of bubbles with live turn, MCP connect prompts, composer (attach, plugin buttons in the `More` fold, send/stop) | P-2, P-3, P-14 |
+| E-16 | Chat rail | always (left; full screen on a phone) | `chat/Chat.tsx`, `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx`, `ArchivedView.tsx`, `Thread.tsx`, `StatusDot.tsx`, `Composer.tsx`, `paste-table.ts`, `CopyBox.tsx`, `ModelPicker.tsx`, `ContextPill.tsx`, `Bubble.tsx`, `tabs.ts`, `useConversations.ts`, `styles/chat.css`, `conversations.css`, `attachments.css` | header (crest, brand, model picker, context pill, `list` conversations, `plus` new, `panel-right-open` apps), tab strip (desktop), conversation list, thread of bubbles with live turn, MCP connect prompts, composer (attach, plugin buttons in the `More` fold, send/stop) | P-2, P-3, P-14 |
 | E-17 | Permission question | above the composer while a turn waits on a permission | `chat/AskPrompt.tsx` (`.adestia-ask`) | `triangle-alert` question; neutral Refuse / Just this once, accent Always only when the engine offers a lasting rule | P-2 |
 | E-18 | Signature sheet | a signature card in the thread, opened | `chat/Signatures.tsx` (`SignatureCards`, `SignatureSheet`), `app/ui/Sheet.tsx`, `styles/components.css` | state cards with icons and text; sign a held action or a standing grant in the shared sheet (or in a tab) | P-3 |
 
@@ -205,7 +264,7 @@ The inventory of all screens, with navigation, roles and the states every screen
 
 | Screen | User does | Under OIDC | Agent side |
 |---|---|---|---|
-| E-16 | talks, creates and archives conversations; **Retry** a failed list or thread; reads the context-lost line (not dismissable) | the same, own conversations only (another owner's: denied) | answers, renames conversations (`rename_conversation`) |
+| E-16 | talks, creates, archives and unarchives conversations (the archived view); **Retry** a failed list or thread; reads the context-lost line (not dismissable) | the same, own conversations only (another owner's: denied) | answers, renames conversations (`rename_conversation`), finds and unarchives the user's archived conversations (`find_archived_conversations`, `unarchive_conversation`) |
 | E-17, E-18 | answers, signs | the same | asks permission, holds actions; may hold actions for signature |
 
 Owner and User see the same chat. E-13's delegated threads are not in the chat's list; they show
@@ -217,7 +276,7 @@ and the User alike; it is a capacity refusal, not a permission one, so no "extre
 
 | Screen | States drawn | Not drawn |
 |---|---|---|
-| E-16 | empty thread; live turn (spinner or skin busy slot, counters); interrupted; error; held message; refused turn (said in `en` and `fr`, kept until the next send or another conversation); tabs and list with labelled state shapes; shared empty list ("No conversation yet."); MCP connect prompt; composer busy, stopping, blocked; attachments and upload error; loading for the list and the thread; fetch-failed with **Retry**; context-lost line in the thread (B-22) | an offline state of its own: the banner E-32 covers it |
+| E-16 | empty thread; live turn (spinner or skin busy slot, counters — drawn from the start of a chained turn and of a reopened turn that has said nothing yet, AD-arret-1); interrupted (the note « Turn interrupted. » / « Tour interrompu. », never with the engine's error text under it, nor taken for a refusal: every held message stays and becomes an ordinary message when its turn starts, AD-arret-2 and AD-arret-3); error; held message; refused turn (said in `en` and `fr`, kept until the next send or another conversation); tabs and list with labelled state shapes; shared empty list ("No conversation yet."); MCP connect prompt; composer busy, stopping, blocked; attachments and upload error; loading for the list and the thread; fetch-failed with **Retry**; context-lost line in the thread (B-22) | an offline state of its own: the banner E-32 covers it |
 | E-17 | translated question with `triangle-alert`, with or without a lasting rule ("Always" is absent without one) | — |
 | E-18 | pending (`pen-line`), signed (`check`), denied (`x`), expired (`clock`), open in a tab; each with text; shared sheet with Escape, focus trap and return, bottom sheet on a phone | — |
 
@@ -382,16 +441,19 @@ box among two paragraphs, desk and phone, light and dark; four states drawn).
 ## Entities
 
 Who acts: the **user** through a screen, the **agent** through its file tools and the shell tools
-(`rename_conversation`, `new_id`, `find_pages`), a **calling agent** through inbound MCP
+(`rename_conversation`, `new_id`, `find_pages`, `find_archived_conversations`,
+`unarchive_conversation`, …), a **calling agent** through inbound MCP
 (`instance/mcp.md`).
 
 - **Conversation** — a chat thread of one user. Stored as one JSONL file per conversation under
   that user's hashed directory (`ConversationStore`). From E-16 the user creates it (first
-  message, or `plus`) and archives it, nothing more; the agent renames it with
-  `rename_conversation`; a turn appends to it. The server also answers a rename
-  (`PATCH /api/conversations/:id`), an unarchive (`archived: false`) and a delete
+  message, or `plus`), archives it and unarchives it (9a), nothing more; the agent renames it with
+  `rename_conversation`, finds the user's archived ones with `find_archived_conversations` and
+  unarchives one with `unarchive_conversation` (AD-desarchiver-2); a turn appends to it. The
+  server also answers a rename (`PATCH /api/conversations/:id`) and a delete
   (`DELETE /api/conversations/:id`), which no screen reaches (`deleteConversation` in
-  `chat/conversations.ts`); an archived conversation is not listed. It carries the engine session
+  `chat/conversations.ts`); an archived conversation is not in the live list, and is listed by
+  `GET /api/conversations?archived=only` (AD-desarchiver-1). It carries the engine session
   it resumes (`session` line). It belongs to exactly one user: the workspace is shared,
   conversations are not.
 - **Context-lost mark** — not an entity: one optional boolean `contextLost` on the **first**
@@ -414,7 +476,7 @@ Who acts: the **user** through a screen, the **agent** through its file tools an
 
 | Path (`D` = `dataDir`) | Format | Writer | Written when |
 |---|---|---|---|
-| `D/conversations/<userhash>/<uuid>.jsonl` | JSONL, append-only. Lines: `{"type":"meta","id","title","updatedAt"}` at creation and on rename; `{"type":"meta","id","archived":bool}` on (un)archive; `{"type":"session","sessionId","at"}`; `{"type":"message","id","role":"user"\|"agent","text","at",…}` with optional `tools:[{name,target?,ok?}]`, `signatures:[{id,kind:"consent"\|"grant",url,expiresAt?}]`, `stopped`, `error`, `usage:{contextTokens?,outputTokens?}`, `turn`, `after`, `contextLost:true`. Later meta lines win field by field. After `compact`: one meta line (with `updatedAt` of the last message, `archived`, `sessionId` if any), one session line without `at`, then messages in reading order | `ConversationStore` (chat routes, turns, `rename_conversation`) | each message, turn end, rename, archive; rewritten whole by `compact` at the end of a turn that called `rename_conversation`; removed by delete |
+| `D/conversations/<userhash>/<uuid>.jsonl` | JSONL, append-only. Lines: `{"type":"meta","id","title","updatedAt"}` at creation and on rename; `{"type":"meta","id","archived":bool}` on (un)archive; `{"type":"session","sessionId","at"}`; `{"type":"message","id","role":"user"\|"agent","text","at",…}` with optional `tools:[{name,target?,ok?}]`, `signatures:[{id,kind:"consent"\|"grant",url,expiresAt?}]`, `stopped`, `error`, `usage:{contextTokens?,outputTokens?}`, `turn`, `after`, `contextLost:true`. Later meta lines win field by field. After `compact`: one meta line (with `updatedAt` of the last message, `archived`, `sessionId` if any), one session line without `at`, then messages in reading order | `ConversationStore` (chat routes, turns, `rename_conversation`, `unarchive_conversation`) | each message, turn end, rename, archive; rewritten whole by `compact` at the end of a turn that called `rename_conversation`; removed by delete |
 | `D/inbox/<userhash>/<batch uuid>/<safe name>` | the uploaded bytes; the name goes through `safeName` | `AttachmentInbox.store` | upload; the agent reads it (the box is declared as a root) |
 | `D/inbox/<userhash>/owner.txt` | two lines: display name (or id), then user id | `AttachmentInbox.store` | every upload batch that stored a file |
 | (sweep) | a batch older than `attachments.ttlMs` (default 24 h, `0` never) by its own mtime is deleted; top-level folders not named like a box are deleted whole when old; an empty box and its `owner.txt` stay | `AttachmentInbox.sweep` | at each upload, before storing |
