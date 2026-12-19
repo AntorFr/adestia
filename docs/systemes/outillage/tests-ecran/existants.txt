@@ -969,7 +969,7 @@ bench/tests/dette-ensemble.test.mjs > bench: launch(seed) is defined once
 bench/tests/dette-ensemble.test.mjs > bench: the one definitions are importable and used by more than one caller
 bench/tests/dette-ensemble.test.mjs > fake engine: every option beyond scripts is set by some seed
 bench/tests/dette-ensemble.test.mjs > the attested suite plays doc-besoin.test.mjs
-bench/tests/dette-ensemble.test.mjs > docs/systemes/socle.md: each rule is guarded in one place only
+bench/tests/dette-ensemble.test.mjs > no test reads a retired doc source
 bench/tests/dette-ensemble.test.mjs > lint: a typed promise rule is an error in packages
 bench/tests/dette-ensemble.test.mjs > lint: a typed promise rule is an error in plugins
 bench/tests/dette-ensemble.test.mjs > lint: a rule left off is explained under Known defects

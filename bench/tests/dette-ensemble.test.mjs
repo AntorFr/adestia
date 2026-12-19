@@ -164,6 +164,18 @@ test('the attested suite plays doc-besoin.test.mjs', () => {
   assert.match(suite, /^step guards\s+node\s+--test\b.*bench\/tests\/doc-besoin\.test\.mjs/m)
 })
 
+test('no test reads a retired doc source', () => {
+  // red if a vitest or node test reads one of the four documents the subsystem pages replaced
+  const retired = ['DESIGN', ...['parcours', 'ecrans', 'donnees'].map((n) => `docs/${n}`)].map((n) => `${n}.md`)
+  const tests = tracked('packages/*/test/*.ts', 'packages/*/test/**/*.ts', 'packages/*/test/*.tsx', 'bench/tests/*.mjs', 'plugins/**/*.test.js', 'plugins/**/*.test.mjs')
+    .filter((f) => f !== 'bench/tests/dette-ensemble.test.mjs')
+  const reading = tests.filter((f) => {
+    const text = read(f)
+    return /readFile|read\(|cpSync/.test(text) && retired.some((r) => new RegExp(`['"\`][^'"\`\\n]*${r.replace('.', '\\.')}['"\`]`).test(text))
+  })
+  assert.deepEqual(reading, [])
+})
+
 // ---- Lint ---------------------------------------------------------------------------
 const lint = (file, code) => spawnSync(process.execPath, [join(root, 'node_modules/eslint/bin/eslint.js'), '--stdin', '--stdin-filename', file], {
   cwd: root, input: code, encoding: 'utf8',
