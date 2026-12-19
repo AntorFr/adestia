@@ -1326,6 +1326,8 @@ it; behaviour of the product does not change.
 
 ### AD-preuve-1 — The suite is one script, declared in `.sdlc.yaml`
 
+*Amended by AD-rapport-etapes-1: a step that runs a test tool (vitest, plugins, web-navigateur, guards) is no case of its own; its tests report themselves, and the suite's exit status says a failed tool.*
+
 `.sdlc.yaml` gains `tests:` (`commande: scripts/suite-attestee.sh`, `rapport: resultats.xml`,
 `format: junit`, `delai: 100m`, raised from a first guess of 45m once the first attested runs measured the
 full suite). The script is what `ci.yml` used to play, from a clean checkout with its own
@@ -2602,6 +2604,99 @@ stays with the local level.
 uses; `scripts/niveaux.mjs` is already there), so a branch cannot lighten what plays its own proof. The
 `.sdlc.yaml` change is made last, once `--socle` and `jouer.sh` exist on the branch, in one commit.
 
+## Decisions of adestia-tests-fichiers
+
+A review that plays from the head the developer handed over is told which tests were red by their
+**names**, as `resultats.xml` carries them; what it can play is **files** (`tests.jouer`). Without a
+bridge from one to the other the chain's selection was empty and the play gave no result
+(adestia-rapport-etapes-regle, 0/76 files; adestia-bibliotheque-plugin-ecrans, two empty plays). The
+bridge is `tests.fichiers`. Nothing in the product changes; the chain's control that reads the key is
+not this repository's.
+
+### AD-fichiers-1 — `tests.fichiers` is `node scripts/tests-fichiers.mjs {tests}`: names in, `name<TAB>file` out
+
+`.sdlc.yaml` `tests:` gains `fichiers: node scripts/tests-fichiers.mjs {tests}`. `{tests}` is the
+same as for `rejouer:`: test names as `resultats.xml` carries them, one argument each (a name with
+spaces is quoted), in either form `<classname> > <name>` or the bare `<name>`. For every name that
+comes down to test files of the repository, the script prints one line per file:
+`<name as received><TAB><repository-relative path>`, in the order of the arguments and, within one
+name, sorted by path; a name that comes down to no file prints nothing. Nothing else is on stdout
+(warnings, if any, on stderr). Exit 0 whatever was found, zero arguments included (nothing printed);
+non-zero only on a fault of the script itself (an unreadable tree). It installs nothing and imports
+nothing from `node_modules` (only `node:` modules and `scripts/niveaux.mjs`), so it runs in an
+extraction without `node_modules`, as `socle_liste` does; it needs no git history and plays nothing.
+
+A **test file** here is one the suite plays — exactly the set `socle_liste` can print (AD-socle-1:
+`fichiersJoues()` of `niveaux.mjs`, exported for this, not copied): `packages/*/test/**/*.test.{ts,tsx}`
+except `*.real.test.ts`, `plugins/*/test/*.test.js`, `plugins/test/*.test.js`,
+`plugins/web/test-navigateur/*.test.js`, `bench/tests/doc-besoin.test.mjs` and
+`bench/tests/bench-once.test.mjs`. So every line it prints is a line `jouer` accepts, and a file the suite
+does not play (another `bench/tests` file, a `.real` probe) is never printed.
+
+### AD-fichiers-2 — How a name comes down to its file, runner by runner
+
+What the reports carry (`scripts/suite-rapport.mjs` copies each runner's `<testcase>` as it is):
+
+- **vitest** (`packages/*/test`): `classname` is the file's repository path, `name` is
+  `<describe> > … > <test>`; the full name is `packages/server/test/x.test.ts > B1 > …`.
+- **node --test** (`plugins/**`, `plugins/web/test-navigateur`, the bench guards): `classname` is the
+  constant `test` and `name` is the test's own title, without its `describe` (node's JUnit reporter
+  writes the suite as a wrapping `<testsuite>`); the full name is `test > <title>`. The file is in
+  no attribute.
+- **steps** (`etape > install`, `etape > vitest`, …): not tests of a file.
+
+Hence the rule, applied to each argument after removing one pair of surrounding quotes and splitting on
+the first ` > ` as `scripts/rejouer-plan.mjs` `parse` does (a first segment ending in a test-file
+extension, `etape` or `test` is a classname; otherwise the whole argument is a bare name):
+
+1. classname **a path**: one line with that path if it is a test file (AD-fichiers-1), else nothing.
+   The title is not checked against the file: a built title (`it.each`, a template) must still
+   come down to its file.
+2. classname **`etape`**: nothing.
+3. classname **`test`**, or a **bare name**: the title is the last ` > ` segment of the name. The files
+   that hold it are the test files (all kinds for a bare name; only the node --test kinds for `test`)
+   whose source has a string literal equal to the title — quoted string or template without
+   substitution, compared on its value as JavaScript decodes it — or a template with substitutions
+   whose fixed parts match the title in order (each `${…}` standing for one or more characters). A
+   template with substitutions counts only as a title: right after `(` where the word before is `test`,
+   `it`, `describe`, `suite`, `skip`, `only`, `todo` or `concurrent` (method calls such as `x.only(`
+   included), or after the `)(` of a call whose result is called again (`it.each(rows)(`). It also needs a
+   non-empty fixed part, a single space being enough, so a title made of substitutions and spaces
+   brings every file that has one. Any other template (a title passed through a variable, a `${a}: ${b}`
+   elsewhere in the file) is ignored: it holds no file. One
+   line per file holding it; none holds it: nothing. The literals are read by the tokenizer of
+   `niveaux.mjs` (exported, not copied), never by loading the file.
+
+*Several files for one name* (a title such as `it is under 150 lines` used twice): every file, one line
+each. The reader wants the file whose play shows that test again; playing one more file costs minutes,
+missing it brings back the empty play this feature exists to end. In doubt, in — the rule of the socle.
+
+*Rejected:* adding the file to the node --test names (a `classname` per file in `suite-rapport.mjs`):
+it renames every plugin and guard test in every report, which `rejouer:` and the chain already read,
+and leaves the names of past reports without a file; loading the test files to list their titles
+(`node --test --test-only`, vitest `list`): it needs `node_modules` and the build, which the key must
+not; substring search as `rejouer-plan.mjs` `holding` does (a short title matches inside any longer
+string of another file); a mode of `niveaux.mjs` (the level script already carries five modes; a
+script of its own is what `outillage:` names, and it reuses the level script's functions by import, as
+`rejouer-plan.mjs` does).
+
+### AD-fichiers-3 — Declared with its tooling, described beside the other keys
+
+`tests.outillage` gains `scripts/tests-fichiers.mjs`, so the chain reads it from `origin/main` like the
+other selection scripts. The key is described where the other `tests:` keys are: a comment above
+`fichiers:` in `.sdlc.yaml` (input, output format, no install), a paragraph of `README.md` beside the
+socle's, and the list of commands in `CLAUDE.md` (`Code and commands`).
+`.agent/status.md` gains the entry of this feature (the keys take effect after the merge into `main`).
+*Tests:* a guard `bench/tests/tests-fichiers-besoin.test.mjs` (`node --test`, not played by the suite,
+as the other `*-besoin` guards) runs the command in a fresh `git worktree` of `HEAD` with no
+`node_modules` and checks: a vitest name of `packages/server/test`, a node --test name of
+`bench/tests` (a title of `doc-besoin.test.mjs` or `bench-once.test.mjs`) and a node --test name of
+`plugins/` each give their one right line, each file being a member of `fichiersJoues()`;
+`etape > vitest` gives nothing; a classname path that is not a played file gives nothing; a
+template title comes down to its file; a title held by two files gives two lines; zero arguments give
+nothing and exit 0; and `.sdlc.yaml` declares `fichiers:` with `{tests}` and lists the script in
+`outillage:`.
+
 ## Decisions of adestia-desarchiver-conversation
 
 ### AD-desarchiver-1 — The archived list is one query parameter on the existing list route; unarchive is the existing archive route
@@ -2747,3 +2842,46 @@ indicator already exist in `en` and `fr`). *Engines:* Codex and Copilot are not 
 to them too if they ever error after a stopped result. *Tests:* a test driver that yields its stopped
 result then throws (and one that yields an `error` event instead), held on a signal, never a count of
 ticks; an attach answered before the job's first event.
+
+## Decisions of adestia-rapport-etapes
+
+`resultats.xml` named a red test twice: once under its own name, and once more inside the step that
+ran its tool (`etape > vitest`, `etape > plugins`, `etape > web-navigateur`, `etape > guards`), red
+because the tool exits non-zero when one of its tests is red. That step is neither a test a correction
+can carry nor one `scripts/rejouer.sh` can replay (AD-niveaux-4 replays `etape > typecheck|lint` only),
+so it kept a level red after the test itself was repaired. Only the report changes; what the levels
+play, their exit status and the test names do not.
+
+### AD-rapport-etapes-1 — A test tool's step is no case of the report; a failed tool fails the run by its exit status
+
+**Decision.** `scripts/suite-rapport.mjs` writes **no** `etape` case for a step that runs a test tool —
+`vitest`, `plugins`, `web-navigateur`, `guards` — whatever its status in `steps.tsv` (`ok` or `ko`) and
+whatever its report holds: neither a green case nor a red one, nor the tail of its log. The tool's
+report (`vitest.xml`, `plugins.xml`, `web-navigateur.xml`, `guards.xml`) is merged as today, every
+`<testcase>` kept under its own name, so a red test of the tool appears alone. Unchanged: every step
+that runs no tests — `install`, `install-web`, `typecheck`, `lint`, `build`, `boot`, and any other
+name — keeps its case, green when it passed, red with the tail of its log when it failed; the « not
+run » cases; the `tests`/`failures`/`skipped` attributes, counted on the cases written.
+
+A failed tool with no red test named (a hook, an error outside any test, a file that does not load,
+an absent or empty report) is no longer in the report: it shows by the exit status. Each level that
+goes through `suite-rapport.mjs` — `scripts/suite-attestee.sh`, `scripts/suite-locale.sh`,
+`scripts/suite-ecrans.sh`, `scripts/jouer.sh` — already sets `failed=1` in `step()` when any step
+fails and ends with `exit "$failed"`: that holds unchanged and is now part of the decision, proved
+per level. A failed tool with a red test named exits non-zero the same way. So a run whose report
+holds no test is never green: a failed tool exits non-zero whatever it wrote; the empty list of
+`jouer.sh` and `suite-ecrans.sh` (nothing played, `1..0`, exit 0) is a run that played nothing, not a
+failed one, and is unchanged. A tool that also crashes beside a red test is not treated apart: the
+chain reads the exit status beside the report, as it does for every product. The comment at the head
+of `scripts/jouer.sh` says that the tool steps have no case and that a failed tool fails the run by
+its exit status.
+
+**Why.** Monsieur's decision of 18/12 (criterion amended at 20:20): simplify — a test tool's step is
+the same failure as its tests and only duplicates them, and an absent tool step is what the other
+products do (Kanevas stops at the broken step and writes no report). The exit status, which every
+level already sets, keeps a tool failure without a named red test from ever passing for green.
+*Rejected:* keeping the red step when the tool's report names no red test (the previous form of this
+decision, superseded by the amended criterion); keeping it red when the tool also failed for another
+reason (a case Monsieur chose not to treat apart: it holds for every product, by the exit status);
+making `etape > vitest` replayable on its own (outside this repair's scope).
+*Reversed if:* a level is found that exits zero when one of its steps failed.
