@@ -2602,6 +2602,93 @@ stays with the local level.
 uses; `scripts/niveaux.mjs` is already there), so a branch cannot lighten what plays its own proof. The
 `.sdlc.yaml` change is made last, once `--socle` and `jouer.sh` exist on the branch, in one commit.
 
+## Decisions of adestia-tests-fichiers
+
+A review that plays from the head the developer handed over is told which tests were red by their
+**names**, as `resultats.xml` carries them; what it can play is **files** (`tests.jouer`). Without a
+bridge from one to the other the chain's selection was empty and the play gave no result
+(adestia-rapport-etapes-regle, 0/76 files; adestia-bibliotheque-plugin-ecrans, two empty plays). The
+bridge is `tests.fichiers`. Nothing in the product changes; the chain's control that reads the key is
+not this repository's.
+
+### AD-fichiers-1 — `tests.fichiers` is `node scripts/tests-fichiers.mjs {tests}`: names in, `name<TAB>file` out
+
+`.sdlc.yaml` `tests:` gains `fichiers: node scripts/tests-fichiers.mjs {tests}`. `{tests}` is the
+same as for `rejouer:`: test names as `resultats.xml` carries them, one argument each (a name with
+spaces is quoted), in either form `<classname> > <name>` or the bare `<name>`. For every name that
+comes down to test files of the repository, the script prints one line per file:
+`<name as received><TAB><repository-relative path>`, in the order of the arguments and, within one
+name, sorted by path; a name that comes down to no file prints nothing. Nothing else is on stdout
+(warnings, if any, on stderr). Exit 0 whatever was found, zero arguments included (nothing printed);
+non-zero only on a fault of the script itself (an unreadable tree). It installs nothing and imports
+nothing from `node_modules` (only `node:` modules and `scripts/niveaux.mjs`), so it runs in an
+extraction without `node_modules`, as `socle_liste` does; it needs no git history and plays nothing.
+
+A **test file** here is one the suite plays — exactly the set `socle_liste` can print (AD-socle-1:
+`fichiersJoues()` of `niveaux.mjs`, exported for this, not copied): `packages/*/test/**/*.test.{ts,tsx}`
+except `*.real.test.ts`, `plugins/*/test/*.test.js`, `plugins/test/*.test.js`,
+`plugins/web/test-navigateur/*.test.js`, `bench/tests/doc-besoin.test.mjs` and
+`bench/tests/bench-once.test.mjs`. So every line it prints is a line `jouer` accepts, and a file the suite
+does not play (another `bench/tests` file, a `.real` probe) is never printed.
+
+### AD-fichiers-2 — How a name comes down to its file, runner by runner
+
+What the reports carry (`scripts/suite-rapport.mjs` copies each runner's `<testcase>` as it is):
+
+- **vitest** (`packages/*/test`): `classname` is the file's repository path, `name` is
+  `<describe> > … > <test>`; the full name is `packages/server/test/x.test.ts > B1 > …`.
+- **node --test** (`plugins/**`, `plugins/web/test-navigateur`, the bench guards): `classname` is the
+  constant `test` and `name` is the test's own title, without its `describe` (node's JUnit reporter
+  writes the suite as a wrapping `<testsuite>`); the full name is `test > <title>`. The file is in
+  no attribute.
+- **steps** (`etape > install`, `etape > vitest`, …): not tests of a file.
+
+Hence the rule, applied to each argument after removing one pair of surrounding quotes and splitting on
+the first ` > ` as `scripts/rejouer-plan.mjs` `parse` does (a first segment ending in a test-file
+extension, `etape` or `test` is a classname; otherwise the whole argument is a bare name):
+
+1. classname **a path**: one line with that path if it is a test file (AD-fichiers-1), else nothing.
+   The title is not checked against the file: a built title (`it.each`, a template) must still
+   come down to its file.
+2. classname **`etape`**: nothing.
+3. classname **`test`**, or a **bare name**: the title is the last ` > ` segment of the name. The files
+   that hold it are the test files (all kinds for a bare name; only the node --test kinds for `test`)
+   whose source has a string literal equal to the title — quoted string or template without
+   substitution, compared on its value as JavaScript decodes it — or a template with substitutions
+   whose fixed parts match the title in order (each `${…}` standing for one or more characters). One
+   line per file holding it; none holds it: nothing. The literals are read by the tokenizer of
+   `niveaux.mjs` (exported, not copied), never by loading the file.
+
+*Several files for one name* (a title such as `it is under 150 lines` used twice): every file, one line
+each. The reader wants the file whose play shows that test again; playing one more file costs minutes,
+missing it brings back the empty play this feature exists to end. In doubt, in — the rule of the socle.
+
+*Rejected:* adding the file to the node --test names (a `classname` per file in `suite-rapport.mjs`):
+it renames every plugin and guard test in every report, which `rejouer:` and the chain already read,
+and leaves the names of past reports without a file; loading the test files to list their titles
+(`node --test --test-only`, vitest `list`): it needs `node_modules` and the build, which the key must
+not; substring search as `rejouer-plan.mjs` `holding` does (a short title matches inside any longer
+string of another file); a mode of `niveaux.mjs` (the level script already carries five modes; a
+script of its own is what `outillage:` names, and it reuses the level script's functions by import, as
+`rejouer-plan.mjs` does).
+
+### AD-fichiers-3 — Declared with its tooling, described beside the other keys
+
+`tests.outillage` gains `scripts/tests-fichiers.mjs`, so the chain reads it from `origin/main` like the
+other selection scripts. The key is described where the other `tests:` keys are: a comment above
+`fichiers:` in `.sdlc.yaml` (input, output format, no install), a paragraph of `README.md` beside the
+socle's (line 332 today), and the list of commands in `CLAUDE.md` (`Code and commands`).
+`.agent/status.md` gains the entry of this feature (the keys take effect after the merge into `main`).
+*Tests:* a guard `bench/tests/tests-fichiers-besoin.test.mjs` (`node --test`, not played by the suite,
+as the other `*-besoin` guards) runs the command in a fresh `git worktree` of `HEAD` with no
+`node_modules` and checks: a vitest name of `packages/server/test`, a node --test name of
+`bench/tests` (a title of `doc-besoin.test.mjs` or `bench-once.test.mjs`) and a node --test name of
+`plugins/` each give their one right line, each file being a member of `fichiersJoues()`;
+`etape > vitest` gives nothing; a classname path that is not a played file gives nothing; a
+template title comes down to its file; a title held by two files gives two lines; zero arguments give
+nothing and exit 0; and `.sdlc.yaml` declares `fichiers:` with `{tests}` and lists the script in
+`outillage:`.
+
 ## Decisions of adestia-desarchiver-conversation
 
 ### AD-desarchiver-1 — The archived list is one query parameter on the existing list route; unarchive is the existing archive route
