@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="maquette.css"><title>Archived conversations in the chat rail (E-16, B-desarchiver-1)</title>
+<style>
+.rail{background:var(--surface-raised);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;font:14px/1.4 var(--font);color:var(--text)}
+.hdr{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--border);font-weight:600}
+.hdr .sp{flex:1}
+.ib{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:6px;color:var(--text-muted)}
+.ib.on{background:var(--accent-quiet);color:var(--accent-text)}
+svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+ul{list-style:none;margin:0;padding:6px}
+li{display:flex;align-items:center;gap:6px;border-radius:8px}
+.it{flex:1;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px}
+.it .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it.cur{background:var(--accent-quiet)}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--text-faint);flex:none}
+.dot.unread{background:var(--accent);border-color:var(--accent)}
+.foot{border-top:1px solid var(--border);padding:6px}
+.ghost{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;color:var(--text-muted);font:500 13px var(--font)}
+.ar{flex:1;min-width:0;padding:8px 10px}
+.ar .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar .d{font-size:12px;color:var(--text-muted)}
+.un{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--border-strong);color:var(--text);font:500 13px var(--font);flex:none}
+.un[aria-disabled]{opacity:.55}
+.bk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border)}
+.bk .vh{margin:0;font:600 14px var(--font);color:var(--text-muted)}
+.empty{padding:28px 16px;text-align:center;color:var(--text-muted)}
+.empty svg{width:28px;height:28px;display:block;margin:0 auto 8px;color:var(--text-faint)}
+.load{padding:20px 16px;color:var(--text-muted);display:flex;gap:8px;align-items:center}
+.fail{padding:16px;color:var(--danger-text)}.fail .un{margin-top:8px;color:var(--text)}
+.st{font:600 11px var(--font-mono);color:var(--text-faint);margin:14px 0 6px}
+</style>
+<body><div class="sheetpage"><h1>Archived conversations in the chat rail (E-16 · B-desarchiver-1, B-desarchiver-2)</h1>
+<p class="lead">The conversation list (the <code>list</code> icon) ends with one ghost button, <b>Archived conversations</b>. It switches the same panel to the archived view: a return to the list, then the user's archived conversations, most recent activity first, each with its date and an <b>Unarchive</b> button. Unarchiving takes the row out of this view; the conversation is back in the list, with its messages, where its last activity places it. The thread, composer and tab strip are untouched. Desk and phone draw the same panel (on a phone the list is the whole navigation).</p>
+
+<h2>1 · THE LIST, WITH ITS NEW LAST ROW</h2>
+<div class="show" data-tpl="list" data-sets="desk-light desk-dark phone-light phone-dark"></div>
+<template id="list"><div class="rail">
+<div class="hdr">Adestia<span class="sp"></span><span class="ib on" title="Conversations"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h0M3 12h0M3 18h0"/></svg></span><span class="ib"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+<ul>
+<li><span class="it cur"><span class="dot"></span><span class="t">Plan du voyage à Lisbonne</span></span><span class="ib" title="Archive"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M10 12h4"/></svg></span></li>
+<li><span class="it"><span class="dot unread"></span><span class="t">Factures EDF 2026</span></span><span class="ib"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M10 12h4"/></svg></span></li>
+<li><span class="it"><span class="dot"></span><span class="t">Recette du pain au levain</span></span><span class="ib"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M10 12h4"/></svg></span></li>
+</ul>
+<div class="foot"><span class="ghost"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M10 12h4"/></svg>Archived conversations</span></div>
+</div><p class="cap">Also under the empty state "No conversation yet.": a person whose every conversation is archived still reaches them.</p></template>
+
+<h2>2 · THE ARCHIVED VIEW</h2>
+<div class="show" data-tpl="arch" data-sets="desk-light desk-dark phone-light phone-dark"></div>
+<template id="arch"><div class="rail">
+<div class="hdr">Adestia<span class="sp"></span><span class="ib on"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h0M3 12h0M3 18h0"/></svg></span><span class="ib"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></div>
+<div class="bk"><span class="ghost"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Conversations</span><h2 class="vh">Archived conversations</h2></div>
+<ul>
+<li><span class="ar"><div class="t">Devis toiture — comparaison des trois artisans</div><div class="d">17 Dec 2026</div></span><span class="un"><svg viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2M20 8v11a2 2 0 0 1-2 2h-2M9 15l3-3 3 3M12 12v9"/></svg>Unarchive</span></li>
+<li><span class="ar"><div class="t">Conversation</div><div class="d">2 Nov 2026</div></span><span class="un"><svg viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2M20 8v11a2 2 0 0 1-2 2h-2M9 15l3-3 3 3M12 12v9"/></svg>Unarchive</span></li>
+<li><span class="ar"><div class="t">Impôts 2025</div><div class="d">14 May 2026</div></span><span class="un"><svg viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2M20 8v11a2 2 0 0 1-2 2h-2M9 15l3-3 3 3M12 12v9"/></svg>Unarchive</span></li>
+</ul></div></template>
+
+<h2>3 · STATES OF THE ARCHIVED VIEW</h2>
+<p class="cap" style="color:#3a4352">The UNARCHIVING and UNARCHIVE FAILED vignettes show the row alone; the return row sits above the rows as in 2. French words: docs/ecrans.md, « Words ».</p>
+<div class="show" data-tpl="states" data-sets="desk-light phone-dark"></div>
+<template id="states">
+<div class="st">LOADING · shared Loading row, no rows beside it</div>
+<div class="rail"><div class="bk"><span class="ghost"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Conversations</span><h2 class="vh">Archived conversations</h2></div><div class="load"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>Loading…</div></div>
+<div class="st">EMPTY · EmptyState, icon archive</div>
+<div class="rail"><div class="bk"><span class="ghost"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Conversations</span><h2 class="vh">Archived conversations</h2></div><div class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7M10 12h4"/></svg>No archived conversation.</div></div>
+<div class="st">FAILED · shared Failure + Retry</div>
+<div class="rail"><div class="bk"><span class="ghost"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg>Conversations</span><h2 class="vh">Archived conversations</h2></div><div class="fail"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h0"/></svg> request failed (500)<br><span class="un"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>Retry</span></div></div>
+<div class="st">UNARCHIVING · button inert until the answer · then the row leaves</div>
+<div class="rail"><ul><li><span class="ar"><div class="t">Devis toiture — comparaison des trois artisans</div><div class="d">17 Dec 2026</div></span><span class="un" aria-disabled="true"><svg viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2M20 8v11a2 2 0 0 1-2 2h-2M9 15l3-3 3 3M12 12v9"/></svg>Unarchive</span></li></ul></div>
+<div class="st">UNARCHIVE FAILED · row stays, line under it, button usable again</div>
+<div class="rail"><ul><li style="flex-wrap:wrap"><span class="ar"><div class="t">Devis toiture — comparaison des trois artisans</div><div class="d">17 Dec 2026</div></span><span class="un"><svg viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h2M20 8v11a2 2 0 0 1-2 2h-2M9 15l3-3 3 3M12 12v9"/></svg>Unarchive</span><div style="flex-basis:100%;padding:0 10px 8px;font-size:12px;color:var(--danger-text)" role="alert"><svg viewBox="0 0 24 24" style="width:12px;height:12px;vertical-align:-1px"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h0"/></svg> request failed (500)</div></li></ul></div>
+</template>
+</div><script src="maquette.js"></script>

@@ -93,7 +93,7 @@ Outside `packages/`:
   `config/types.ts`, `config/values.ts`, `settings-file.ts`, `routes/settings.ts`,
   `routes/restart.ts`, `routes/instance.ts` (`/api/instance`, `buildVersion`).
 - **Attachments** — `attachments.ts` (`AttachmentInbox`, `inboxDir`), `routes/upload.ts`.
-- **Shell tools** — `shell-tools.ts` (`ShellToolsService`: `rename_conversation`, `new_id`,
+- **Shell tools** — `shell-tools.ts` (`ShellToolsService`: `rename_conversation`, `find_archived_conversations`, `unarchive_conversation`, `new_id`,
   `find_pages`, `folder_settings`, unix socket plus bridge script).
 - **PWA** — `webmanifest.ts` (`baseManifest`, `mergeSkinManifest`, `withInstanceName`),
   served by `static.ts`.
@@ -108,7 +108,7 @@ Outside `packages/`:
   `ScreenEdges.tsx` (phone handles), `BackButton.tsx`; `Home` composes `Brief` and `Domains`.
   `paths.ts` holds path naming/index rules, `request.ts` the injected request helpers;
   `Problems.tsx`, skin slot (`skin.ts`, `SkinSlot.tsx`), `i18n.ts`, `tokens.css`, `shell.css`.
-- `chat/` — `Chat.tsx` wires `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx` and
+- `chat/` — `Chat.tsx` wires `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx` (and its archived view `ArchivedView.tsx`) and
   `Thread.tsx` (`Bubble.tsx`, `CopyBox.tsx` the copy box of a `copy` fence, `StatusDot.tsx`); `ModelPicker.tsx`, `ContextPill.tsx`,
   `Composer.tsx` (uploads and fold; `paste-table.ts` turns pasted spreadsheet cells into a Markdown table), `AskPrompt.tsx`, `Signatures.tsx` (shared sheet).
   `useConversations.ts` holds the open-store, turn and tab-action hooks; `conversations.ts`
@@ -2601,3 +2601,149 @@ stays with the local level.
 `tests.outillage` gains every script that decides or plays the socle (`scripts/jouer.sh` and the helper it
 uses; `scripts/niveaux.mjs` is already there), so a branch cannot lighten what plays its own proof. The
 `.sdlc.yaml` change is made last, once `--socle` and `jouer.sh` exist on the branch, in one commit.
+
+## Decisions of adestia-desarchiver-conversation
+
+### AD-desarchiver-1 — The archived list is one query parameter on the existing list route; unarchive is the existing archive route
+
+`GET /api/conversations?archived=only` answers `{ conversations }` with the caller's archived
+conversations only, each with `archived: true`, most recent activity first, in the same shape as
+the live list (including the per-request `turn`). Without the parameter, or with any other value,
+the route answers the live list exactly as today. The store gains no method:
+`ConversationStore.list(userId, true)` already reads archived ones, and the route keeps those whose
+`archived` is true. Unarchiving is `POST /api/conversations/:id/archive` with
+`{ "archived": false }`, which exists (404 on an id that is not the caller's) and writes the meta
+line `{"type":"meta","id","archived":false}` that `read` already honours (last word wins); the web
+gets `fetchArchivedConversations` and `unarchiveConversation` (`archiveConversation(fetch, id, false)`) in `chat/conversations.ts`; the helper `unarchiveConversation` is kept and tested, but `ArchivedView.tsx` posts through `requestRaw` — it needs the route's error message, which the helper's boolean drops. The route is the same either way (`archiveConversation` already takes
+the flag). `docs/parcours.md` step 9 said `PATCH … archived: false`; the PATCH route only renames,
+and the text is corrected. *Rejected:* `includeArchived=true` returning live and archived mixed (the
+view would filter on the client a list that can be long, and two lists would carry archived rows
+that the live view must then hide); a new route `/api/conversations/archived` (a second listing
+path with its own identity and `turn` code to keep in step); accepting `archived:false` on the
+PATCH route (two routes for one meta line). *Reversed if:* the archive grows large enough that
+reading every file per request hurts (then the store indexes, the route does not change).
+**Dimensions.** *Data:* none new (`docs/donnees.md` already lists the archived meta line).
+*Security:* the folder comes from the identity, as for every conversation route; the parameter
+selects, it never widens to another user. *Tests:* a route test — archive one of two, the default
+list has one, `?archived=only` has the other with `archived: true`; unarchive then `?archived=only`
+is empty and the default list has both; another user's `?archived=only` is empty.
+
+### AD-desarchiver-2 — Two shell tools, the conversation named by the id the first one returned
+
+The agent gets `find_archived_conversations` and `unarchive_conversation`, two entries of the
+`ShellToolsService` registry (the doctrine of DESIGN.md, « Shell tools »: one registry, every
+surface generated, the introduction's tool table included). Both act on `ctx.userId`, the user of
+the turn, never on a parameter.
+
+- `find_archived_conversations`, one optional parameter `what`: words looked for in the titles,
+  case- and accent-insensitive, every word must appear. It reads `list(ctx.userId, true)`, keeps
+  the archived ones, most recent activity first, and answers at most 30 lines
+  `<id> — "<title>" — last activity <YYYY-MM-DD>`, then `… and N more` when it cut. With nothing
+  archived: « You have no archived conversation. » With `what` matching none: « No archived
+  conversation's title matches "<what>"; N are archived — call again without `what` to see
+  them. »
+- `unarchive_conversation`, one parameter `id`. An id that is not a safe id or reads as nothing in
+  the user's folder: `ShellToolError` « no conversation of yours has the id "<id>" ». A conversation
+  not archived: the answer (not an error) « Conversation "<title>" is not archived; it is already
+  in the list. » Otherwise `archive(ctx.userId, id, false)` and « Conversation "<title>" is back in
+  the list. » The conversation of the turn itself is a target like any other.
+
+The descriptions say what the tools are for (« the user archived a conversation by mistake and
+asks to have it back »), and that `unarchive_conversation` takes an id returned by
+`find_archived_conversations`. The web needs nothing new for the agent's gesture: the turn's end
+already rereads the list (`pump` → `refreshConversations`), and the archived view, when shown,
+rereads too (E-16, « E-16 — the archived conversations »).
+
+This is the doctrine's first tool whose target is not the turn's conversation. The doctrine keeps
+its point — the model never handles an ADDRESS: the user stays implicit, the folder is derived on
+this side, and an id only resolves inside the user's own folder, so an id from elsewhere (another
+user's, invented) is « no conversation of yours ». The id is meaning here, the way a folder path is
+for `folder_settings`. DESIGN.md's paragraph « The target is implicit » gets one sentence saying
+so. *Rejected:* `unarchive_conversation(title)` (titles are not unique — every untitled
+conversation is « Conversation » — so the tool would have to guess or answer a list anyway; two
+calls with the id are explicit); one tool `conversations(action, …)` (one entry doing three
+things, against the registry's one-name-one-gesture); letting the agent edit the JSONL with its
+file tools (the conversations live outside the workspace, and a hand edit is exactly what the
+feature removes). *Reversed if:* an engine proves unable to chain the two calls on the bench's
+real-engine run, then the first tool's answer is reworded, not the pair.
+**Dimensions.** *Security:* per-user by construction (`ctx.userId`), checked by a test with two
+users; ids pass `isSafeId` before any path is built. *Data:* the same meta line as the screen;
+no compaction needed (one line). *i18n:* the tools answer the agent in English, like the other
+shell tools; the agent speaks to the user in their language. *Tests:* `shell-tools.test.ts` — the
+two specs are registered; find lists only archived ones, filters on `what` (accent-insensitive),
+cuts at 30 with « and N more », says the two empty answers; unarchive brings one back (the store
+reads it un-archived with its messages), answers « not archived » and the unknown-id error; a
+second user's id is unknown to the first user's context; `introduction.test.ts` lists both tools.
+
+## Decisions of adestia-chat-arret-attente
+
+Three display defects of the chat, seen by Monsieur on 2026-12-17 on v0.107.1: nothing is lost on the
+server (the desk keeps the held message and dispatches it as the next turn), the screen says the wrong
+thing. Each decision below is the repair of one cause; the server's queue and the stop itself are
+unchanged.
+
+### AD-arret-1 — A turn stream says it is open before its first event
+
+**Decision.** `streamJob` (`packages/server/src/routes/turns.ts`), shared by `POST /api/turn` and
+`GET /api/turn/attach`, writes an SSE comment frame (`: open\n\n`) right after `writeHead`, before
+replaying the job's log. The frame is not an event: it is not in `job.log`, the browser's `SseParser`
+already drops a frame without `data:`, and the reducer never sees it.
+
+**Why.** Measured: Node keeps the response head in memory until the first body write, so a job that has
+emitted nothing yet answers `fetch` only at its first event. The chat lifts its working indicator when the
+attach is answered (`consume` / `adopt`, `packages/web/src/chat/useConversations.ts`), so a chained turn
+(the held message dispatched after the running one settled) and a conversation reopened on a turn that
+has said nothing drew no indicator until the agent's first word or tool. Writing a body byte sends the
+head and the byte at once, through a proxy too (`x-accel-buffering: no` is already set).
+
+*Rejected:* `reply.raw.flushHeaders()` alone (sends the head without a body byte; a buffering proxy or a
+compression layer may still hold it — a comment frame is what SSE servers send for exactly this);
+lifting the indicator in the browser before the attach answers (it cannot know whether a turn follows:
+the 204 "nothing running" answer is the same wait). *Reversed if:* the stream moves off SSE.
+
+### AD-arret-2 — After a stopped result, an engine's error is the stop, not a failure
+
+**Decision.** In the desk's turn loop (`TurnDesk` in `packages/server/src/turns.ts`, the loop over
+`#events` that builds the `TurnOutcome`), once the driver has yielded a `result` whose `stopped` is
+true, a later `error` event or a later throw from the driver is the engine winding down from the stop:
+it is not emitted to the job (so neither the live stream nor a re-attach replays it) and it does not
+become the outcome's `failure` (so the filed message carries `stopped` and no `error`). Before such a
+result, and after a result that is not `stopped`, an error is handled exactly as today.
+
+**Why.** Measured with the real Claude CLI against a fake API: stopped, the engine yields its result
+(`error_during_execution`, `stopped: true`) and then the SDK throws « Claude Code returned an error
+result… ». The desk filed that text as the turn's error (shown under « Turn interrupted. », defect 3), and
+emitted it as a fatal `error` event; the browser then held a turn with an error, not running and with no
+part — `isErrorOnly`, its sign of a refused message — and put back the messages from before the reread,
+losing the held message and the interruption mark (defect 2). Repaired at the desk, it holds for every
+engine and for a test driver that throws after its stopped result, which is how the tests reproduce it.
+
+*Rejected:* swallowing the throw in `ClaudeCodeDriver` only (the next engine to do the same repeats the
+defect, and a desk-level test cannot hold it); hiding the error under « Turn interrupted. » in the
+browser only (the conversation file would keep a false error, and every later read of it — a
+reload, another device — would show it). *Reversed if:* an engine reports, after a stopped result, an
+error the user must see (none known: the stop was asked, and its result is already there).
+
+### AD-arret-3 — A stopped turn is never taken for a refused message
+
+**Decision.** `isErrorOnly` (`useConversations.ts`) is false for a turn whose state is `stopped`: a turn
+the server reported as stopped has been filed, so `settleTurn` takes the reread conversation as it is —
+the held message that became an ordinary message, the stopped answer with its mark. The refused-message
+path (optimistic bubble kept, error line under it) is unchanged for every turn that was not stopped.
+
+**Why.** Belt to AD-arret-2's braces, on the browser's side: the rule « an error and nothing written means
+refused » was right only for turns that never reached the engine; a stop is the user's own act and its
+result is always filed (`recordOutcome` writes a line even for an empty turn). A stream that still
+carries an engine error after a stopped result (a server not yet repaired, a re-attach) must not erase
+the thread. *Reversed if:* a refused turn could ever carry `stopped` (it cannot: a refusal is an HTTP
+answer, before any engine event).
+
+**Dimensions (AD-arret-1 to 3).** *Data:* no migration; a conversation filed before this repair keeps the
+engine error it stored under its interruption mark (history is not rewritten). *Failure:* an engine error
+before any result, or after a normal result, is still filed and shown as today; a stream lost before its
+result is still `lost`. *Observability:* the dropped post-stop error is not shown; the server's own
+logging of a turn is unchanged. *Security, i18n:* none; no new word (« Turn interrupted. » and the working
+indicator already exist in `en` and `fr`). *Engines:* Codex and Copilot are not changed; AD-arret-2 applies
+to them too if they ever error after a stopped result. *Tests:* a test driver that yields its stopped
+result then throws (and one that yields an `error` event instead), held on a signal, never a count of
+ticks; an attach answered before the job's first event.

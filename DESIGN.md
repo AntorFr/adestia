@@ -534,6 +534,9 @@ bridge announces and the server resolves from its own table. `sessionId` plays
 no role anywhere: the session↔conversation mapping is "one current, sometimes
 none", stale under drift, absent on turn one — the token design bypasses it
 entirely. This is also why the model never needs to know any id exists.
+A tool that reaches ANOTHER of the user's conversations (`unarchive_conversation`,
+AD-desarchiver-2) takes the id its sibling tool returned: the user stays implicit, the id
+resolves only inside that user's folder, so it carries meaning, never an address.
 
 **Transports: hosted where possible, bridged everywhere else.** The
 claude-code driver is handed a LIVE MCP server instance (`toolsHost`,

@@ -247,27 +247,49 @@ describe.skipIf(!playwright)('B-19 · le bandeau « le serveur ne répond pas »
   describe.each(SKINS)('habillage %s, %s, %s, %s', (skin, locale, theme, size) => {
     it('lisible sur son habillage, sans troncature, avec un fond opaque ; collé sous l\'en-tête quand E-14 est défilé jusqu\'au bas', async () => {
       const words = WORDS[locale]
+      // Every failure below says which skin, which step: a red reads without a rerun.
+      const base = `habillage ${skin}, ${locale}, ${theme}, ${size}`
+      let label = `${base} · barre de E-14 attendue`
+      const step = (name: string) => { label = `${base} · ${name}` }
+      const seenAt = (s: Seen[]) => `${s.length} bandeau(x) vu(s) au délai${s.length ? ` : ${s.map((x) => JSON.stringify(x.text)).join(', ')}` : ''}`
       const b = await bench(skin, locale)
       const { context, page } = await open(browser, b.url, { theme, size, locale, route: '/settings/config' })
       try {
-        await page.waitForSelector('.adestia-config__bar', { timeout: patience(20_000) })
-        if (size === 'phone') await showCanvas(page)
+        try {
+          await page.waitForSelector('.adestia-config__bar', { timeout: patience(20_000) })
+          if (size === 'phone') await showCanvas(page)
+        } catch (err) {
+          throw new Error(`${label}: ${(err as Error).message}`, { cause: err })
+        }
         await page.evaluate(() => document.querySelector('.adestia-config__bar')?.scrollIntoView({ block: 'end', inline: 'nearest' }))
-        await b.stop()
+        step('banc arrêté')
+        try {
+          await b.stop()
+        } catch (err) {
+          throw new Error(`${label}: ${(err as Error).message}`, { cause: err })
+        }
+        step('bandeau attendu')
         const shown = await until(page, words, (s) => s.length === 1, WAIT_SHOWN)
         await shot(page, `${skin}-${locale}-${theme}-${size}-E-14-defile`)
-        expect(shown).toHaveLength(1)
+        expect(shown, `${label}: ${seenAt(shown)}`).toHaveLength(1)
         const banner = shown[0] as Seen
-        expect(banner.text).toBe(words)
-        expect(banner.overflowing).toBe(false)
-        expect(banner.background).not.toBe('rgba(0, 0, 0, 0)')
-        expect(banner.left).toBeGreaterThanOrEqual(0)
+        expect(banner.text, `${label}: texte du bandeau`).toBe(words)
+        expect(banner.overflowing, `${label}: bandeau tronqué`).toBe(false)
+        expect(banner.background, `${label}: fond du bandeau transparent`).not.toBe('rgba(0, 0, 0, 0)')
+        expect(banner.left, `${label}: bandeau hors de l'écran à gauche`).toBeGreaterThanOrEqual(0)
         // Scrolled to the foot of the form, the banner is still on screen, near the top.
-        expect(banner.top).toBeGreaterThanOrEqual(0)
-        expect(banner.top).toBeLessThan(120)
-        expect(banner.bottom).toBeLessThan(banner.viewportHeight)
-        await b.start()
-        expect(await until(page, words, (s) => s.length === 0, WAIT_GONE)).toHaveLength(0)
+        expect(banner.top, `${label}: bandeau au-dessus du haut de l'écran`).toBeGreaterThanOrEqual(0)
+        expect(banner.top, `${label}: bandeau trop bas sous l'en-tête`).toBeLessThan(120)
+        expect(banner.bottom, `${label}: bandeau sous le bas de l'écran`).toBeLessThan(banner.viewportHeight)
+        step('banc relancé')
+        try {
+          await b.start()
+        } catch (err) {
+          throw new Error(`${label}: ${(err as Error).message}`, { cause: err })
+        }
+        step('bandeau parti')
+        const gone = await until(page, words, (s) => s.length === 0, WAIT_GONE)
+        expect(gone, `${label}: ${seenAt(gone)}`).toHaveLength(0)
       } finally {
         await context.close()
         await b.dispose()
