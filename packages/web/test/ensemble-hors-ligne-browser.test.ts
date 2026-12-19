@@ -2,7 +2,7 @@
  * B-19 (P-16 étape 4, AD-27, E-32) vue depuis le besoin seul, par un navigateur piloté.
  * Le serveur du banc (`bench/launch.mjs`, moteur scripté) est mis derrière un relais TCP que le test
  * coupe puis rouvre sur le même port : c'est « couper le serveur / le relancer » sans toucher au code.
- * Les attendus sont des littéraux tirés de docs/parcours.md (B-19) et docs/ecrans.md (E-32).
+ * Les attendus sont des littéraux tirés de docs/systemes/socle.md (B-19) et docs/systemes/socle.md (E-32).
  *
  * Il faut `npm run build` avant, et Playwright de l'environnement (sans lui : ignoré, ce qui n'est
  * pas un écran vu). Captures : ENSEMBLE_HORS_LIGNE_SHOTS=<dossier hors de l'arbre>.

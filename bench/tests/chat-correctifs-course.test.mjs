@@ -2,7 +2,7 @@
  * adestia-correctifs-chat, AD-19 seen from the screen: a message sent while the first one of a
  * conversation is still leaving (its POST not answered yet) is drawn held, never sent as a fresh turn.
  * The POST is delayed by the test so the gap is wide and the same on every run. Expectations are
- * literals written from docs/parcours.md › P-2 step 4 and ARCHITECTURE.md › AD-19.
+ * literals written from docs/systemes/chat.md › P-2 step 4 and ARCHITECTURE.md › AD-19.
  *
  *   npm run build && node --test bench/tests/chat-correctifs-course.test.mjs
  */

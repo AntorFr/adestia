@@ -1,9 +1,9 @@
 /**
  * E-16 « the archived conversations » — second pass from the need (adestia-desarchiver-conversation:
- * B-desarchiver-1, P-2 step 9a; docs/ecrans.md « E-16 — the archived conversations »): the edges the
+ * B-desarchiver-1, P-2 step 9a; docs/systemes/chat.md « E-16 — the archived conversations »): the edges the
  * first screen file leaves: 404 on unarchive, the alert line's life, Escape and the view not
  * remembered, the foot button's conditions, the inert button, the active tab, a turn's end with the
- * view open. Expectations come from docs/ecrans.md, never from the components.
+ * view open. Expectations come from docs/systemes/chat.md, never from the components.
  *
  * Playwright and Chromium come from the environment. Needs `npm run build` first.
  */

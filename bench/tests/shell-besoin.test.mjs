@@ -1,7 +1,7 @@
 /**
  * The shell tranche of adestia-correctifs, read from the need (B-13, B-15, B-16; P-1, P-7 to P-9, P-11;
  * E-9, E-10, E-12, E-14, E-19, E-20) and driven through a browser against a launched instance
- * (fake engine). Expected values are written by hand from docs/parcours.md and docs/ecrans.md.
+ * (fake engine). Expected values are written by hand from docs/systemes/instance.md and docs/systemes/instance.md.
  *
  *   npm run build && node --test bench/tests/shell-besoin.test.mjs
  *

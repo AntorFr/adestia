@@ -36,7 +36,7 @@ export default async function scenario() {
         const shot = async (screen, observation, sourceLine) => {
           const name = `${screen}-${theme}-${width}`
           await page.screenshot({ path: join(out, `${name}.png`), animations: 'disabled' })
-          report.push({ name, source: `docs/ecrans.md:${sourceLine}`, observation })
+          report.push({ name, source: `docs/systemes/pages/ecrans.md:${sourceLine}`, observation })
         }
         await open('/page/notes', '.adestia-reader')
         const crumbs = await page.locator('.adestia-crumbs').innerText()

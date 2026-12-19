@@ -1,6 +1,6 @@
 /**
  * What the seeds share: writing files the way the product writes them
- * (docs/donnees.md), and nothing that is not a file. A name starting with `_`
+ * (docs/systemes/socle/donnees.md), and nothing that is not a file. A name starting with `_`
  * is not a seed — `--seed` only accepts letters, digits and dashes.
  */
 import { execFileSync } from 'node:child_process'

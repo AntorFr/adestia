@@ -6,7 +6,7 @@
 // on pose UN commit au-dessus de {base}, puis on lance la commande de .sdlc.yaml. Les attendus sont ecrits en dur
 // depuis les regles de docs (ARCHITECTURE AD-niveaux-2) : un fichier d'une page touche les ecrans de cette page, un
 // fichier partage de App.tsx touche tous les ecrans, un changement serveur ou de doc n'en touche aucun.
-// Ecran E-n : voir docs/ecrans.md.
+// Ecran E-n : voir docs/systemes/outillage.md.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'

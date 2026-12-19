@@ -21,7 +21,7 @@ est `sans-porte` : il reste à l'écran, jamais retiré, avec la raison.
 
 ## Forme d'une ligne d'inventaire
 
-Un fichier par grappe, `docs/tests-ecran/<grappe>.md`. Il porte une ligne `Statut : vide` (la grappe
+Un fichier par grappe, `docs/systemes/outillage/tests-ecran/<grappe>.md`. Il porte une ligne `Statut : vide` (la grappe
 n'est pas encore classée) ou `Statut : complet` (chaque test existant de ses fichiers a sa ligne), puis
 un tableau, une ligne par test :
 
@@ -29,7 +29,7 @@ un tableau, une ligne par test :
 |---|---|---|---|---|
 | `<fichier> > <nom JUnit du test>` | `affichage` \| `effet` \| `scindé` \| `sans-porte` | `<fichier> > <nom du test hors écran>` | `gardé` \| `allégé` \| `retiré` | pourquoi aucune porte |
 
-- `Test` : le fichier d'écran, ` > `, le nom du test tel que le rapport JUnit le donne (`docs/tests-ecran/existants.txt`).
+- `Test` : le fichier d'écran, ` > `, le nom du test tel que le rapport JUnit le donne (`docs/systemes/outillage/tests-ecran/existants.txt`).
 - `effet` et `scindé` : `Hors écran` nomme un test vert d'un fichier qui n'est pas un test d'écran
   (le garde-fou vérifie que le fichier existe et contient ce nom), et `À l'écran` dit ce que le test
   d'écran est devenu.

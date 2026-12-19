@@ -1,8 +1,8 @@
 /**
  * Feature `adestia-synthese-projets`, the screen states that `besoin-synthese-browser.test.ts` leaves open:
  * the phone (Name frozen under a sideways scroll, controls always drawn), the dark theme, and the two
- * refusals of a write (« Write refused », « This page changed. Reload »). Written from docs/ecrans.md
- * (E-synthese-1, states and « At rest ») and docs/parcours.md (B-synthese-5), never from the code.
+ * refusals of a write (« Write refused », « This page changed. Reload »). Written from docs/systemes/pages/ecrans.md
+ * (E-synthese-1, states and « At rest ») and docs/systemes/pages.md (B-synthese-5), never from the code.
  * Bench instance `--seed besoin-synthese`; needs `npm run build`.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'

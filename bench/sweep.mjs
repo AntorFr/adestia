@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Capture every screen of docs/ecrans.md, in light and dark, at desk and phone
+ * Capture every screen of docs/systemes/socle.md, in light and dark, at desk and phone
  * width, without docker.
  *
  *   node bench/sweep.mjs [--skin <id>] [--locale en|fr] [--out <dir>] [--only E-4,E-9]
@@ -21,7 +21,7 @@
  *
  * The TABLE below is the one place that knows a screen: the seed it needs, the
  * route, the gesture that opens it, and the selector that proves it is THAT
- * screen and not another. A new screen of docs/ecrans.md is a new row.
+ * screen and not another. A new screen of docs/systemes/socle.md is a new row.
  */
 import { mkdir } from 'node:fs/promises'
 import { loadPlaywright } from './lib/playwright.mjs'
@@ -41,7 +41,7 @@ const patient = (ms) => ms * PATIENCE
 
 // ── the table ───────────────────────────────────────────────────────────────
 /**
- * One row per screen of docs/ecrans.md.
+ * One row per screen of docs/systemes/socle.md.
  *
  *   id, name   `E-n` and the word that names the file
  *   seed       the instance it is captured on (bench/seed/<seed>.mjs)

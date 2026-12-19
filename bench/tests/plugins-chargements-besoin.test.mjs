@@ -8,7 +8,7 @@
  * Playwright and Chromium come from the environment (`/usr/lib/node_modules` or `npm root -g`).
  * `BESOIN_SKINS=alfred,dobby` and `BESOIN_LOCALES=fr` narrow the matrix; pictures land in
  * `bench/shots-besoin-chargements/` (ignored by git). Every expected word is written by hand from
- * docs/ecrans.md § « E-25 and E-28: loading and Retry, in detail ».
+ * docs/systemes/plugins/ecrans.md § « E-25 and E-28: loading and Retry, in detail ».
  *
  * A read is slowed, broken or cut with `page.route` on the one request the screen waits for;
  * the test always waits for what the user sees (the loading row, the message, the data), never

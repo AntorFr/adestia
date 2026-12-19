@@ -8,7 +8,7 @@
  *
  * `ENSEMBLE_SKINS=alfred` and `ENSEMBLE_LOCALES=fr` narrow the matrix. Pictures land in
  * `bench/shots-ensemble-plugins-chargements/` (ignored by git). Every expected word is written by hand from
- * docs/ecrans.md § « E-25 and E-28: loading and Retry, in detail » and docs/parcours.md B-18.
+ * docs/systemes/plugins/ecrans.md § « E-25 and E-28: loading and Retry, in detail » and docs/systemes/plugins.md B-18.
  */
 import { spawn } from 'node:child_process'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
@@ -28,7 +28,7 @@ const { chromium } = loadPlaywright()
 const SKINS = (process.env.ENSEMBLE_SKINS ?? 'alfred,dobby,nestor,skippy').split(',')
 const LOCALES = (process.env.ENSEMBLE_LOCALES ?? 'en,fr').split(',')
 
-/** docs/ecrans.md, « Texts ». */
+/** docs/systemes/plugins/ecrans.md, « Texts ». */
 const WORDS = {
   en: { loading: 'Loading…', retry: 'Retry', hub: 'The Workshop is unavailable.', workbook: 'Unreadable workbook.', route: 'Unreadable route.' },
   fr: { loading: 'Chargement…', retry: 'Réessayer', hub: 'Atelier indisponible.', workbook: 'Workbook illisible.', route: 'Parcours illisible.' },

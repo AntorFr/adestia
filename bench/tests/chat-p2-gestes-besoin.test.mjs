@@ -2,7 +2,7 @@
  * P-2 steps 4, 7 and 9 that the two earlier chat suites leave out — a refused turn (429), the
  * attachments tray and its upload error, the tab gestures (close, new draft, reorder), the
  * conversation list on a phone — through a real browser on a real instance (scripted engine).
- * Every expectation is written by hand from docs/parcours.md › P-2 and docs/ecrans.md ›
+ * Every expectation is written by hand from docs/systemes/chat.md › P-2 and docs/systemes/chat.md ›
  * « The chat's screens, as built ».
  *
  *   npm run build && node --test bench/tests/chat-p2-gestes-besoin.test.mjs

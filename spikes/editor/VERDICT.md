@@ -13,7 +13,7 @@ re-verified (SHA/cmp) before judgment.
 
 ## Decision: Milkdown. The deciding criterion
 
-DESIGN.md, written before the spike: *"ONE parser shared by renderer and editor —
+The design document, written before the spike: *"ONE parser shared by renderer and editor —
 two parsers means drift."* Adestia's renderer is unified/remark (directives are
 native there). Milkdown's transformer **is** that same micromark/remark grammar —
 a page parses identically at render time and edit time because it is the same

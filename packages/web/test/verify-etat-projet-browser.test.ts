@@ -1,5 +1,5 @@
 /**
- * Verify of `adestia-pages-etat-projet`, from docs/donnees.md "Page name at creation" and docs/ecrans.md E-36:
+ * Verify of `adestia-pages-etat-projet`, from docs/systemes/pages/donnees.md "Page name at creation" and docs/systemes/pages/ecrans.md E-36:
  * the page is written in the FIRST store that holds the open folder and lets the user write in it (default
  * store first, then the others in declared order); the file name is the title lowercased, accents removed,
  * runs of non-alphanumerics made one `-`, plus `.md`; Enter in the field creates. Screen E-36, from E-3.

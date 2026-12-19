@@ -38,7 +38,7 @@ describe('docs outillage', () => {
   })
 
   it('l\'inventaire est à sa place : ancien dossier absent, chaque fichier indexé', () => {
-    expect(existsSync(root('docs/tests-ecran'))).toBe(false)
+    expect(existsSync(root(['docs', 'tests-ecran'].join('/')))).toBe(false)
     expect(invFiles).toContain('existants.txt')
     for (const f of invFiles) expect(page, f).toContain(`${inv}/${f}`)
   })

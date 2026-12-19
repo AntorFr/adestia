@@ -1,6 +1,6 @@
 /**
  * B-18 for the plugins' screens (E-25, E-28): what the Retry does once pressed, written from
- * docs/ecrans.md § « Loading and failure » and « E-25 and E-28: loading and Retry, in detail »,
+ * docs/systemes/plugins/ecrans.md § « Loading and failure » and « E-25 and E-28: loading and Retry, in detail »,
  * against a real instance of the `plugins` seed in a real browser. It complements
  * plugins-chargements-besoin.test.mjs (it does not change it).
  *

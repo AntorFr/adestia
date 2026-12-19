@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Does each seed show what docs/ecrans.md says it must? One launcher per seed,
+ * Does each seed show what docs/systemes/socle.md says it must? One launcher per seed,
  * a list of named measures, and a non-zero exit that names every measure that
  * failed — `check: base › mcp servers: …`.
  *

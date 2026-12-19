@@ -1,7 +1,7 @@
 # Spikes — validation before freezing
 
 Validation records behind the shipped architecture and extension schema version 1.
-The decisions live in `DESIGN.md`; current unfinished work lives in `.agent/status.md`.
+The decisions live in the design document; current unfinished work lives in `.agent/status.md`.
 Each spike is self-contained (local
 `node_modules`, never global installs) and ends with a `REPORT.md` stating what
 was proven, what broke, and what remains uncertain.
