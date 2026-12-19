@@ -115,7 +115,7 @@ test('ecrans : un changement de packages/server/src seul ne touche aucun écran 
 })
 
 // Bords : tout ce que le produit déclare hors écran ne touche aucun écran.
-for (const f of ['docs/parcours.md', 'README.md', 'packages/server/test/app.test.ts']) {
+for (const f of ['docs/systemes/socle.md', 'README.md', 'packages/server/test/app.test.ts']) {
   test(`ecrans : ${f}, hors écran, ne touche aucun écran`, () => {
     if (!existsSync(join(root, f))) return assert.fail(`${f} absent du dépôt : le test doit changer de fichier`)
     const { dir, base } = clone([f])

@@ -105,7 +105,7 @@ test('un changement serveur seul ne touche aucun ecran : seuls les tests hors ca
 })
 
 test('un changement de doc seul rend une sortie vide, code 0', () => {
-  const base = changer({ 'docs/ecrans.md': '\n<!-- touche -->\n', 'CHANGELOG.md': '\n<!-- touche -->\n' })
+  const base = changer({ 'docs/systemes/pages/ecrans.md': '\n<!-- touche -->\n', 'CHANGELOG.md': '\n<!-- touche -->\n' })
   const { code, out, lignes } = lancer(base)
   assert.equal(code, 0)
   assert.deepEqual(lignes, [], `sortie non vide : ${JSON.stringify(out)}`)
@@ -140,7 +140,7 @@ test('sans node_modules : la commande sort 0, sur les memes lignes qu\'avec l\'a
 })
 
 test('les avertissements vont sur stderr, jamais sur stdout', () => {
-  const base = changer({ 'docs/ecrans.md': '\n<!-- touche -->\n' })
+  const base = changer({ 'docs/systemes/pages/ecrans.md': '\n<!-- touche -->\n' })
   const { out } = lancer(base)
   assert.ok(!/warning|avertissement/i.test(out), out)
 })
