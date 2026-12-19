@@ -1,7 +1,7 @@
 /**
  * `adestia-pages-blocs-formulaires`, seen from its need (B-25, B-26, B-27; P-18; E-6, E-34, E-35; AD-33, AD-35)
  * through a driven browser on the bench instance (seed `besoin-pages-formulaires`, scripted engine). Every expected
- * word and every expected byte is written by hand from docs/parcours.md and docs/ecrans.md; the reference files
+ * word and every expected byte is written by hand from docs/systemes/pages.md and docs/systemes/pages/ecrans.md; the reference files
  * (`fixtures/besoin-formulaires/*.md`) are written by hand in the format the product wrote before the epic
  * (`- Label: value — caption`, `- Phase: 2026-01-15 → 2026-03-01`), not recorded from a run.
  *
@@ -141,7 +141,7 @@ describe.skipIf(!playwright)('adestia-pages-blocs-formulaires, from the need', (
     await context.close()
   }, 60_000)
 
-  // AD-35 (docs/donnees.md): an unknown value of `view` falls back to the block's default view, never to an error.
+  // AD-35 (docs/systemes/pages/donnees.md): an unknown value of `view` falls back to the block's default view, never to an error.
   // Breaks if the page is refused (read-only, « attribute "view" is … ») instead of drawn as tiles.
   it('view_inconnu_est_dessine_en_tuiles_sans_erreur', async () => {
     const { context, page } = (await open(browser, base('en'), { theme: 'light', size: 'desk', locale: 'en', route: '/page/chiffres-inconnu' })) as { context: any; page: any }

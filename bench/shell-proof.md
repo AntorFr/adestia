@@ -107,7 +107,7 @@ E-1: relu, rien à corriger.
 
 ## Scope and handoff
 
-`ARCHITECTURE.md` Known defects already retains only the untranslated validator
+`.agent/status.md` known defects already retains only the untranslated validator
 lines and the closed/not-reproduced token report from this tranche.
 `.agent/status.md` already points to that register and carries no repaired shell
 defect; its current-branch paragraph now describes the merged chat tranche.

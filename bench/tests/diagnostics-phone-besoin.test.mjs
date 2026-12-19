@@ -1,5 +1,5 @@
 /**
- * A diagnostic's « line N » on a phone (E-4, read-only page with its diagnostics, docs/ecrans.md):
+ * A diagnostic's « line N » on a phone (E-4, read-only page with its diagnostics, docs/systemes/pages/ecrans.md):
  * at 390 px, Skippy, light, the words « line » and the number stay on one row, side by side,
  * and the message sits beside them, not under.
  *

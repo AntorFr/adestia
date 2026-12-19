@@ -2,7 +2,7 @@
  * `adestia-pages-deplacer` seen from its need (B-23 move a block without a mouse; B-24 the block gallery;
  * P-17; E-4 in editing, E-34), through a driven browser on the bench instance (`bench/launch.mjs`, scripted
  * engine, seeds `besoin-pages-deplacer` and `besoin-pages-deplacer-sans-pm`). Every expected word and number is
- * written by hand from docs/parcours.md (B-23, B-24, P-17) and docs/ecrans.md (« E-4 move and E-34, states »),
+ * written by hand from docs/systemes/pages.md (B-23, B-24, P-17) and docs/systemes/pages/ecrans.md (« E-4 move and E-34, states »),
  * never from the components.
  *
  * PLAN (need -> case -> proof)

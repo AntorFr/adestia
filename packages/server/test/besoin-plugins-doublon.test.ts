@@ -1,7 +1,7 @@
 /**
  * Feature `adestia-plugins-reglages`, P-plugins-1 step 6 and B-plugins-1: the copy of a plugin that another
  * folder already provides is listed as refused with a reason and has no switch; the winner (the plugins
- * folder, which beats a source) stays a normal row. Expectations come from docs/parcours.md.
+ * folder, which beats a source) stays a normal row. Expectations come from docs/systemes/plugins.md.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

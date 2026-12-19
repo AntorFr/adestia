@@ -1,7 +1,7 @@
 /**
  * E-16 « the archived conversations » (adestia-desarchiver-conversation: B-desarchiver-1, P-2 step 9a),
  * seen from the need through a driven browser on the bench instance (`bench/launch.mjs`, scripted
- * engine, seed `empty`). Expectations come from docs/parcours.md and docs/ecrans.md, never from the
+ * engine, seed `empty`). Expectations come from docs/systemes/chat.md and docs/systemes/chat.md, never from the
  * components. The effect itself (routes, order, isolation of users) is proved without a browser in
  * `packages/server/test/besoin-desarchiver-ensemble.test.ts`; here: the nominal of the gesture, the
  * words, the states, the phone.

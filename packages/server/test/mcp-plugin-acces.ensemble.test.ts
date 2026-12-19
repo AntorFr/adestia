@@ -4,7 +4,7 @@
  * sign-in routes, `/api/instance` problems, and every route of the core.
  * Real app, real routes, real McpSignIn on a real data directory; only the
  * authorization server is faked, through the injected fetch.
- * Expectations come from docs/parcours.md (B-MCP step 5) and docs/donnees.md
+ * Expectations come from docs/systemes/plugins.md (B-MCP step 5) and docs/systemes/plugins/extensions.md
  * (Per-person MCP sign-in, Plugin and its data, Rules of access).
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'

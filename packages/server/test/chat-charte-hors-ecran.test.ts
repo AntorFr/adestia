@@ -3,7 +3,7 @@
  * and that the server does: a first message in a fresh conversation answers whole and in order,
  * and a question the engine asked is answered, once, through `/api/permission`. Each test goes
  * through the route (`app.inject`); the screen tests keep what is drawn. See
- * docs/tests-ecran/web-chat-charte.md.
+ * docs/systemes/outillage/tests-ecran/web-chat-charte.md.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { AskDesk, type AskAnswer, type Driver, type TurnRequest } from '@antorfr/adestia-drivers'

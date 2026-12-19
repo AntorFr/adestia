@@ -1,6 +1,6 @@
-// Feature-level tests of B-2 and B-3 (docs/parcours.md, P-15), written from the
+// Feature-level tests of B-2 and B-3 (docs/systemes/outillage.md, P-15), written from the
 // need: a developer launches Adestia with no docker and captures EVERY screen
-// (E-1 .. E-31 of docs/ecrans.md) in light and dark, at desk and phone width,
+// (E-1 .. E-31 of docs/systemes/plugins/ecrans.md) in light and dark, at desk and phone width,
 // for the default skin and for `--skin skippy`. Everything goes through the
 // commands a developer types (`node bench/launch.mjs`, `node bench/sweep.mjs`);
 // the browser is the one of the environment, as in the need. Expected values

@@ -1,5 +1,5 @@
 /**
- * Q-23 seen from the need (docs/ecrans.md E-14 "A loading state (a spinner row inside
+ * Q-23 seen from the need (docs/systemes/instance.md E-14 "A loading state (a spinner row inside
  * .adestia-prefs__page) before the form"; Q-23 "neither shows an empty state while waiting"),
  * independent of how the settings request is held: a barrier this file owns, never a timer.
  * Skipped without Playwright (see charte-browser.ts).

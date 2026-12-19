@@ -1,4 +1,4 @@
-// Feature adestia-version-hors-image, seen from its need alone (docs/parcours.md P-7 step 6,
+// Feature adestia-version-hors-image, seen from its need alone (docs/systemes/instance.md P-7 step 6,
 // the fiche's « Livre » and critère de sortie): the last line of the ⚙ menu (E-15) says the
 // published version number whatever the installation; its door is `GET /api/instance` → `version`.
 //

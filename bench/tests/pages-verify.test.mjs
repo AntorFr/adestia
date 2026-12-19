@@ -1,6 +1,6 @@
 /**
- * Independent check of the pages' tranche against the need (docs/parcours.md B-7 B-8 B-9 B-11, P-4 P-5 P-6 P-11;
- * docs/ecrans.md E-2 to E-8 and E-20), through a real browser on a real instance of the `pages` and `plugins`
+ * Independent check of the pages' tranche against the need (docs/systemes/socle.md B-7 B-8 B-9 B-11, P-4 P-5 P-6 P-11;
+ * docs/systemes/pages/ecrans.md E-2 to E-8 and E-20), through a real browser on a real instance of the `pages` and `plugins`
  * seeds (scripted engine, as the bench does). Written from the need, not from the code: every expected word
  * below is a literal taken from the docs.
  *
@@ -59,7 +59,7 @@ async function until(fn, ms = 15_000) {
   throw last ?? new Error('condition not met in time')
 }
 
-// The words the need gives, by locale (docs/parcours.md P-4, P-6, P-11 and docs/ecrans.md).
+// The words the need gives, by locale (docs/systemes/pages.md P-4, P-6, P-11 and docs/systemes/pages/ecrans.md).
 const W = {
   en: { loading: 'Loading…', highlights: 'Highlights', refresh: 'Refresh my highlights', home: 'Home', notActive: 'That app is not active on this instance.', conflict: 'The agent changed this page. Reload to see its version.', noPage: 'There is no page at this address.', edit: 'Edit', pageProps: 'Page properties', blockSettings: 'Block settings', backToChat: 'Back to the chat', folderUp: 'Open the folder above' },
   fr: { loading: 'Chargement…', highlights: 'À la une', refresh: 'Rafraîchis ma une', home: 'Accueil' },

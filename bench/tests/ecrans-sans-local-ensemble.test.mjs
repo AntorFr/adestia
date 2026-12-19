@@ -59,7 +59,7 @@ const joue = (c, cle) => spawnSync('sh', ['-c', declare()[cle].replaceAll('{base
 
 // Panne visée : une tâche sans écran installe, construit ou joue encore quelque chose.
 test('ecrans, tâche sans écran (doc et serveur seuls) : rien installé, construit ni joué, 1..0, sortie 0, rapport à zéro cas', () => {
-  for (const f of ['docs/parcours.md', 'packages/server/src/index.ts']) {
+  for (const f of ['docs/systemes/socle.md', 'packages/server/src/index.ts']) {
     const c = clone([f], { modules: false })
     const r = joue(c, 'ecrans')
     assert.equal(r.status, 0, r.stdout + r.stderr)
@@ -93,7 +93,7 @@ test('ecrans, tâche d\'écran (McpServers.tsx) : build puis un seul vitest sur 
 
 // Panne visée : ecrans_liste suit une autre règle que ecrans (liste des fichiers hors écran, ou bruit sur stdout).
 test('ecrans_liste : sans écran touché, liste vide ; avec McpServers.tsx, des chemins de test seuls, le test MCP et pas le chat', () => {
-  const vide = clone(['docs/parcours.md'], { modules: false })
+  const vide = clone(['docs/systemes/socle.md'], { modules: false })
   const rv = joue(vide, 'ecrans_liste')
   assert.equal(rv.status, 0, rv.stderr)
   assert.equal(rv.stdout.trim(), '')

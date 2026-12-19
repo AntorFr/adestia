@@ -115,7 +115,7 @@ Negative proofs (also executed, exact Chrome messages captured):
   the guaranteed specifier set (and the React major), because a bare import
   outside the map fails only at load time, with a browser error the plugin
   author never saw at build time — this is the DOM-mount-test argument from
-  DESIGN.md, re-confirmed.
+  the design document, re-confirmed.
 - **`react/jsx-runtime` must be in the map from day one.** Hand-written
   `createElement` works (this spike), but any plugin author compiling JSX
   will emit `import { jsx } from 'react/jsx-runtime'`. It's 930 bytes; map it.

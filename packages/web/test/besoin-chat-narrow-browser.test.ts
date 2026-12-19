@@ -1,6 +1,6 @@
 /**
  * Revérification of adestia-qualite-chat (constats rouverts after 011f7ea), seen from the need:
- * docs/ecrans.md « Phone » (the header keeps one row; the model picker yields first and truncates
+ * docs/systemes/chat.md « Phone » (the header keeps one row; the model picker yields first and truncates
  * with an ellipsis and a title; the context count stays readable) and the error-only bubble of
  * the E-16 thread. Expectations are written by hand from the need, not from the stylesheet.
  *

@@ -2,7 +2,7 @@
  * `adestia-nouvelle-page` seen from its need (B-nouvelle-page-1; P-21 step 4b; E-38, E-36), through a driven
  * browser on the bench instance (`bench/launch.mjs`, scripted engine, no plugin, seed `besoin-creer-dossier`:
  * writable `projets` with the page `alpha`, writable root, read-only mount `lecture/ancien`).
- * Expectations are written by hand from docs/parcours.md (B-nouvelle-page-1, P-21 4b) and docs/ecrans.md,
+ * Expectations are written by hand from docs/systemes/pages.md (B-nouvelle-page-1, P-21 4b) and docs/systemes/pages/ecrans.md,
  * never from the components.
  *
  * Plan (need -> case -> proof):
@@ -118,7 +118,7 @@ for (const locale of ['en', 'fr'] as const) {
         expect(answer.status()).toBeLessThan(300)
         await page.waitForURL(new RegExp(`#/page/projets/${slug}`), { timeout: T(15_000) })
         await page.getByText(title, { exact: false }).first().waitFor({ timeout: T(20_000) })
-        // E-4 opens already in editing (docs/ecrans.md E-36): no click on Edit, the editor is live, Done and Add block are there
+        // E-4 opens already in editing (docs/systemes/pages/ecrans.md E-36): no click on Edit, the editor is live, Done and Add block are there
         await page.locator('.ProseMirror[contenteditable="true"]').first().waitFor({ timeout: T(20_000) })
         await page.getByRole('button', { name: locale === 'en' ? 'Done' : 'Terminé', exact: true }).waitFor({ timeout: T(20_000) })
         await page.getByRole('button', { name: locale === 'en' ? 'Add block' : 'Ajouter un bloc' }).first().waitFor({ timeout: T(20_000) })
