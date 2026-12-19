@@ -2655,7 +2655,11 @@ extension, `etape` or `test` is a classname; otherwise the whole argument is a b
    that hold it are the test files (all kinds for a bare name; only the node --test kinds for `test`)
    whose source has a string literal equal to the title — quoted string or template without
    substitution, compared on its value as JavaScript decodes it — or a template with substitutions
-   whose fixed parts match the title in order (each `${…}` standing for one or more characters). One
+   whose fixed parts match the title in order (each `${…}` standing for one or more characters). A
+   template with substitutions counts only as a title: directly after `test(`, `it(`, `describe(`,
+   `suite(`, `skip(`, `only(`, `todo(`, `concurrent(` or the `)(` of `it.each(rows)(`, and with at
+   least one fixed part; any other one (a title passed through a variable, a `${a}: ${b}` elsewhere
+   in the file) is ignored, so it holds no file. One
    line per file holding it; none holds it: nothing. The literals are read by the tokenizer of
    `niveaux.mjs` (exported, not copied), never by loading the file.
 
