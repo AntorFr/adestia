@@ -97,7 +97,8 @@ export default function view(api) {
     })()
     return priming
   }
-  void prime()
+  /** The first listing, for the shell: `routeFor` knows nothing before it lands. */
+  const firstListing = prime()
 
   /** A trip's address, in the shortest form that resolves back to it. */
   const href = (path) => `#${routeOf(trips, path)}`
@@ -289,5 +290,5 @@ export default function view(api) {
   const holds = (folder) =>
     [...trips.keys()].some((held) => held === folder || held.startsWith(`${folder}/`))
 
-  return { component: Voyages, route: '/voyages', routeFor, holds, tileInfo, words: table(api.locale) }
+  return { component: Voyages, route: '/voyages', routeFor, holds, ready: () => firstListing, tileInfo, words: table(api.locale) }
 }

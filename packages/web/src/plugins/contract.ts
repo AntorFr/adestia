@@ -210,6 +210,22 @@ export interface ViewContribution extends HoldsFolder {
   routeFor?(path: string): string | undefined
 
   /**
+   * Resolves once the listing `routeFor` answers from has come back, whatever
+   * it said (a failed listing resolves too — never rejects, and if it does the
+   * shell treats it the same).
+   *
+   * `routeFor` is synchronous, so a plugin whose answer comes from a fetch
+   * answers nothing until that fetch lands. The shell redirects a folder
+   * address the moment it is read; without this signal it would settle on the
+   * folder's chosen page or the classic view before the plugin could say
+   * "that is mine". With it, the shell holds the redirect while this promise
+   * is pending, then reads the route again.
+   *
+   * Optional: a plugin that does not implement it keeps its behaviour.
+   */
+  ready?(): Promise<unknown>
+
+  /**
    * Live figures for this plugin's tile — "12 to do", "3 overdue".
    *
    * Asked for by the launcher, answered by the plugin, because only the
@@ -580,6 +596,7 @@ export function narrowView(raw: unknown): { view?: ViewContribution; issue?: Con
   const tileInfo = record['tileInfo']
   const routeFor = record['routeFor']
   const holds = record['holds']
+  const ready = record['ready']
   return {
     view: {
       component: record['component'] as ComponentType<IndexProps>,
@@ -596,6 +613,9 @@ export function narrowView(raw: unknown): { view?: ViewContribution; issue?: Con
       // believed on its name with nothing to show why.
       ...(typeof holds === 'function'
         ? { holds: holds as NonNullable<ViewContribution['holds']> }
+        : {}),
+      ...(typeof ready === 'function'
+        ? { ready: ready as NonNullable<ViewContribution['ready']> }
         : {}),
     },
   }
