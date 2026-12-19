@@ -30,4 +30,4 @@ content preserved, `PAGE-AGENT-PROOF` read back through API and browser (convers
 
 ## Not covered
 
-The open page does not refresh after an agent write (P-5 step 7): kept in ARCHITECTURE.md › Known defects.
+The open page does not refresh after an agent write (P-5 step 7): kept in .agent/status.md.

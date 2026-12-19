@@ -4,7 +4,7 @@
 //
 // Chaque cas vit dans un clone jetable du depot (aucun node_modules : c'est l'extraction sans installation) sur lequel
 // on pose UN commit au-dessus de {base}, puis on lance la commande de .sdlc.yaml. Les attendus sont ecrits en dur
-// depuis les regles de docs (ARCHITECTURE AD-niveaux-2) : un fichier d'une page touche les ecrans de cette page, un
+// depuis les regles de docs (docs/adr/0510-ad-niveaux-2-file-touches-screens-by-import.md) : un fichier d'une page touche les ecrans de cette page, un
 // fichier partage de App.tsx touche tous les ecrans, un changement serveur ou de doc n'en touche aucun.
 // Ecran E-n : voir docs/systemes/outillage.md.
 import { test, before, after } from 'node:test'

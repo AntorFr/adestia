@@ -7,7 +7,7 @@
  *
  * Needs a built server (`npm run build`) and Playwright with its Chromium in
  * the environment's global npm root (`npm root -g`) — never a dependency of
- * the repository (ARCHITECTURE.md, AD-3). For each seed the screens need, it
+ * the repository (docs/adr/0502-ad-3-captures-without-docker.md, AD-3). For each seed the screens need, it
  * starts `bench/launch.mjs` on the scripted engine, then for each screen and
  * each of the four variants (light|dark × desk|phone) opens a fresh browser
  * context, goes where the table says, and takes the picture to
