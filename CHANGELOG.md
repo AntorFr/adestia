@@ -1365,3 +1365,10 @@ branch and that `test:plugins` is replayed after a red vitest run.
   one back to the live list with its messages intact (`GET /api/conversations?archived=only`).
   The agent can do the same with two tools: `find_archived_conversations` lists the person's
   archived conversations, and `unarchive_conversation` restores one.
+
+## v0.109.0
+
+- **A named test comes down to its file** — `.sdlc.yaml` declares `tests.fichiers`, a command
+  that takes test names as the suite report carries them and prints, for each, the test file
+  that holds it (`scripts/tests-fichiers.mjs`). A name that matches no file prints nothing, and
+  the command installs nothing and plays nothing.
