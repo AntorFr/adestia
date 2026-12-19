@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { ClaudeCodeDriver, CodexDriver, CopilotDriver } from '../src/index.js'
+import { ClaudeCodeDriver, CodexDriver, CopilotDriver, type Driver } from '../src/index.js'
 
 // AD-49 / AD-plugin-9: every skill or agent zone a driver WRITES cites the engine page and the day it was read.
-const drivers = {
+const drivers: Record<string, Driver> = {
   'claude-code': new ClaudeCodeDriver({ query: (async function* () {}) as never } as never),
   'copilot-cli': new CopilotDriver({ home: '/tmp/none' } as never),
   'codex-cli': new CodexDriver({ home: '/tmp/none' } as never),
-} as const
+}
 
 const expected: Record<string, Record<string, string>> = {
   'claude-code': {
@@ -38,7 +38,7 @@ describe('written zones cite their engine page and read date', () => {
   }
 
   it('codex-cli: .codex/skills is read, never written, and carries no citation', () => {
-    expect(drivers['codex-cli'].skillsPath?.()).toBe('.agents/skills')
-    expect(drivers['codex-cli'].zoneSources().map((s) => s.path)).not.toContain('.codex/skills')
+    expect(drivers['codex-cli']!.skillsPath?.()).toBe('.agents/skills')
+    expect((drivers['codex-cli']! as CodexDriver).zoneSources().map((s) => s.path)).not.toContain('.codex/skills')
   })
 })
