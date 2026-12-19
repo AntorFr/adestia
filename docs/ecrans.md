@@ -65,7 +65,7 @@ each message as "where the reader is" (`screenView`).
 | `#/page/<path>[?store=<id>]` | E-4 Page (an address naming a folder and no page opens the folder route instead: no page stands for its folder, `adestia-dossiers`) (E-7 when `type: collection`, E-29 when `type: meals`, a plugin layout for other claimed types); E-8 when the server refuses |
 | `#/settings` | E-9 Settings mosaic |
 | `#/settings/mcp[/<server>]` | E-10 MCP servers |
-| `#/settings/instructions[/<path>]` | E-11 Instructions, sorted by origin (E-12 is removed by `adestia-bibliotheque`) |
+| `#/settings/instructions[/<path>]` | E-11 Instructions, sorted by origin (E-12 is removed) |
 | `#/settings/components/<catalogue>/<kind>/<name>` | E-40 Component page (E-41 Import and E-42 Catalogues open over E-11) (`adestia-bibliotheque`) |
 | `#/settings/delegations[/<conversation>]` | E-13 Delegations |
 | `#/settings/config` | E-14 Configuration |
@@ -107,7 +107,7 @@ is labelled with the destination. Plugins with sub-screens add their own back (E
 | E-9 | Settings mosaic | `#/settings` | `app/Preferences.tsx`, `Tile.tsx` | Four tiles: MCP servers, Instructions, Configuration, Delegations, with counts; a fifth, Plugins, with "N active of M found" (`adestia-plugins-reglages`); the Instructions tile counts imported components and updates (`adestia-bibliotheque`) | P-8, P-9, P-10, P-13, P-plugins-1, P-25 |
 | E-10 | MCP servers (a server authorised from a component carries « from <component> » linking to E-40, `adestia-bibliotheque`) | `#/settings/mcp[/<name>]` | `app/McpServers.tsx`, `Settings.tsx` (`useMcpServers`), `styles/settings.css` | List servers with health; open one: state, per-person OAuth connect, JSON declaration editor, Save, Remove (opens E-33), add; loading and fetch-failed with Retry (`adestia-ajouts-mcp`) | P-8 |
 | E-11 | Instructions | `#/settings/instructions[/<path>]` | `app/Instructions.tsx`, `app/instructions/`, `styles/tiles.css` | Redone by `adestia-bibliotheque`: **Les vôtres**, **Importés** (components with state pills and dependency trees), **Fournies par Adestia**; **Importer**, the **⋯** menu; open one of yours in a textarea, Save | P-9, P-25 to P-28 |
-| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh; **removed by `adestia-bibliotheque`**, replaced by E-11 (redone), E-41 and E-42 | P-9 |
+| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh; **removed** (`adestia-bibliotheque-plugin`), replaced by E-11 (redone), E-41 and E-42 | P-9 |
 | E-13 | Delegations | `#/settings/delegations[/<id>]` | `app/Delegations.tsx` | Tasks other agents delegated, grouped by caller, with state chips; open one | P-13 |
 | E-14 | Configuration and restart | `#/settings/config` | `app/Configuration.tsx`, `styles/settings-pages.css` | Form of `adestia.config.yaml` from the settings catalogue; read-only notice; Save/Discard; restart bar once a restart-bound value is written | P-10 |
 | E-15 | Cog menu | ⚙ in the canvas header, any screen | `app/SettingsMenu.tsx`, `Settings.tsx` (credential panel), `styles/settings.css` | Agent token state and arming flow, theme (System/Light/Dark), sign out (OIDC), build version | P-1, P-7 |

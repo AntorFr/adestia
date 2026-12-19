@@ -152,17 +152,19 @@ Adestia's own interface.
   the MCP servers and what each is doing, the plugins the instance found (switch
   one on or off, then restart), the theme, and the instructions you
   gave the agent, edited on a screen rather than in a box.
-- **Instruction catalogues**: declare a git repository of skills, agents or
-  instructions from Instructions › Catalogues, browse what it holds (found by
-  the shape of the files, wherever they sit), and import item by item. An
-  import is a copy in the folder the active engine reads, marked as delivered
-  and read-only, with its repository and ref shown on its card. *Refresh*
-  re-fetches a repository and re-copies what was imported from it (the same
-  happens at boot, within a 20 s ceiling); removing an
-  item removes only its copy, while *Remove catalogue* (on the repository list)
-  forgets the repository and withdraws everything imported from it. A skill's links and special files are never
-  copied, and a repository address or ref starting with `-` is refused. An item whose kind the active engine has no
-  folder for is listed but cannot be imported. The list lives in
+- **Instruction library**: declare a git repository (Instructions › **⋯** ›
+  *Gérer les catalogues…*), browse what it holds with **Importer** (plugins, agents,
+  skills and instructions, found by manifests then by the shape of the files; a plugin
+  published in several forms is one component), and import one in a gesture. Its skills and
+  agent land in the folders the active engine reads, marked as delivered and read-only,
+  every relative link rewritten to a file that exists; the import is pinned to a commit and
+  re-landed at that pin at boot (20 s ceiling), a hand-edited file being repaired.
+  Imports are listed under *Importés*; the component's page lists its members and
+  **Retirer** removes every file it landed. A member the engine has no folder for (an
+  agent on Codex, a rule for now) is listed with its reason and does not land; a name
+  held by one of your own files blocks the import. A catalogue still holding a component
+  cannot be removed, and a repository address or ref starting with `-` is refused. The
+  agent has tools for the same gestures. The list lives in
   `<dataDir>/instruction-catalogues.json`, not in the config file.
 - **Copy boxes in the chat**: when the agent writes a text for you to paste elsewhere (an email, a message), it sets it in a fenced block `copy`; the reply draws a framed box with a copy button (`copy-block` skill, AD-copie-1). Any other code block, and a `copy` block on a page, stays plain code.
 - **Three ways in**: none (local), a trusted proxy header, or any OIDC issuer.

@@ -81,9 +81,13 @@ Outside `packages/`:
 - **Frontmatter** — `frontmatter.ts` (`splitFrontmatter` delegates fences to `content`; `parseFrontmatter` and `field` keep the server's shallow scalar reader, AD-7, AD-25 d).
 - **Instructions and skills** — `skills.ts` (`collectSkills`, `deliverSkills`,
   `deliverAgents`, `MANAGED_MARKER`, `stamped`), `instructions.ts`,
-  `routes/instructions.ts`, `instruction-catalogues.ts` (scan, `copyMarkedTree`),
-  `instruction-catalogues-store.ts`, `instruction-catalogues-refresh.ts`,
-  `routes/instruction-catalogues.ts`.
+  `routes/instructions.ts`, `instruction-catalogues.ts` (scan helpers),
+  and the library (`adestia-bibliotheque-plugin`, AD-plugin-1 to 9): `library.ts` (scan by
+  manifests then by shape, components, members), `library-land.ts` (landing, link rewriting,
+  lock), `library-store.ts` (`instruction-catalogues.json` at schema 2, migration),
+  `library-catalogues.ts` (clones, fetch at a commit), `library-service.ts` (import, remove,
+  boot re-landing), `routes/library.ts` (`/api/library…`), `routes/instruction-catalogues.ts`
+  (declare, `autoUpdate`, remove a catalogue; the item routes are gone).
 - **Pages, files, stores, watch** — `stores.ts` (`resolveStores`, `pagesService`,
   `foreignRoots`), `pages.ts` (`titleOf`, `revisionOf`, `safePagePath`), `routes/pages.ts` (`registerPages`),
   `files.ts` (`kindOf`, `attachmentsOf`), `routes/files.ts` (`registerFiles`), `watch.ts`
