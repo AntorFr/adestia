@@ -135,7 +135,7 @@ export interface ResolvedComponent {
   readonly members: readonly ResolvedMember[]
 }
 
-export interface LibraryScan {
+interface LibraryScan {
   readonly commit: string
   readonly components: readonly ResolvedComponent[]
 }

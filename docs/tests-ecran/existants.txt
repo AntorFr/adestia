@@ -206,11 +206,6 @@ packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of 
 packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-11 instructions and its name sheet (Q-20) > closes the name sheet with Enter on an empty name and creates nothing
 packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-11 instructions and its name sheet (Q-20) > draws the name sheet as the shared 520 px centred panel on a desk
 packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-11 instructions and its name sheet (Q-20) > marks a delivered file read-only with the lock icon
-packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-12 catalogue pop-in on the shared sheet > is one dialog over one scrim; Escape closes it and gives the focus back to the Catalogues button
-packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-12 catalogue pop-in on the shared sheet > closes on a click on the scrim, outside the panel
-packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-12 catalogue pop-in on the shared sheet > keeps the focus inside the panel however many times Tab is pressed
-packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-12 catalogue pop-in on the shared sheet > is a centred 520 px panel on a desk
-packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-12 catalogue pop-in on the shared sheet > is a full-width bottom sheet on a phone
 packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-13 delegations > gives each state chip an icon and says nothing delegated in the shared empty state when the list is empty
 packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-14 configuration > shows a spinner row before the form while the settings load (Q-23), then the form
 packages/web/test/besoin-charte-comportement.test.ts > charter — behaviour of the shared components on the settings and entry screens > E-14 configuration > carries the tile colour on its not-exposed render, as its siblings do
@@ -946,10 +941,6 @@ bench/tests/shell-besoin.test.mjs > E-9 · E-10 · the MCP tile says the same co
 bench/tests/shell-besoin.test.mjs > E-19 · B-16 · a manifest refusal without a code is headed in the user language, its field lines are kept
 bench/tests/shell-besoin.test.mjs > E-19 · bord · the refusal band reads on a phone and shows both refused folders
 bench/tests/shell-besoin.test.mjs > B-13 · the stylesheets hold one .adestia-icon--spin rule and one adestia-icon-spin @keyframes
-bench/tests/shell-besoin.test.mjs > the token field is a password field that asks the browser not to fill it in
-bench/tests/shell-besoin.test.mjs > a refresh that works shows no error
-bench/tests/shell-besoin.test.mjs > a refresh that throws shows the error in the pop-in and gives the button back
-bench/tests/shell-besoin.test.mjs > a refused refresh (server error) shows its message too
 bench/tests/shell-besoin.test.mjs > B-16 · on a 360 px phone each switch sits on the row of its title, light
 bench/tests/shell-besoin.test.mjs > B-16 · on a 360 px phone each switch sits on the row of its title, dark
 bench/tests/shell-besoin.test.mjs > B-16 · on the desk the switch also sits on the row of its title
@@ -1025,20 +1016,6 @@ packages/server/test/bench-sweep.test.ts > bench sweep refusals > rejects ["--on
 packages/server/test/bench-sweep.test.ts > bench sweep refusals > rejects ["--out"] with a non-zero exit, naming the cause
 packages/server/test/bench-sweep.test.ts > bench sweep, real browser > writes 4 non-empty captures for one screen, under the skin directory
 packages/server/test/bench-sweep.test.ts > bench sweep, real browser > exits non-zero and names the screen when its proof selector is broken
-packages/server/test/catalogues-provenance-ui-ensemble.test.ts > catalogues on screen, provenance and retrieval > an imported skill is marked delivered with its source and opens read-only; a hand-written one is neither marked nor locked
-packages/server/test/catalogues-provenance-ui-ensemble.test.ts > catalogues on screen, provenance and retrieval > a declared catalogue can be removed from the screen, not only through the API
-packages/server/test/catalogues-retrait-ecran-ensemble.test.ts > catalogue removal from the screen > removing one of two catalogues from the screen leaves the other, on screen and on the server, after a reload
-packages/server/test/catalogues-retrait-ecran-ensemble.test.ts > catalogue removal from the screen > a catalogue removed from the screen stays removed after the instance restarts
-packages/server/test/catalogues-retrait-imports-ecran-ensemble.test.ts > catalogue removal withdraws its imports > removing a catalogue from the pop-in deletes the copies imported from it and keeps the other catalogue and the hand-written skill
-packages/server/test/catalogues-retrait-imports-ecran-ensemble.test.ts > catalogue removal withdraws its imports > after the removal the Instructions screen no longer lists the withdrawn items, after a reload
-packages/server/test/catalogues-retrait-imports-ecran-ensemble.test.ts > catalogue removal withdraws its imports > declaring the same address again after a removal starts with nothing imported
-packages/server/test/catalogues-ui-ensemble.test.ts > catalogues on screen > Catalogues is a button of the Instructions page (P-9, E-11), beside the other Settings sections
-packages/server/test/catalogues-ui-ensemble.test.ts > catalogues on screen > a first visit shows an empty list and the form to add a repository with its ref
-packages/server/test/catalogues-ui-ensemble.test.ts > catalogues on screen > declaring, browsing and importing an item copies it and shows it delivered, with its repository and ref
-packages/server/test/catalogues-ui-ensemble.test.ts > catalogues on screen > Refresh re-copies the imported items of that repository
-packages/server/test/catalogues-ui-ensemble.test.ts > catalogues on screen > Remove deletes the copy and offers Import again
-packages/server/test/catalogues-ui-ensemble.test.ts > catalogues on screen > on a codex-cli instance the agent is listed but its Import is not offered
-packages/server/test/catalogues-ui-ensemble.test.ts > catalogues on screen > a repository that cannot be reached shows no items to import
 packages/server/test/qualite-serveur-ensemble.test.ts > B-1 · the routes of the product still answer > GET /api/health answers 200
 packages/server/test/qualite-serveur-ensemble.test.ts > B-1 · the routes of the product still answer > GET /api/instance answers 200
 packages/server/test/qualite-serveur-ensemble.test.ts > B-1 · the routes of the product still answer > GET /api/models answers 200

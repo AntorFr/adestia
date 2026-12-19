@@ -33,7 +33,7 @@ import type {
 
 const run = promisify(execFile)
 
-export const LIBRARY_SCHEMA = 2
+const LIBRARY_SCHEMA = 2
 
 /** A store written by a newer product: refused rather than read wrong. */
 export class LibrarySchemaError extends Error {
@@ -230,7 +230,7 @@ async function migrateImports(
 
 // ── the store ──────────────────────────────────────────────────────────────
 
-export interface LibraryStoreOptions {
+interface LibraryStoreOptions {
   readonly dataDir: string
   /** Needed to migrate a schema 1 file (the lock is built from the disk). */
   readonly workspaceRoot: string

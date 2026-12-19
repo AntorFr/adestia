@@ -114,10 +114,6 @@ ligne `sans-porte` n'a pas de raison ; un inventaire `complet` a perdu la ligne 
 - `packages/server/test/bench-ensemble.test.ts`
 - `packages/server/test/bench-launcher.test.ts`
 - `packages/server/test/bench-sweep.test.ts`
-- `packages/server/test/catalogues-provenance-ui-ensemble.test.ts`
-- `packages/server/test/catalogues-retrait-ecran-ensemble.test.ts`
-- `packages/server/test/catalogues-retrait-imports-ecran-ensemble.test.ts`
-- `packages/server/test/catalogues-ui-ensemble.test.ts`
 - `packages/server/test/qualite-serveur-ensemble.test.ts`
 
 `sans-porte` a deux sens, toujours dits dans la colonne `Raison` : (1) un effet qu'aucune route, API ni module n'expose hors écran, et le test reste entier à l'écran ; (2) un test qui ne pilote aucun navigateur (fichier de grappe qui ne nomme ni `chromium` ni `playwright`, ou test de lanceur, de route, d'arguments) : il est déjà hors écran, il n'y a rien à reporter, et sa ligne n'est pas un travail à faire. Cas surtout fréquent dans la grappe `serveur`. Pour rejouer un test hors écran seul : `scripts/rejouer.sh "<nom>"`. La cellule `Test` s'écrit avec ou sans accents graves ; le garde-fou accepte les deux. Les nombres de tests de `avant.md` (colonne Tests) comptent les cas que `node --test` et vitest rapportent, pas les lignes d'inventaire, qui suivent `existants.txt`.
@@ -169,3 +165,4 @@ Tests d'écran nés dans `epic/adestia-pages`, après l'inventaire par grappe : 
 - `bench/tests/folders-migration-ensemble.test.mjs` — écran de la feature `adestia-dossiers-migration-agent` (B-41 ; E-3, deux tests d'écran ; le reste du fichier passe par les portes sans navigateur), classement à faire
 - `packages/web/test/besoin-desarchiver-ecran-browser.test.ts` — écran E-16 de la feature `adestia-desarchiver-conversation` (B-desarchiver-1, B-desarchiver-2 ; vue des conversations archivées), classement à faire
 - `packages/web/test/besoin-desarchiver-bords-browser.test.ts` — écran E-16 de la feature `adestia-desarchiver-conversation` (B-desarchiver-1 ; bords de la vue des archivées : 404, alerte, Échap, tour agent), classement à faire
+- `packages/web/test/besoin-bibliotheque-browser.test.ts` — écrans E-11, E-40, E-41, E-42 de la feature `adestia-bibliotheque-plugin` (importer, voir sous Importés, retirer), classement à faire. Les quatre fichiers d'écran de la fenêtre E-12 (`catalogues-ui-ensemble`, `catalogues-provenance-ui-ensemble`, `catalogues-retrait-ecran-ensemble`, `catalogues-retrait-imports-ecran-ensemble`), les quatre tests `E-12 catalogue pop-in` de `bench/tests/shell-besoin.test.mjs` et les cinq tests E-12 de `besoin-charte-comportement.test.ts` sont retirés avec l'écran (E-12 n'existe plus) : leurs 23 lignes sortent de l'inventaire et de `existants.txt`, les effets restent portés par les tests hors écran de la bibliothèque.

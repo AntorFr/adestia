@@ -28,7 +28,7 @@ import { slugOf, type CatalogueTree, type ResolvedComponent, type ResolvedMember
 import { MANAGED_MARKER, stamped } from './skills.js'
 
 /** One member whose target is held by a file of the owner's. */
-export interface TakenMember {
+interface TakenMember {
   readonly kind: LibraryMemberKind
   readonly name: string
   /** Workspace-relative path of the owner's file or folder. */
@@ -43,7 +43,7 @@ export class LibraryNameTaken extends Error {
   }
 }
 
-export interface LandedAnswer {
+interface LandedAnswer {
   readonly import: LibraryImport
   /** Links whose target is not in the catalogue at the pin, left as written. */
   readonly brokenLinks: readonly string[]
