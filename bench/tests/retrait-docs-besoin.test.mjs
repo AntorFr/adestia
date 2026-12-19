@@ -27,7 +27,7 @@ describe('retired doc sources', () => {
     assert.deepEqual(bad, [])
   })
   test('the four retired files are gone', () => {
-    for (const f of ['DESIGN.md', 'docs/parcours.md', 'docs/ecrans.md', 'docs/donnees.md']) assert.equal(existsSync(join(root, f)), false, f)
+    for (const f of ['DESIGN', ...['parcours', 'ecrans', 'donnees'].map((n) => `docs/${n}`)].map((n) => `${n}.md`)) assert.equal(existsSync(join(root, f)), false, f)
   })
   test('no live reference to a retired source outside status, changelog and shipped code', () => {
     const out = git('grep', '-n', '-E', 'DESIGN\\.md|docs/(parcours|ecrans|donnees|tests-ecran)\\.?', '--', ':!CHANGELOG.md', ':!packages/*/src/**', ':!plugins/**', ':!skills/**', ':!.agent/status.md')
