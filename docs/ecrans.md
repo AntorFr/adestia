@@ -138,7 +138,7 @@ is labelled with the destination. Plugins with sub-screens add their own back (E
 | E-32 | Offline banner | above the open screen, whichever it is, while the server does not answer (it pushes the screen down, it does not cover it) | `app/Offline.tsx`, `app/App.tsx` | Say "The server is not responding"; goes away by itself when it answers (`adestia-ajouts`, B-19) | P-16 |
 | E-33 | Remove-server confirmation (for a server « from <component> » it adds one line: « Le composant X l'avait autorisé ; il reste importé, sans ce programme. ») | **Remove** on E-10 | `app/mcp/ConfirmRemove.tsx`, `app/mcp/ServerDetail.tsx`, `app/ui/Sheet.tsx` | Name the server and ask; **Cancel** / **Remove** (`adestia-ajouts`, B-20) | P-16 |
 | E-40 | Component page | `#/settings/components/<catalogue>/<kind>/<name>`; a row of E-11 | `app/library/Component.tsx` (`adestia-bibliotheque`) | What the component brings, dependencies, access (programs, hooks), text, update, **Retirer** with its sheet | P-25, P-27, P-28, P-29 |
-| E-41 | Import sheet | **Importer** on E-11 | `app/library/ImportSheet.tsx`, the shared sheet (`adestia-bibliotheque`) | Browse components, detail, dependency tree, name taken (rename sheet), program consent text, **Importer** | P-25, P-26 |
+| E-41 | Import sheet | **Importer** on E-11 | `app/library/ImportSheet.tsx`, the shared sheet (`adestia-bibliotheque`) | Browse components, detail, name taken (notice, **Importer** disabled; the rename sheet, dependency tree and program consent text come with later tranches), **Importer** | P-25, P-26 |
 | E-42 | Catalogues window | **Gérer les catalogues…** in the **⋯** menu of E-11; **Ajouter ce dépôt comme catalogue** in E-41 | `app/library/Catalogues.tsx`, the shared sheet (`adestia-bibliotheque`) | Add, remove, the automatic-update setting | P-25 |
 
 
@@ -958,7 +958,7 @@ empty/slug-less name does nothing, as a cancelled prompt does today; no new vali
 state. The editor textarea is `.adestia-textarea`; "Save" accent; delivered files keep
 their read-only mark and gain a lock icon.
 
-**E-12 Catalogue pop-in.** `<Sheet>` (Escape, focus trap and return, bottom sheet on a
+**E-12 Catalogue pop-in — removed by `adestia-bibliotheque-plugin`** (`CataloguePopin.tsx` is gone; E-41 and E-42 replace it). What follows is its history. `<Sheet>` (Escape, focus trap and return, bottom sheet on a
 phone); the repository field is a `.adestia-field`; "Import" and "Refresh" are buttons;
 error in the field's error slot, translated.
 

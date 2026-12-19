@@ -114,7 +114,7 @@ PWA, tuiles de carte `parcours` hors ligne, passkey Tessera en iframe sur iPhone
 - **Import absent de la source mais toujours présent localement** : le rafraîchissement
   le signale et garde la copie ; retirer le catalogue retire ses imports.
 - **Catalogue privé et jeton lisible sur disque** : le fichier d'état garde le jeton
-  en clair, mode 0600 (`instruction-catalogues-store.ts`).
+  en clair, mode 0600 (`library-store.ts`, schéma 2).
 - **Source distante inchangée après lecture de ses items** : le clone existant est lu
   sans réseau ; c'est « Rafraîchir » qui le met à jour (`routes/instruction-catalogues.ts`).
 - **Permission de fichier Copilot mal mesurée dans `/tmp`** : la CLI autorise ce dossier
