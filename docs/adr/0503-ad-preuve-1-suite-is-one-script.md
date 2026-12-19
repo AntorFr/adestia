@@ -24,7 +24,8 @@ built server answered by `/api/health`.
 
 It writes ONE JUnit report: every vitest and `node --test` case under its own name, and the
 install, typecheck, lint, build and boot steps as cases of their own, so a skipped or red step is
-named. Playwright is part of the pod image: the catalogue screens suite runs, never skips, since
+named; a step that runs a test tool is no case (AD-rapport-etapes-1), and a failed tool shows by the
+exit status. Playwright is part of the pod image: the catalogue screens suite runs, never skips, since
 `attester` turns a skipped test red. A red already in the suite is named in the report.
 
 ## Considered options

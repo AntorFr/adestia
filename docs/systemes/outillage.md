@@ -49,6 +49,10 @@ Stable identifiers: `B-n` needs, `P-n` journeys, `E-n` screens, `AD-n` decisions
 | `docs/adr/0525-ad-socle-1-socle-liste.md` | AD-socle-1: `--socle <base>` prints the test files a change can reach |
 | `docs/adr/0526-ad-socle-2-jouer-plays-a-list.md` | AD-socle-2: `tests.jouer` plays a list of test files |
 | `docs/adr/0527-ad-socle-3-tooling-declared.md` | AD-socle-3: the socle tooling is declared |
+| `docs/adr/0528-ad-fichiers-1-tests-fichiers-names-in-files-out.md` | AD-fichiers-1: `tests.fichiers` brings test names to files |
+| `docs/adr/0529-ad-fichiers-2-name-to-file-runner-by-runner.md` | AD-fichiers-2: how a name comes down to its file, runner by runner |
+| `docs/adr/0530-ad-fichiers-3-declared-with-its-tooling.md` | AD-fichiers-3: `tests.fichiers` is declared with its tooling |
+| `docs/adr/0531-ad-rapport-etapes-1-tool-step-is-no-case.md` | AD-rapport-etapes-1: a test tool's step is no case of the report |
 
 ## Needs
 
@@ -172,6 +176,10 @@ launches or serves one, or when what prepares it changed; screen tests are the o
 gives. `jouer.sh` types, builds, plays the files alone, writes one report with the same test names,
 and plays nothing on an empty list (`1..0`, exit 0); a line that is not a playable test file is an
 error (AD-socle-2). Its scripts are in `tests.outillage` (AD-socle-3).
+A red test is known by its *name* and played by its *file*: `tests.fichiers`
+(`node scripts/tests-fichiers.mjs {tests}`) prints `name<TAB>path` for each test file of the suite that
+holds a name, nothing for a name that comes down to no file (`etape > vitest`); it needs no install and
+plays nothing (AD-fichiers-1 to AD-fichiers-3).
 
 ## The attested suite
 
@@ -184,7 +192,9 @@ error (AD-socle-2). Its scripts are in `tests.outillage` (AD-socle-3).
   the browser suites drive the built server and shell), `npm test`, the guards
   `bench/tests/doc-besoin.test.mjs` and `bench/tests/bench-once.test.mjs`, and a boot of the built
   server answered by `/api/health`. A skipped test turns the status red, so Playwright is part of the
-  pod image.
+  pod image. A step that runs a test tool (vitest, plugins, web-navigateur, guards) is no case of
+  `resultats.xml`: its tests report themselves, and a failed tool shows by the exit status
+  (AD-rapport-etapes-1).
 - **The gate.** A ruleset on `main` requires `tests-complets` (AD-preuve-4). The image is built on a
   `v*` tag only, after a job that accepts only a `success` status whose description begins with
   « niveau » (`success niveau suite · …`; AD-preuve-3, AD-niveaux-5); no `ci.yml` exists (AD-preuve-2).
