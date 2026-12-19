@@ -41,11 +41,11 @@ Outside `packages/`:
 - `skins/` — four bodies (alfred, dobby, nestor, skippy): `adestia-skin.json`, `skin.css`,
   an optional `skin.js` module, icon, web manifest fragment.
 - `skills/` — the product's authoring contracts (`plugin-author`, `skin-author`,
-  `page-author`, `persona-author`, `schedule-author`, `collections`, `copy-block`), delivered to the agent.
+  `page-author`, `persona-author`, `schedule-author`, `collections`, `copy-block`, `folders-migration`), delivered to the agent.
 - `bench/` — screenshot bench: `run.sh` builds the image and drives Chromium in docker,
   `bench.mjs` and `scenarios/`; `live-codex.sh` boots a real Codex engine. Without docker:
   `launch.mjs` (fake or real engine), `fake-engine.mjs`, `seed/`, `oidc-stub.mjs`, `sweep.mjs` and its
-  `lib/capture.mjs` (see the AD-2 and AD-3 detail below).
+  `lib/capture.mjs` (AD-2 and AD-3: `docs/adr/0501-*` and `0502-*`, indexed by `docs/systemes/outillage.md`).
 - `spikes/` — validation record (editor, concurrency, copilot-cli, codex-cli, esm-runtime,
   shell-tools-transport); not linted, not shipped.
 
