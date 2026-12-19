@@ -48,7 +48,12 @@ Déploiement des instances Alfred, Skippy et Nestor : **non attesté ici** (dern
 
 ## Défauts connus
 - Interrupteur d'E-23 (`adestia-planif-interrupteur`) : le plugin `planif` lit `<espace>/planif` en dur, alors que la route d'écriture et l'horloge lisent `workspace.planif` (`app.ts`, `start.ts`) ; si la clé change, l'écran liste un dossier et l'interrupteur répond « disparue » (404). Et le 422 d'une note devenue close entre la lecture et le clic affiche la phrase « sans en-tête » (le plugin ne distingue pas les deux 422).
-La liste de référence est dans [ARCHITECTURE.md](../ARCHITECTURE.md), section « Known defects ». Les défauts catalogues d'options git et de liens symboliques sont corrigés par `main` et n'y figurent plus.
+Les défauts ouverts sont ici, une ligne chacun ; les défauts clos n'y figurent plus. Les défauts catalogues d'options git et de liens symboliques sont corrigés par `main`.
+
+- La santé MCP de Claude ne quitte jamais `unknown` : le message d'init porte `mcp_servers` (SDK 0.3.237 et 0.3.334, CLI 2.1.334), `ClaudeCodeDriver` lit `mcpServers` (`claude-code/sdk-types.ts`), `readHealth` n'est donc jamais alimenté ; les tests du pilote fournissent `mcpServers`, d'où leur vert. Vu le 2026-12-02, non réparé.
+- Le pont stdio part quand son stdin se ferme (`BRIDGE_SOURCE`, `packages/server/src/shell-tools.ts` : `process.stdin.on('end', () => process.exit(0))`) et perd une réponse du socket encore en vol, sortie 0 et rien en sortie. Reproduit dans le pod d'Alfred le 2026-12-01 ; ne touche que les moteurs qui lancent le pont (Codex, Copilot, Claude sans `toolsHost`), qu'aucune instance n'utilise. Non réparé.
+- La feuille de pièce d'E-25 montre sous `en` les mots du classeur (noms d'arêtes comme `about-droit`, références de pièces) : ce sont des données, que le plugin ne traduit pas.
+- `deleteConversation` (`chat/conversations.ts`) n'est atteint par aucun écran.
 
 Compléments encore visibles dans le code :
 - Copilot : le refus d'authentification non reconnu cite la fin de la sortie d'erreur de la CLI (400 caractères, jetons `gh*_` masqués) ; l'armement lit `authTokens` (CLI 1.0.98) avant `copilotTokens`. Corrigé en `v0.97.3`, plus un défaut ; `authTokens` est le format de la CLI 1.0.98, les chaînes de `auth.ts` restent épinglées à la 1.0.80.
