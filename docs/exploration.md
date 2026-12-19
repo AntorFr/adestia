@@ -28,4 +28,4 @@ Three forms were compared in the first framing, differing on one starting datum 
 
 ## Approaches for delivery — decided
 
-Unpack into the engine's zones, companions outside every zone, links rewritten (AD-46, the owner's Q1); a real run per engine at the first tranche stays planned. The translation of an agent for Codex was offered and **declined** (AD-53): an agent is marked « non compatible avec Codex » there and its skills arrive.
+Unpack into the engine's zones, companions outside every zone, links rewritten (AD-46, the owner's Q1); the real run per engine first planned is withdrawn (owner, 2026-12-18): the proof is on the files, each landed where the engine's documentation says it reads it. The translation of an agent for Codex was offered and **declined** (AD-53): an agent is marked « non compatible avec Codex » there and its skills arrive.

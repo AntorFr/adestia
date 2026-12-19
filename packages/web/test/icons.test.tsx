@@ -29,6 +29,8 @@ const CHARTE = [
   'table', 'chart-column',
   // The create list (adestia-decouverte-creer-dossier)
   'folder-plus',
+  // The library (adestia-bibliotheque, docs/ecrans.md « Components » and « Pills of this tranche »)
+  'package', 'bot', 'download', 'ellipsis', 'git-branch', 'circle-slash', 'circle-help',
   // The archived conversations (adestia-desarchiver-conversation)
   'archive-restore',
 ]
@@ -59,7 +61,7 @@ describe('icon sprite', () => {
     mountSprite()
     mountSprite()
     expect(document.querySelectorAll('#adestia-icon-sprite')).toHaveLength(1)
-    expect(document.querySelectorAll('symbol')).toHaveLength(57)
+    expect(document.querySelectorAll('symbol')).toHaveLength(64)
   })
 
   it('is decorative and takes the text colour, not a hard-coded one', () => {

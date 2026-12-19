@@ -16,7 +16,7 @@ import {
   safeInstructionPath,
   writeInstruction,
 } from '../instructions.js'
-import type { InstructionCataloguesStore } from '../instruction-catalogues-store.js'
+import type { LibraryStore } from '../library-store.js'
 import { MANAGED_MARKER } from '../skills.js'
 
 export function registerInstructions(
@@ -29,7 +29,7 @@ export function registerInstructions(
     readonly driver: Driver
     readonly workspaceRoot: string
     /** Where imported items are remembered; absent, no file carries a source. */
-    readonly catalogues?: InstructionCataloguesStore
+    readonly catalogues?: LibraryStore
   },
 ): void {
   /**
@@ -49,10 +49,11 @@ export function registerInstructions(
     // Provenance lives in the store, not in the file (see ARCHITECTURE.md): a
     // file is an import's when it IS its landing path, or sits inside it for
     // a skill's folder. A local file matches nothing and carries no `source`.
-    const declared = catalogues ? await catalogues.list() : []
-    const owners = declared.flatMap((catalogue) =>
-      catalogue.imports.map((entry) => ({ landedAt: entry.landedAt, catalogue })),
-    )
+    const declared = catalogues ? await catalogues.read() : undefined
+    const owners = (declared?.imports ?? []).flatMap((entry) => {
+      const catalogue = declared?.catalogues.find((candidate) => candidate.id === entry.catalogue)
+      return catalogue ? entry.lock.map((lock) => ({ landedAt: lock.landedAt, catalogue })) : []
+    })
     return {
       files: files.map((file) => {
         const owner = owners.find(

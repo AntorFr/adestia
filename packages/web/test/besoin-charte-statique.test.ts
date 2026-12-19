@@ -142,7 +142,7 @@ describe('B-8 — the French table of i18n.ts', () => {
 describe('R-11 — one request helper', () => {
   const FILES = [
     'Gates.tsx', 'signin.ts', 'useInstance.ts', 'Preferences.tsx', 'Tile.tsx', 'McpServers.tsx', 'Settings.tsx',
-    'Instructions.tsx', 'CataloguePopin.tsx', 'Delegations.tsx', 'Configuration.tsx', 'SettingsMenu.tsx',
+    'Instructions.tsx', 'Delegations.tsx', 'Configuration.tsx', 'SettingsMenu.tsx',
   ].map((f) => `${web}/${f}`)
   const split = ['configuration', 'instructions', 'mcp'].flatMap((d) => walk(`${web}/${d}`, (f) => /\.tsx?$/.test(f)))
 

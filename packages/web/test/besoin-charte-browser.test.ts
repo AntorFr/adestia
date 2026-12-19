@@ -50,14 +50,6 @@ const SCREENS: Screen[] = [
   { id: 'E-9', seed: 'base', route: '/settings', proof: '.adestia-prefs .adestia-tiles .adestia-tile', root: '.adestia-prefs', skip: OTHERS },
   { id: 'E-10', seed: 'base', route: '/settings/mcp', proof: '.adestia-prefs__page .adestia-tiles .adestia-tile', root: '.adestia-prefs', skip: OTHERS },
   { id: 'E-11', seed: 'base', route: '/settings/instructions', proof: '.adestia-prefs__page .adestia-filecard', root: '.adestia-prefs', skip: OTHERS },
-  {
-    id: 'E-12',
-    seed: 'base',
-    route: '/settings/instructions',
-    proof: '.adestia-sheet .adestia-catalogues__list .adestia-filecard',
-    root: '.adestia-sheet',
-    gesture: async (page) => page.locator('button:text-matches("^Catalogues?$")').first().click({ timeout: 10_000 }),
-  },
   { id: 'E-13', seed: 'base', route: '/settings/delegations', proof: '.adestia-deleg .adestia-deleg__group .adestia-conversations__item', root: '.adestia-deleg', skip: OTHERS },
   { id: 'E-14', seed: 'config-writable', route: '/settings/config', proof: '.adestia-prefs__page :is(input, select, textarea)', root: '.adestia-prefs', skip: OTHERS },
   {
