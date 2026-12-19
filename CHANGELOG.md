@@ -1365,3 +1365,7 @@ branch and that `test:plugins` is replayed after a red vitest run.
   one back to the live list with its messages intact (`GET /api/conversations?archived=only`).
   The agent can do the same with two tools: `find_archived_conversations` lists the person's
   archived conversations, and `unarchive_conversation` restores one.
+
+## v0.108.1
+
+- **The test report no longer writes a step entry for a test tool** — the steps `vitest`, `plugins`, `web-navigateur` and `guards` have no entry in the report, green or red; only the tests they ran are listed, each under its own name. A tool that fails still makes the suite exit in error, and the other steps (install, typecheck, lint, build, boot) keep their entry.
