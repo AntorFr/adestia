@@ -84,7 +84,7 @@ function resolveSpec(from, spec) {
 // Import specifiers of a JS/TS source: `import … from 'x'`, `export … from 'x'`, `import 'x'`,
 // `import('x')` and `require('x')` with a literal. Comments, strings and templates are skipped, so a
 // specifier quoted in a comment or a fixture is not one.
-function tokens(src) {
+export function tokens(src) {
   const out = []
   const n = src.length
   let i = 0
@@ -627,7 +627,7 @@ export function verifier(map = carte(), tests = fichiersDEcran()) {
 // --- the socle (AD-socle-1): the test files a change can reach --------------------------------
 // The files the suite plays (vitest, `npm run test:plugins`, `test:web-navigateur`, the two bench guards).
 const GARDES = ['bench/tests/doc-besoin.test.mjs', 'bench/tests/bench-once.test.mjs']
-function fichiersJoues() {
+export function fichiersJoues() {
   const out = []
   const lister = (dir, re) => {
     if (!existsSync(join(root, dir))) return

@@ -20,7 +20,7 @@ tests:
   installation: npm ci
   # What decides which screens a branch touches and plays them: the chain reads these paths from
   # origin/main, so a branch cannot lighten its own level (AD-ecrans-sans-local-3).
-  outillage: [scripts/niveaux.mjs, scripts/ecrans.json, scripts/suite-ecrans.sh, scripts/suite-locale.sh, scripts/suite-attestee.sh, scripts/suite-rapport.mjs, scripts/rejouer.sh, scripts/rejouer-plan.mjs, scripts/jouer.sh, scripts/jouer-plan.mjs]
+  outillage: [scripts/niveaux.mjs, scripts/ecrans.json, scripts/suite-ecrans.sh, scripts/suite-locale.sh, scripts/suite-attestee.sh, scripts/suite-rapport.mjs, scripts/rejouer.sh, scripts/rejouer-plan.mjs, scripts/jouer.sh, scripts/jouer-plan.mjs, scripts/tests-fichiers.mjs]
   # Replays the named tests, each with its whole file, from a fresh extraction ({tests}: JUnit names, space-separated, bare or quoted).
   rejouer: scripts/rejouer.sh {tests}
   # The levels between local and the suite (AD-niveaux-1): scripts/niveaux.mjs reads the files
@@ -39,3 +39,8 @@ tests:
   # Plays the test files of a list and nothing else (AD-socle-2); {fichiers} is the path of the list, one file per
   # line, as `socle_liste` prints it. An empty list plays nothing: zero test cases, exit 0. It assumes `installation` is done.
   jouer: scripts/jouer.sh {fichiers}
+  # Brings a test name back to its file (AD-fichiers-1, AD-fichiers-2): {tests} are names as resultats.xml carries them
+  # (`<classname> > <name>` or bare), the same arguments as `rejouer:`. Prints `name<TAB>path` per file the suite plays
+  # (one line each, sorted, when several hold the title), nothing for a name that comes down to no file (`etape > vitest`);
+  # exit 0. No install in front: it runs in an extraction without node_modules, reads the sources and plays nothing.
+  fichiers: node scripts/tests-fichiers.mjs {tests}
