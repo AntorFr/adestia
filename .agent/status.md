@@ -129,10 +129,8 @@ PWA, tuiles de carte `parcours` hors ligne, passkey Tessera en iframe sur iPhone
 
 ## Où regarder
 - [README.md](../README.md) et [CLAUDE.md](../CLAUDE.md) : lancer, tester, conventions.
-- [ARCHITECTURE.md](../ARCHITECTURE.md) : carte, décisions, défauts connus.
-- [docs/parcours.md](../docs/parcours.md), [docs/ecrans.md](../docs/ecrans.md),
-  [docs/donnees.md](../docs/donnees.md) : usages, écrans et fichiers.
+- [ARCHITECTURE.md](../ARCHITECTURE.md) : carte, invariants, index des pages de sous-système.
+- [docs/systemes/](../docs/systemes/socle.md) : une page par sous-système (besoins, parcours, écrans, données) ; [docs/adr/](../docs/adr/0001-docs-by-subsystem.md) : les décisions.
 - [docs/charte.md](../docs/charte.md) : jetons, composants et mesures de contraste.
-- [DESIGN.md](../DESIGN.md) : raisons et journal des décisions historiques.
 - [CHANGELOG.md](../CHANGELOG.md) : versions et tranches de l'epic intégrées.
 - [bench/README.md](../bench/README.md) : moteur factice/réel, semis, captures.

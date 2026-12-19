@@ -61,6 +61,7 @@ docs:
     docs/systemes/socle/qualite.md: 50000
     docs/systemes/chat.md: 50000
     docs/systemes/chat/moteurs.md: 50000
+    docs/systemes/chat/archivees.md: 50000
     docs/systemes/pages.md: 50000
     docs/systemes/pages/ecrans.md: 50000
     docs/systemes/pages/grammaire.md: 50000

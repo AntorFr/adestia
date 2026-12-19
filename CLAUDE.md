@@ -1,8 +1,8 @@
 # Working on Adestia
 
 Conventions for anyone — person or agent — writing code in this repository.
-`DESIGN.md` records why the product is shaped the way it is; this file records
-how work gets done to it.
+`docs/systemes/` records what the product is and why it is shaped so, subsystem by subsystem
+(`docs/adr/` holds the decisions); this file records how work gets done to it.
 
 ## Code and commands
 
@@ -10,9 +10,9 @@ npm workspaces: `packages/content` owns the markdown grammar; `packages/drivers`
 owns the engine contract and adapters; `packages/schemas` owns extension and wire
 contracts; `packages/server` owns boot, HTTP and turns; `packages/web` owns the
 React shell, editor and runtime plugin loader. `ARCHITECTURE.md` is the module
-map; `docs/parcours.md` and `docs/ecrans.md` describe the built journeys and screens.
+map; the pages of `docs/systemes/` describe the built journeys and screens.
 Current defects and unfinished work live in `.agent/status.md`; release history
-lives in `CHANGELOG.md`, design reasons in `DESIGN.md`.
+lives in `CHANGELOG.md`, design reasons in `docs/adr/`.
 
 After `npm ci`, from the repository root:
 
