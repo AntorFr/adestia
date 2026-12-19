@@ -14,11 +14,10 @@ const toolCases = (f) => {
   const p = join(dir, f)
   return existsSync(p) ? (readFileSync(p, 'utf8').match(caseRe) ?? []) : []
 }
-// A red tool step is written only when its report names no red test (AD-rapport-etapes-1):
-// otherwise the red test cases carry the failure and the step would only duplicate it.
-const namesRed = (name) => name in tools && toolCases(tools[name]).some((c) => /<failure|<error/.test(c))
+// A test tool's step (vitest, plugins, web-navigateur, guards) has no entry (AD-rapport-etapes-1): its
+// test cases carry the report, and a failed tool shows in the exit status of the level, not here.
 for (const [name, st, secs] of steps) {
-  if (st !== 'ok' && namesRed(name)) continue
+  if (name in tools) continue
   const log = existsSync(join(dir, `${name}.log`)) ? readFileSync(join(dir, `${name}.log`), 'utf8').slice(-4000) : ''
   cases.push(`<testcase classname="etape" name="${esc(name)}" time="${secs}">${st === 'ok' ? '' : `<failure message="step ${esc(name)} failed">${esc(log)}</failure>`}</testcase>`)
 }

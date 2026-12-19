@@ -4,7 +4,8 @@
 # plugins/test), the web browser tests (plugins/web/test-navigateur) and the bench guards
 # (bench/tests). Typecheck, build, then each kind on its own files; resultats.xml (JUnit) keeps
 # the suite's own test names, and the steps are `etape > typecheck` and `etape > build`;
-# a tool step (vitest, plugins, web-navigateur, guards) is red only if the tool failed with no red test named (a passed one stays green).
+# a tool step (vitest, plugins, web-navigateur, guards) has no entry in it; a failed tool makes the run exit
+# non-zero all the same.
 # An EMPTY list plays and builds nothing: resultats.xml with zero test cases, the TAP plan `1..0`,
 # exit 0, without touching node_modules. A line that is not a playable test file: exit 2.
 # It ASSUMES the install is done (`tests.installation`), except the browser of the web plugin,
