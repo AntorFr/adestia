@@ -1326,7 +1326,7 @@ it; behaviour of the product does not change.
 
 ### AD-preuve-1 — The suite is one script, declared in `.sdlc.yaml`
 
-*Amended by AD-rapport-etapes-1: a failed tool step is a case of its own only when its report names no red test.*
+*Amended by AD-rapport-etapes-1: a step that runs a test tool (vitest, plugins, web-navigateur, guards) is no case of its own; its tests report themselves, and the suite's exit status says a failed tool.*
 
 `.sdlc.yaml` gains `tests:` (`commande: scripts/suite-attestee.sh`, `rapport: resultats.xml`,
 `format: junit`, `delai: 100m`, raised from a first guess of 45m once the first attested runs measured the
@@ -2759,30 +2759,36 @@ can carry nor one `scripts/rejouer.sh` can replay (AD-niveaux-4 replays `etape >
 so it kept a level red after the test itself was repaired. Only the report changes; what the levels
 play, their exit status and the test names do not.
 
-### AD-rapport-etapes-1 — A tool's step is red only when its report names no red test
+### AD-rapport-etapes-1 — A test tool's step is no case of the report; a failed tool fails the run by its exit status
 
-**Decision.** `scripts/suite-rapport.mjs` pairs each tool step with the report it writes: `vitest` with
-`vitest.xml`, `plugins` with `plugins.xml`, `web-navigateur` with `web-navigateur.xml`, `guards` with
-`guards.xml`. A failed tool step (`ko` in `steps.tsv`) gets **no** `etape` case when its report holds at
-least one `<testcase>` carrying `<failure` or `<error`: those cases are the failure, under their own
-names. It keeps its red `etape` case, with the tail of its log as today, when its report is absent,
-holds no `<testcase>` at all, or holds no red one (a failed hook, an error outside any test, a file the
-tool reports without a test case). Whatever the tool writes for a file that does not load is read the
-same way: a red `<testcase>` is a named red test, its absence leaves the step red. Unchanged: a step
-that passed (`ok`) and every step that runs no tests (`install`, `install-web`, `typecheck`, `lint`,
-`build`, `boot`, and any other name), which stays red when it fails; the « not run » cases; the merge
-of the tool reports, which keeps every case whatever the step's status. The rule is in the one script
-all four levels share (`scripts/suite-attestee.sh`, `scripts/suite-locale.sh`, `scripts/suite-ecrans.sh`,
-`scripts/jouer.sh`), so it holds for each of them; the comment at the head of `scripts/jouer.sh` says
-that a failed tool step appears only when its tool failed without a red test (a passed one stays green).
+**Decision.** `scripts/suite-rapport.mjs` writes **no** `etape` case for a step that runs a test tool —
+`vitest`, `plugins`, `web-navigateur`, `guards` — whatever its status in `steps.tsv` (`ok` or `ko`) and
+whatever its report holds: neither a green case nor a red one, nor the tail of its log. The tool's
+report (`vitest.xml`, `plugins.xml`, `web-navigateur.xml`, `guards.xml`) is merged as today, every
+`<testcase>` kept under its own name, so a red test of the tool appears alone. Unchanged: every step
+that runs no tests — `install`, `install-web`, `typecheck`, `lint`, `build`, `boot`, and any other
+name — keeps its case, green when it passed, red with the tail of its log when it failed; the « not
+run » cases; the `tests`/`failures`/`skipped` attributes, counted on the cases written.
 
-**Why.** A failed tool step and its red tests are the same failure. The report must stay red whenever
-the tool failed, never green: with the rule, a failed tool step yields either at least one red test
-case or its own red case, so the count of failures is never zero for a failed run. *Known limit:* a
-tool that fails both on a red test and on a hook in another file shows only the red test; once that
-test is repaired the next run shows the step red, never a green.
-*Rejected:* dropping every tool step from the report (a hook failure or a missing report would leave
-the run green at zero failures); making `etape > vitest` replayable on its own (outside this repair's
-scope).
-*Reversed if:* a tool is found that writes a red test case for a failure that is not that test's
-(the step would then hide a second cause).
+A failed tool with no red test named (a hook, an error outside any test, a file that does not load,
+an absent or empty report) is no longer in the report: it shows by the exit status. Each level that
+goes through `suite-rapport.mjs` — `scripts/suite-attestee.sh`, `scripts/suite-locale.sh`,
+`scripts/suite-ecrans.sh`, `scripts/jouer.sh` — already sets `failed=1` in `step()` when any step
+fails and ends with `exit "$failed"`: that holds unchanged and is now part of the decision, proved
+per level. A failed tool with a red test named exits non-zero the same way. So a run whose report
+holds no test is never green: a failed tool exits non-zero whatever it wrote; the empty list of
+`jouer.sh` and `suite-ecrans.sh` (nothing played, `1..0`, exit 0) is a run that played nothing, not a
+failed one, and is unchanged. A tool that also crashes beside a red test is not treated apart: the
+chain reads the exit status beside the report, as it does for every product. The comment at the head
+of `scripts/jouer.sh` says that the tool steps have no case and that a failed tool fails the run by
+its exit status.
+
+**Why.** Monsieur's decision of 18/12 (criterion amended at 20:20): simplify — a test tool's step is
+the same failure as its tests and only duplicates them, and an absent tool step is what the other
+products do (Kanevas stops at the broken step and writes no report). The exit status, which every
+level already sets, keeps a tool failure without a named red test from ever passing for green.
+*Rejected:* keeping the red step when the tool's report names no red test (the previous form of this
+decision, superseded by the amended criterion); keeping it red when the tool also failed for another
+reason (a case Monsieur chose not to treat apart: it holds for every product, by the exit status);
+making `etape > vitest` replayable on its own (outside this repair's scope).
+*Reversed if:* a level is found that exits zero when one of its steps failed.
