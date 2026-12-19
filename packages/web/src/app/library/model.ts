@@ -4,26 +4,16 @@
  * holds the words — AD-plugin-7).
  */
 
+import type { LibraryComponentKind, LibraryImport, LibraryLockEntry, LibraryMember } from '@antorfr/adestia-schemas'
 import type { IconName } from '../icons.js'
 
-export type ComponentKind = 'plugin' | 'skill' | 'agent' | 'instruction'
+export type ComponentKind = LibraryComponentKind
 
-export interface LockEntry {
-  readonly file: string
-  readonly member: string
-  readonly kind: string
-  readonly originPath: string
-  readonly landedAt: string
-}
+/** A landed file, as the wire sends it (the hashes stay on the server's side of the reading). */
+export type LockEntry = Pick<LibraryLockEntry, 'file' | 'member' | 'kind' | 'originPath' | 'landedAt'>
 
 /** A row of « Importés »: what a catalogue's component brought in. */
-export interface ImportRow {
-  readonly catalogue: string
-  readonly name: string
-  readonly kind: ComponentKind
-  readonly commit: string
-  readonly importedAt: string
-  readonly description: string
+export type ImportRow = Pick<LibraryImport, 'catalogue' | 'name' | 'kind' | 'commit' | 'importedAt' | 'description'> & {
   readonly lock: readonly LockEntry[]
   /** `pin-unknown` when the import has no commit. */
   readonly state?: 'current' | 'pin-unknown'
@@ -48,12 +38,8 @@ export interface Overview {
   readonly imports: readonly ImportRow[]
 }
 
-export interface Member {
-  readonly kind: string
-  readonly name: string
-  readonly originPath?: string
-  readonly landing?: { readonly path: string } | { readonly reason: string }
-}
+/** A member of a component; the origin path may be absent on a reading. */
+export type Member = Omit<LibraryMember, 'originPath'> & { readonly originPath?: string }
 
 /** A component of a catalogue, as E-41 lists it. */
 export interface Offer {
