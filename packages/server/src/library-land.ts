@@ -22,8 +22,10 @@ import type {
   LibraryLandingReason,
   LibraryLockEntry,
   LibraryMemberKind,
+  LibraryProgramDeclaration,
 } from '@antorfr/adestia-schemas'
 
+import type { McpStore } from './mcp-store.js'
 import { slugOf, type CatalogueTree, type ResolvedComponent, type ResolvedMember } from './library.js'
 import { MANAGED_MARKER, stamped } from './skills.js'
 
@@ -311,18 +313,43 @@ async function pruneEmpty(workspaceRoot: string, start: string): Promise<void> {
   }
 }
 
+/** A lock entry no marker guards: a shared copy, or a file an authorised program runs. */
+const alwaysOurs = (entry: LibraryLockEntry): boolean => entry.kind === 'companion' || entry.kind === 'program-file'
+
 /**
  * Removes what an import wrote: each file of its lock, a member only while its
  * entry file still carries the marker (a file somebody took over is theirs),
  * then the folders that are left empty.
+ *
+ * It is the ONE function that takes an import away (AD-programmes-3): given the
+ * MCP store, it also releases every server that still carries this import's
+ * `fromComponent`, so no path that removes an import — the route, the pass, the
+ * leaving set of the dependencies tranche — can leave a program running without
+ * its files. A server the owner edited has lost `fromComponent` and stays.
  */
 export async function removeImport(
   workspaceRoot: string,
-  imported: Pick<LibraryImport, 'lock'>,
-): Promise<{ removed: readonly string[]; kept: readonly string[] }> {
+  imported: Pick<LibraryImport, 'lock'> & Partial<Pick<LibraryImport, 'catalogue' | 'kind' | 'name'>>,
+  mcp?: McpStore,
+): Promise<{ removed: readonly string[]; kept: readonly string[]; releasedPrograms: readonly string[] }> {
   const root = resolve(workspaceRoot)
   const removed: string[] = []
   const kept: string[] = []
+
+  const releasedPrograms: string[] = []
+  if (mcp && imported.catalogue !== undefined && imported.kind !== undefined && imported.name !== undefined) {
+    const stored = await mcp.list()
+    const mine = stored.filter(
+      (server) =>
+        server.fromComponent?.catalogue === imported.catalogue &&
+        server.fromComponent?.kind === imported.kind &&
+        server.fromComponent?.name === imported.name,
+    )
+    if (mine.length > 0) {
+      await mcp.save(stored.filter((server) => !mine.includes(server)))
+      releasedPrograms.push(...mine.map((server) => server.name))
+    }
+  }
 
   const entryOf = new Map<string, LibraryLockEntry>()
   for (const entry of imported.lock) {
@@ -331,7 +358,7 @@ export async function removeImport(
 
   const refused = new Set<string>()
   for (const entry of imported.lock) {
-    if (entry.kind === 'companion') continue
+    if (alwaysOurs(entry)) continue
     const guard = entry.kind === 'skill' ? entryOf.get(entry.member) : entry
     if (guard && !(await marked(resolve(root, guard.file)))) refused.add(entry.member + '\0' + entry.kind)
   }
@@ -339,7 +366,7 @@ export async function removeImport(
   for (const entry of imported.lock) {
     const path = resolve(root, entry.file)
     if (path !== root && !path.startsWith(root + sep)) continue
-    if (entry.kind !== 'companion' && refused.has(entry.member + '\0' + entry.kind)) {
+    if (!alwaysOurs(entry) && refused.has(entry.member + '\0' + entry.kind)) {
       kept.push(entry.file)
       continue
     }
@@ -347,7 +374,143 @@ export async function removeImport(
     removed.push(entry.file)
     await pruneEmpty(root, dirname(path))
   }
-  return { removed, kept }
+  return { removed, kept, releasedPrograms }
+}
+
+/**
+ * Takes away the files of a withdrawn program, except any a remaining lock entry
+ * still names (a shared copy another member or program needs); empty folders go.
+ */
+export async function removeProgramFiles(
+  workspaceRoot: string,
+  dropped: readonly LibraryLockEntry[],
+  remaining: readonly LibraryLockEntry[],
+): Promise<void> {
+  const root = resolve(workspaceRoot)
+  for (const entry of dropped) {
+    if (remaining.some((other) => other.file === entry.file)) continue
+    const path = resolve(root, entry.file)
+    if (path !== root && !path.startsWith(root + sep)) continue
+    await rm(path, { force: true })
+    await pruneEmpty(root, dirname(path))
+  }
+}
+
+// ── programs (AD-programmes-2) ───────────────────────────────────────────────
+
+interface ProgramFile {
+  readonly origin: string
+  readonly target: string
+}
+
+export interface ProgramPlan {
+  /** The declaration's wiring fields, `${CLAUDE_PLUGIN_ROOT}` turned into workspace-relative paths. */
+  readonly config: Record<string, unknown>
+  readonly files: readonly ProgramFile[]
+}
+
+/**
+ * What authorising a program writes, worked out from the pin: the declaration with
+ * `${CLAUDE_PLUGIN_ROOT}/<path>` replaced by the landed path (engines start servers
+ * from the workspace root), and the files such a path names (a folder: all of it).
+ */
+export function planProgram(
+  tree: CatalogueTree,
+  catalogue: string,
+  resolved: ResolvedComponent,
+  program: Pick<LibraryProgramDeclaration, 'declaration'>,
+): ProgramPlan {
+  const { root } = resolved
+  const sharedRoot = posix.join('.adestia', 'library', slugOf(catalogue), slugOf(resolved.component.name))
+  const files = new Map<string, string>()
+  const land = (abs: string): string | undefined => {
+    const inside = root === '' ? abs : posix.relative(root, abs)
+    if (inside.startsWith('..')) return undefined
+    if (tree.has(abs)) {
+      files.set(abs, posix.join(sharedRoot, inside))
+    } else if (tree.hasDirectory(abs)) {
+      for (const file of tree.under(abs)) files.set(file, posix.join(sharedRoot, root === '' ? file : posix.relative(root, file)))
+    } else {
+      return undefined
+    }
+    return posix.join(sharedRoot, inside)
+  }
+  const pluginRoot = new RegExp(`\\$\\{CLAUDE_PLUGIN_ROOT\\}/(${NAME_CHARS})|\\$CLAUDE_PLUGIN_ROOT/(${NAME_CHARS})`, 'g')
+  const rewrite = (text: string): string =>
+    text.replace(pluginRoot, (whole, braced: string | undefined, bare: string | undefined) => {
+      const written = (braced ?? bare ?? '') as string
+      const trimmed = written.replace(/[.,]+$/, '')
+      const abs = posix.normalize(posix.join(root, trimmed)).replace(/\/$/, '')
+      if (abs.startsWith('..')) return whole
+      const dest = land(abs)
+      return dest === undefined ? whole : `${dest}${written.slice(trimmed.length)}`
+    })
+  const table = (value: unknown): Record<string, unknown> | undefined =>
+    value !== null && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, typeof item === 'string' ? rewrite(item) : item]))
+      : undefined
+
+  const { declaration } = program
+  const config: Record<string, unknown> = {}
+  for (const key of ['command', 'url'] as const) {
+    if (typeof declaration[key] === 'string') config[key] = rewrite(declaration[key])
+  }
+  if (Array.isArray(declaration.args)) {
+    config.args = declaration.args.map((item: unknown) => (typeof item === 'string' ? rewrite(item) : item))
+  }
+  for (const key of ['env', 'headers'] as const) {
+    const rewritten = table(declaration[key])
+    if (rewritten) config[key] = rewritten
+  }
+  return { config, files: [...files].map(([origin, target]) => ({ origin, target })) }
+}
+
+/**
+ * Writes the files of a program plan, all or nothing; the returned lock entries
+ * are `kind: "program-file"`, `member` the server. `undo` puts back what was there.
+ */
+export async function landProgramFiles(
+  workspaceRoot: string,
+  tree: CatalogueTree,
+  server: string,
+  plan: ProgramPlan,
+): Promise<{ lock: LibraryLockEntry[]; undo: () => Promise<void> }> {
+  const root = resolve(workspaceRoot)
+  const done: { path: string; previous: Buffer | undefined }[] = []
+  const created: string[] = []
+  const undo = async (): Promise<void> => {
+    for (const { path, previous } of [...done].reverse()) {
+      if (previous) await writeFile(path, previous).catch(() => undefined)
+      else await rm(path, { force: true }).catch(() => undefined)
+    }
+    for (const folder of [...created].reverse()) await rm(folder, { recursive: true, force: true }).catch(() => undefined)
+  }
+  const lock: LibraryLockEntry[] = []
+  try {
+    for (const file of plan.files) {
+      const path = resolve(root, file.target)
+      if (path !== root && !path.startsWith(root + sep)) throw new Error(`${file.target} leaves the workspace`)
+      const bytes = await tree.read(file.origin)
+      const made = await mkdir(dirname(path), { recursive: true })
+      if (made) created.push(made)
+      done.push({ path, previous: await readFile(path).catch(() => undefined) })
+      await writeFile(path, bytes)
+      if (tree.executable(file.origin)) await chmod(path, 0o755)
+      lock.push({
+        file: file.target,
+        member: server,
+        kind: 'program-file',
+        originPath: file.origin,
+        landedAt: file.target,
+        sha256: sha256(bytes),
+        rewritten: false,
+      })
+    }
+  } catch (error) {
+    await undo()
+    throw error
+  }
+  return { lock: lock.sort((a, b) => a.file.localeCompare(b.file)), undo }
 }
 
 /**
@@ -362,12 +525,24 @@ export async function repairImport(options: {
   readonly tree: CatalogueTree
   readonly catalogue: string
   readonly resolved: ResolvedComponent
-  readonly imported: Pick<LibraryImport, 'lock'>
+  readonly imported: Pick<LibraryImport, 'lock'> & Partial<Pick<LibraryImport, 'programs'>>
 }): Promise<{ repaired: readonly string[]; left: readonly string[]; unknown: readonly string[] }> {
   const { tree, catalogue, resolved, imported } = options
   const root = resolve(options.workspaceRoot)
   const { outputs } = await plan(tree, catalogue, resolved)
   const byTarget = new Map(outputs.map((output) => [output.item.target, output]))
+  // The files an authorised program runs are read from the pin as well.
+  for (const program of resolved.component.programs) {
+    if (!imported.programs?.some((entry) => entry.server === program.server)) continue
+    for (const file of planProgram(tree, catalogue, resolved, program).files) {
+      if (byTarget.has(file.target)) continue
+      byTarget.set(file.target, {
+        item: { origin: file.origin, target: file.target, member: undefined, kind: 'companion', name: program.server },
+        bytes: await tree.read(file.origin),
+        rewritten: false,
+      })
+    }
+  }
 
   const entryOf = new Map<string, LibraryLockEntry>()
   for (const entry of imported.lock) {
@@ -388,7 +563,7 @@ export async function repairImport(options: {
       unknown.push(entry.file)
       continue
     }
-    if (entry.kind !== 'companion') {
+    if (!alwaysOurs(entry)) {
       const guard = entry.kind === 'skill' ? (entryOf.get(entry.member) ?? entry) : entry
       const guardPath = resolve(root, guard.file)
       if ((await exists(guardPath)) && !(await marked(guardPath))) {

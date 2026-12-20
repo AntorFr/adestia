@@ -37,7 +37,7 @@ import { registerInstance, type SkinPayload } from './routes/instance.js'
 import { registerInstructions } from './routes/instructions.js'
 import { registerInstructionCatalogues } from './routes/instruction-catalogues.js'
 import { LibraryStore } from './library-store.js'
-import { engineOf, LibraryService } from './library-service.js'
+import { engineOf, heldAbove, LibraryService } from './library-service.js'
 import { registerLibrary } from './routes/library.js'
 import { outboundServersOf, registerMcpServers } from './routes/mcp-servers.js'
 import { registerTurns, type ShellToolsPort, type UserTokens } from './routes/turns.js'
@@ -355,6 +355,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
       workspaceRoot: config.workspace.root,
       dataDir: config.dataDir,
       engine: () => engineOf(driver, descriptor.id),
+      mcp: { store: mcpStore, held: heldAbove(config, plugins) },
     })
   const instructionCatalogues = library.store
   registerInstructions(app, {
@@ -367,7 +368,7 @@ export async function buildApp(deps: AppDependencies): Promise<FastifyInstance> 
     store: instructionCatalogues,
   })
   registerLibrary(app, { library })
-  registerMcpServers(app, { config, driver, descriptor, plugins, mcpStore, mcpSignIn, outboundServers })
+  registerMcpServers(app, { config, driver, descriptor, plugins, mcpStore, mcpSignIn, outboundServers, library })
   await registerUpload(app, { config, inbox })
   registerConversations(app, { conversations, desk })
   registerTurns(app, {

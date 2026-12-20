@@ -39,7 +39,7 @@ import { UserTokens } from './user-tokens.js'
 import { SecretStore } from './secrets.js'
 import { fetchSources } from './sources.js'
 import { baseManifest, mergeSkinManifest, withInstanceName, type WebManifest } from './webmanifest.js'
-import { engineOf, LibraryService } from './library-service.js'
+import { engineOf, heldAbove, LibraryService } from './library-service.js'
 import { LibraryStore, lockedPaths } from './library-store.js'
 import { collectSkills, deliverAgents, deliverSkills, sweepManagedSkills } from './skills.js'
 import { foreignRoots, resolveStores, type Store } from './stores.js'
@@ -668,6 +668,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
     dataDir,
     engine: () => engineOf(driver, config.driver.id),
     log,
+    mcp: { store: mcpStore, held: heldAbove(config, plugins) },
   })
   const shellTools = await startShellTools(config, dataDir, stores, library, log)
   await checkPermissions(config, driver, log)

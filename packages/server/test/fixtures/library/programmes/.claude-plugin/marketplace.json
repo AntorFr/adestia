@@ -1,0 +1,7 @@
+{
+  "name": "programmes-test",
+  "plugins": [
+    { "name": "suivi", "source": "./plugins/suivi", "description": "Un suivi de tickets qui apporte un serveur MCP" },
+    { "name": "casse", "source": "./plugins/casse", "description": "Un plugin dont la déclaration de programme est illisible" }
+  ]
+}

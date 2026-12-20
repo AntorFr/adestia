@@ -225,8 +225,15 @@ export function readMcpServer(
     return undefined
   }
 
+  const from = entry['fromComponent']
+  const fromComponent =
+    isObject(from) && typeof from['catalogue'] === 'string' && typeof from['kind'] === 'string' && typeof from['name'] === 'string'
+      ? { catalogue: from['catalogue'], kind: from['kind'], name: from['name'] }
+      : undefined
+
   return {
     name,
+    ...(fromComponent ? { fromComponent } : {}),
     ...(cliName ? { cliName } : {}),
     ...(identity ? { identity } : {}),
     ...(signIn ? { signIn } : {}),
