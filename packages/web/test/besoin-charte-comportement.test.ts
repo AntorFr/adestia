@@ -2,7 +2,7 @@
  * What the charter's shared components and the redrawn screens DO, seen through a driven
  * browser on the bench instance (B-1 unchanged behaviour, B-7, P-1, P-7 to P-10, P-13,
  * P-14; E-1, E-9 to E-15, E-19, E-21; Q-20, Q-21, Q-23). Expectations are those of
- * docs/ecrans.md § "The charter's screens, as built" and docs/charte.md § 4.
+ * docs/systemes/instance.md § "The charter's screens, as built" and docs/charte.md § 4.
  * Skipped without Playwright (see charte-browser.ts).
  */
 
@@ -70,7 +70,7 @@ describe.skipIf(!playwright)('charter — behaviour of the shared components on 
       })
     })
 
-    it('marks a read-only declaration with the lock icon (docs/ecrans.md: delivered / read-only = lock)', async () => {
+    it('marks a read-only declaration with the lock icon (docs/systemes/socle.md: delivered / read-only = lock)', async () => {
       await visit(browser, 'base', { route: '/settings/mcp' }, async (page) => {
         const hrefs = await page.evaluate(() => [...document.querySelectorAll('.adestia-prefs__page .adestia-chip')].filter((c) => (c.textContent ?? '').trim() === 'read-only').map((c) => c.querySelector('use')?.getAttribute('href') ?? 'none'))
         expect(hrefs).toEqual(['#adestia-i-lock'])
@@ -219,7 +219,7 @@ describe.skipIf(!playwright)('charter — behaviour of the shared components on 
       })
     })
 
-    it('marks the restart-pending line with the rotate-ccw icon (docs/ecrans.md: restart pending = rotate-ccw)', async () => {
+    it('marks the restart-pending line with the rotate-ccw icon (docs/systemes/socle.md: restart pending = rotate-ccw)', async () => {
       await visit(browser, 'config-writable', { route: '/settings/config' }, async (page) => {
         await saveOne(page)
         const icon = await page.evaluate(() => {

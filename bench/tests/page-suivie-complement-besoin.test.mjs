@@ -5,7 +5,7 @@
  *   npm run build && node --test bench/tests/page-suivie-complement-besoin.test.mjs
  *
  * Same instance (seed `page-suivie`, scripted engine), same environment variables as page-suivie-besoin.test.mjs
- * (`BESOIN_SKINS`, `BESOIN_LOCALES`). Expected words are written by hand from docs/ecrans.md.
+ * (`BESOIN_SKINS`, `BESOIN_LOCALES`). Expected words are written by hand from docs/systemes/pages/ecrans.md.
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'

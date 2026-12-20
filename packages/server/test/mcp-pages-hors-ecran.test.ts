@@ -4,7 +4,7 @@
  * that the server does: a removed server leaves the list (and the others stay), a CRLF page is read as its
  * LF twin by the index and by the page route, and a save that breaks the vocabulary is refused with its
  * diagnostic and leaves the page alone. Each test goes through the route; the screen tests keep what is
- * drawn. See docs/tests-ecran/web-mcp-pages.md.
+ * drawn. See docs/systemes/outillage/tests-ecran/web-mcp-pages.md.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

@@ -239,7 +239,7 @@ describe('E-3 header, New from template (needs a template source, which jsdom do
   })
 })
 
-describe('E-3 header order and icon (docs/ecrans.md, the action row)', () => {
+describe('E-3 header order and icon (docs/systemes/pages/ecrans.md, the action row)', () => {
   it('Folder settings comes before Rename in tab order and draws the sliders icon, not the settings gear', async () => {
     // red if Folder settings is moved after Rename, or takes the gear icon of the app settings
     location.hash = '#/section/a?classic'

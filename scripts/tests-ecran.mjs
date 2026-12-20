@@ -1,4 +1,4 @@
-// Guard of the screen-test inventories (docs/tests-ecran/). Pure reading: `verifier(root)` returns
+// Guard of the screen-test inventories (docs/systemes/outillage/tests-ecran/). Pure reading: `verifier(root)` returns
 // the list of problems, empty when the inventories hold. CLI: `node scripts/tests-ecran.mjs` prints
 // them and exits 1; `node scripts/tests-ecran.mjs fichiers` prints the screen files, one per line.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
@@ -31,13 +31,13 @@ export function fichiersDeTest(root) {
   return sortie.sort()
 }
 
-/** Reads docs/tests-ecran/README.md: the grappes and their files, the files kept out of the inventory. */
+/** Reads docs/systemes/outillage/tests-ecran/README.md: the grappes and their files, the files kept out of the inventory. */
 export function lireCadre(root) {
   const grappes = new Map()
   const hors = new Map()
   let section = ''
   let courante = ''
-  for (const ligne of lire(root, 'docs/tests-ecran/README.md').split('\n')) {
+  for (const ligne of lire(root, 'docs/systemes/outillage/tests-ecran/README.md').split('\n')) {
     const h2 = /^## (.+?)\s*$/.exec(ligne)
     if (h2) { section = h2[1]; courante = ''; continue }
     const h3 = /^### (\S+)\s*$/.exec(ligne)
@@ -52,9 +52,9 @@ export function lireCadre(root) {
 
 const cellules = (ligne) => ligne.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|').replace(/^`+|`+$/g, ''))
 
-/** Reads docs/tests-ecran/<grappe>.md: its status and its rows. */
+/** Reads docs/systemes/outillage/tests-ecran/<grappe>.md: its status and its rows. */
 export function lireInventaire(root, grappe) {
-  const chemin = `docs/tests-ecran/${grappe}.md`
+  const chemin = `docs/systemes/outillage/tests-ecran/${grappe}.md`
   if (!existsSync(join(root, chemin))) return null
   let statut = null
   const lignes = []
@@ -69,9 +69,9 @@ export function lireInventaire(root, grappe) {
   return { chemin, statut, lignes }
 }
 
-/** The tests that existed before the work, as `<file> > <title>`, from docs/tests-ecran/existants.txt. */
+/** The tests that existed before the work, as `<file> > <title>`, from docs/systemes/outillage/tests-ecran/existants.txt. */
 export function lireExistants(root) {
-  const chemin = 'docs/tests-ecran/existants.txt'
+  const chemin = 'docs/systemes/outillage/tests-ecran/existants.txt'
   if (!existsSync(join(root, chemin))) return []
   return lire(root, chemin).split('\n').filter((l) => l && !l.startsWith('#'))
 }
@@ -102,7 +102,7 @@ export function verifier(root) {
   const existants = lireExistants(root)
   for (const [grappe, fichiers] of grappes) {
     const inv = lireInventaire(root, grappe)
-    if (!inv) { problemes.push(`${grappe}: docs/tests-ecran/${grappe}.md manque`); continue }
+    if (!inv) { problemes.push(`${grappe}: docs/systemes/outillage/tests-ecran/${grappe}.md manque`); continue }
     if (inv.statut !== 'vide' && inv.statut !== 'complet') problemes.push(`${inv.chemin}: « Statut : vide » ou « Statut : complet » manque`)
     const noms = new Set(inv.lignes.map((l) => l.test))
     for (const l of inv.lignes) {

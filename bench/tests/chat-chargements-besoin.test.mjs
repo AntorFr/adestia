@@ -1,7 +1,7 @@
 /**
  * E-16 in `adestia-ajouts-chat` against the need (B-18 for the chat, B-22, P-16 steps 3 and 7), through a
  * real browser on a real instance (scripted engine, as the bench does). Every expectation is written by hand
- * from docs/parcours.md (B-18, B-22, P-16) and docs/ecrans.md § « E-16 in `adestia-ajouts-chat` ».
+ * from docs/systemes/chat.md (B-18, B-22, P-16) and docs/systemes/chat.md § « E-16 in `adestia-ajouts-chat` ».
  *
  *   npm run build && node --test bench/tests/chat-chargements-besoin.test.mjs
  *

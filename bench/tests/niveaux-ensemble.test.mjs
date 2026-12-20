@@ -1,6 +1,6 @@
 /**
  * Feature adestia-niveau-fiche, tests d'ensemble écrits depuis le besoin (fiche : « Livre » de Monsieur,
- * docs/ecrans.md pour les écrans E-n et leurs fichiers), sans lire le code de scripts/niveaux.mjs.
+ * docs/systemes/outillage.md pour les écrans E-n et leurs fichiers), sans lire le code de scripts/niveaux.mjs.
  * Le système : `node scripts/niveaux.mjs --lister ecrans|fiche <base>` sur un clone jetable de HEAD, un commit
  * posé dessus, `<base>` = HEAD d'avant ce commit. Rien ne tourne que la liste : les durées se lisent au README.
  * Lancé à la main : node --test bench/tests/niveaux-ensemble.test.mjs
@@ -79,7 +79,7 @@ test('ecrans : McpServers.tsx touche E-9 et E-10 (Preferences l\'importe), joue 
   assert.ok(!r.joues.includes(CHAT))
 })
 
-// Panne visée : un écran dont la page (docs/ecrans.md « Component file(s) ») importe le fichier, même transitivement, est omis.
+// Panne visée : un écran dont la page (docs/systemes/plugins/ecrans.md « Component file(s) ») importe le fichier, même transitivement, est omis.
 // E-20 liste app/Canvas.tsx et E-32 app/App.tsx ; Canvas.tsx importe Preferences.tsx, qui importe McpServers.tsx.
 test('ecrans : McpServers.tsx touche aussi E-20 (Canvas.tsx) et E-32 (App.tsx), pages qui l\'importent transitivement', () => {
   const { dir, base } = clone(['packages/web/src/app/McpServers.tsx'])
@@ -115,7 +115,7 @@ test('ecrans : un changement de packages/server/src seul ne touche aucun écran 
 })
 
 // Bords : tout ce que le produit déclare hors écran ne touche aucun écran.
-for (const f of ['docs/parcours.md', 'README.md', 'packages/server/test/app.test.ts']) {
+for (const f of ['docs/systemes/socle.md', 'README.md', 'packages/server/test/app.test.ts']) {
   test(`ecrans : ${f}, hors écran, ne touche aucun écran`, () => {
     if (!existsSync(join(root, f))) return assert.fail(`${f} absent du dépôt : le test doit changer de fichier`)
     const { dir, base } = clone([f])

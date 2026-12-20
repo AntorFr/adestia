@@ -4,7 +4,7 @@
  * refused save, the sentence of a block that needs content, the trail of a page two folders down and of a
  * root page being edited, E-6 with its anchor high on the page, the editor's fields on a CRLF page, and the
  * planif notes' `at:`, `enabled:` and `until:` in CRLF. Browser on `bench/launch.mjs --seed besoin-pages-ensemble`
- * (scripted engine). Every expected word is written by hand from docs/parcours.md and docs/ecrans.md.
+ * (scripted engine). Every expected word is written by hand from docs/systemes/pages.md and docs/systemes/pages/ecrans.md.
  *
  * Playwright and Chromium come from the environment. Without them the file is skipped. Needs `npm run build`.
  * `PAGES_SHOTS=<dir>` writes one capture per state.
@@ -28,7 +28,7 @@ const WORDS = {
   en: { home: 'Home', edit: 'Edit', block: 'Block settings', done: 'Done' },
   fr: { home: 'Accueil', edit: 'Modifier', block: 'Réglages du bloc', done: 'Terminé' },
 } as const
-/** docs/ecrans.md, « E-5 and E-6 »: `Not saved: …` / `Non enregistré : …`, and the example sentences of `content`'s validation. */
+/** docs/systemes/pages/ecrans.md, « E-5 and E-6 »: `Not saved: …` / `Non enregistré : …`, and the example sentences of `content`'s validation. */
 const NEEDS_CONTENT = {
   en: { saved: 'Not saved: Block ":::callout" needs content.', sentence: 'Block ":::callout" needs content.' },
   fr: { saved: 'Non enregistré : Le bloc « :::callout » a besoin de contenu.', sentence: 'Le bloc « :::callout » a besoin de contenu.' },

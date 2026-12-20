@@ -4,7 +4,7 @@
  * declare `{folder: true}` refuse le plugin, et un plugin desactive n'offre aucune creation ».
  * Door: real discovery of real manifest files in a temporary folder, then `GET /api/instance` of the real app,
  * which carries `plugins[].creations` (what the shell loads) and `pluginProblems` (the refused ones).
- * Every expectation is a literal written by hand from docs/parcours.md and docs/donnees.md.
+ * Every expectation is a literal written by hand from docs/systemes/pages.md and docs/systemes/pages/donnees.md.
  * What the user sees (the + list, E-36, the page made) is in packages/web/test/besoin-decouverte-plugins-browser.test.ts.
  */
 import { mkdir, writeFile } from 'node:fs/promises'

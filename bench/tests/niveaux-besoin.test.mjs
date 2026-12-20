@@ -342,7 +342,7 @@ const QUATRE_DIFFS = [
   ['un fichier d\'écran', (r) => appendFileSync(join(r, 'packages/web/test/besoin-mcp-browser.test.ts'), '\n// touched\n'), 'E-10 E-33'],
   ['un fichier partagé (useRoute.ts)', (r) => appendFileSync(join(r, 'packages/web/src/app/useRoute.ts'), '\n// touched\n'), 'tous'],
   ['un changement serveur seul', (r) => appendFileSync(join(r, 'packages/server/src/index.ts'), '\n// touched\n'), 'vide'],
-  ['un changement de doc seul', (r) => appendFileSync(join(r, 'docs/parcours.md'), '\nuntouched\n'), 'vide'],
+  ['un changement de doc seul', (r) => appendFileSync(join(r, 'docs/systemes/socle.md'), '\nuntouched\n'), 'vide'],
 ]
 
 for (const [nom, change, attendu] of QUATRE_DIFFS) {

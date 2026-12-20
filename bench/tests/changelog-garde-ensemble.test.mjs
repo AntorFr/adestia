@@ -34,9 +34,10 @@ function runGuard(text) {
   const dir = mkdtempSync(join(tmpdir(), 'garde-changelog-'))
   try {
     mkdirSync(join(dir, 'packages/web/test'), { recursive: true })
-    mkdirSync(join(dir, 'docs'))
+    mkdirSync(join(dir, 'docs/systemes'), { recursive: true })
     cpSync(guard, join(dir, 'packages/web/test/garde.test.ts'))
-    cpSync(join(repo, 'docs/parcours.md'), join(dir, 'docs/parcours.md'))
+    cpSync(join(repo, 'docs/systemes/socle.md'), join(dir, 'docs/systemes/socle.md'))
+    cpSync(join(repo, 'docs/systemes/pages.md'), join(dir, 'docs/systemes/pages.md'))
     writeFileSync(join(dir, 'CHANGELOG.md'), text)
     symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'))
     const out = join(dir, 'out.json')

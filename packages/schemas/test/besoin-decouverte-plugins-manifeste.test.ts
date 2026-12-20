@@ -1,6 +1,6 @@
 /**
  * Feature `adestia-decouverte-plugins` (B-34, AD-37), the manifest contract at its door `parsePluginManifest`,
- * written from docs/donnees.md (« Creations »): a list of `{id, label, line, icon?, where?, action}`, `action` is
+ * written from docs/systemes/plugins/extensions.md (« Creations »): a list of `{id, label, line, icon?, where?, action}`, `action` is
  * exactly `{template: "templates/<file>.md"}`, `{folder: true}` is the core's alone.
  */
 import { describe, expect, it } from 'vitest'

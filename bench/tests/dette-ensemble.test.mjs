@@ -44,7 +44,7 @@ test('drivers: no re-export under another name of a symbol from the same package
 // ---- R-6: the table of exports kept for their tests ----------------------------------
 const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
 const keptTable = () => {
-  const lines = read('ARCHITECTURE.md').split('\n')
+  const lines = read('docs/systemes/socle/qualite.md').split('\n')
   const intro = lines.findIndex((l) => /Internal exports kept for their tests, one reason per row/.test(l))
   assert.ok(intro >= 0, 'the table is still documented')
   const head = lines.findIndex((l, i) => i > intro && /^\s*\|\s*Module\s*\|/.test(l))
@@ -157,24 +157,23 @@ test('fake engine: every option beyond scripts is set by some seed', () => {
   assert.deepEqual(options.filter((o) => !supplied.has(o)), [])
 })
 
-// ---- CI and DESIGN.md ---------------------------------------------------------------
+// ---- CI ---------------------------------------------------------------
 test('the attested suite plays doc-besoin.test.mjs', () => {
   // red if the step of scripts/suite-attestee.sh that runs the documentation guard is removed
   const suite = read('scripts/suite-attestee.sh')
   assert.match(suite, /^step guards\s+node\s+--test\b.*bench\/tests\/doc-besoin\.test\.mjs/m)
 })
 
-test('DESIGN.md: each rule is guarded in one place only', () => {
-  // red if a vitest or node test re-asserts the decision-log order or the delivery-state rule
-  const tests = tracked('packages/*/test/*.ts', 'packages/*/test/**/*.ts', 'bench/tests/*.mjs', 'plugins/**/*.test.js', 'plugins/**/*.test.mjs')
+test('no test reads a retired doc source', () => {
+  // red if a vitest or node test reads one of the four documents the subsystem pages replaced
+  const retired = ['DESIGN', ...['parcours', 'ecrans', 'donnees'].map((n) => `docs/${n}`)].map((n) => `${n}.md`)
+  const tests = tracked('packages/*/test/*.ts', 'packages/*/test/**/*.ts', 'packages/*/test/*.tsx', 'bench/tests/*.mjs', 'plugins/**/*.test.js', 'plugins/**/*.test.mjs')
     .filter((f) => f !== 'bench/tests/dette-ensemble.test.mjs')
-  const reading = tests.filter((f) => /['"`][^'"`\n]*DESIGN\.md['"`]/.test(read(f)) && /readFile|read\(/.test(read(f)))
-  const order = reading.filter((f) => /oldest first|sort\(\)/i.test(read(f)) && /DESIGN/.test(read(f)))
-  const state = reading.filter((f) => /not built|delivery state|unless marked/i.test(read(f)))
-  assert.deepEqual(order.filter((f) => !f.endsWith('shell-tools-find.test.ts')), ['bench/tests/doc-besoin.test.mjs'])
-  assert.deepEqual(state, ['bench/tests/doc-besoin.test.mjs'])
-  const titles = read('bench/tests/doc-besoin.test.mjs').split('\n').filter((l) => /^\s*test\(.*DESIGN\.md/.test(l))
-  assert.equal(titles.length, 2, titles.join('\n'))
+  const reading = tests.filter((f) => {
+    const text = read(f)
+    return /readFile|read\(|cpSync/.test(text) && retired.some((r) => new RegExp(`['"\`][^'"\`\\n]*${r.replace('.', '\\.')}['"\`]`).test(text))
+  })
+  assert.deepEqual(reading, [])
 })
 
 // ---- Lint ---------------------------------------------------------------------------

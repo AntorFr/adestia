@@ -1,7 +1,7 @@
 /**
  * Feature `adestia-bloc-a-copier` seen from its need only (B-copie-1, P-2 step 11, E-16, E-5, skill `copy-block`),
  * through a driven browser on the bench instance (`bench/launch.mjs --seed besoin-copie`, scripted engine). Every expectation is
- * written by hand from docs/parcours.md and docs/ecrans.md, never read back from the code. Needs `npm run build`.
+ * written by hand from docs/systemes/chat.md and docs/systemes/chat.md, never read back from the code. Needs `npm run build`.
  * The browser library is reached through the shared helper only.
  * The real-engine turn ("ask the agent to reword an email") needs a token and is not here.
  */

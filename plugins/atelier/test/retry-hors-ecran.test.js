@@ -2,7 +2,7 @@
  * What bench/tests/plugins-chargements-retry-besoin.test.mjs proved through a browser about the
  * Workshop's Retry and that the module does: a Retry answered by a failure gives the message
  * and Retry back, with one fetch per press and never the loading row beside the failure.
- * See docs/tests-ecran/bench-plugins-shell.md.
+ * See docs/systemes/outillage/tests-ecran/bench-plugins-shell.md.
  */
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'

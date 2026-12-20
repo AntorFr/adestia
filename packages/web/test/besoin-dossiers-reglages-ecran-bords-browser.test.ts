@@ -1,7 +1,7 @@
 /**
  * `adestia-dossiers-reglages-ecran`, third pass from its need (B-39, B-40; P-23; E-39, E-3, E-4), on the bench instance of
  * seed `besoin-dossiers-reglages-ecran-bords` (the seed of the two other files plus `verrou` and `retrait`). Expectations are
- * written by hand from docs/parcours.md (B-39, B-40, P-23) and docs/ecrans.md (E-39 « The Folder link », « The sheet »);
+ * written by hand from docs/systemes/pages.md (B-39, B-40, P-23) and docs/systemes/pages/ecrans.md (E-39 « The Folder link », « The sheet »);
  * the effect is read at its door, `GET /api/pages/index` (`folderSettings`) and `PUT /api/folders/settings`.
  *
  *   E-4      the Folder link is drawn on a replacement page and on no other page, and carries the folder's name as tooltip

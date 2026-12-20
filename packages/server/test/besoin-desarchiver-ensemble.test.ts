@@ -1,6 +1,6 @@
 /**
  * Ensemble tests of `adestia-desarchiver-conversation`, written from the need
- * (docs/parcours.md P-2 steps 9a and 9b, B-desarchiver-1 and B-desarchiver-2;
+ * (docs/systemes/chat.md P-2 steps 9a and 9b, B-desarchiver-1 and B-desarchiver-2;
  * ARCHITECTURE.md AD-desarchiver-1 and AD-desarchiver-2), through the door the
  * screen and the agent use: the HTTP routes, and the shell tools' dispatch.
  */

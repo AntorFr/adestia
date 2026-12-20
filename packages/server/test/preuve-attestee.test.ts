@@ -54,7 +54,7 @@ describe('la suite attestée (R15)', () => {
     const c = read('CLAUDE.md')
     expect(c).not.toMatch(/also in CI|CI plays/)
     expect(c).toContain('attester --cible main --publier')
-    const b12 = /- \*\*B-12\*\*[\s\S]*?(?=\n- \*\*B-13|\n\n)/.exec(read('docs/parcours.md'))![0]
+    const b12 = /- \*\*B-12\*\*[\s\S]*?(?=\n- \*\*B-13|\n\n)/.exec(read('docs/systemes/outillage.md'))![0]
     expect(b12).not.toMatch(/in CI/)
     expect(b12).toContain('attester --publier')
   })

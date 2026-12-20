@@ -1,7 +1,7 @@
 /**
  * `adestia-pages-deplacer`, E-34 « Normal »: "each card shows its name and one line" — the line of a core
  * card is READ in full, not cut. Seen through a driven browser on the bench instance (seed
- * `besoin-pages-deplacer`). Expected lines are written by hand from docs/ecrans.md.
+ * `besoin-pages-deplacer`). Expected lines are written by hand from docs/systemes/pages/ecrans.md.
  *
  * PLAN
  *  B-24 nominal   desk: the card « Content » shows « Pages of one kind, listed where you put it. » whole

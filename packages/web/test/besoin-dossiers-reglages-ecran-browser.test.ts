@@ -4,7 +4,7 @@
  * pages « Résumé chaudière » and « Entretien » plus a PDF, no settings; `cuisine` whose `.folder.md` already names its
  * page `plan.md`; `garage` two pages; `fantome` whose `page` names a file that does not exist; `gele` in a directory
  * of mode 555; `voyage` owned by the `voyages` plugin with a `page` too). Expectations are written by hand from the
- * sheet's criterion, docs/parcours.md (B-39, B-40, P-23) and docs/ecrans.md (E-39, E-3, E-4); the effect (what ends
+ * sheet's criterion, docs/systemes/pages.md (B-39, B-40, P-23) and docs/systemes/pages/ecrans.md (E-39, E-3, E-4); the effect (what ends
  * in `.folder.md`) is read at its door, `GET /api/pages/index` (`folderSettings`) and `PUT /api/folders/settings`.
  *
  * Plan (need -> case -> proof):

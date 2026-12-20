@@ -2,8 +2,8 @@
  * The populated instance every seed but `empty` starts from: the pages, the
  * conversations, the MCP servers, the instruction files and catalogues, the
  * delegations, the brief and the credential that the screens of
- * docs/ecrans.md (« Seeded data for captures ») need, written as the product
- * writes them (docs/donnees.md). Only what has no file to live in is done by
+ * docs/systemes/socle.md (« Seeded data for captures ») need, written as the product
+ * writes them (docs/systemes/socle/donnees.md). Only what has no file to live in is done by
  * `ready`, once the instance listens: the turns that must be running, and the
  * import the product stamps itself.
  *

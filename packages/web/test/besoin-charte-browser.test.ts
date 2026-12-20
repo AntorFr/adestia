@@ -162,7 +162,7 @@ describe.skipIf(!playwright)('charter — the settings and entry screens through
       })
 
       it('keeps an fr instance free of English in the chrome of these screens', () => {
-        // E-21 shows the browser's own network error, which no locale translates (docs/ecrans.md).
+        // E-21 shows the browser's own network error, which no locale translates (docs/systemes/socle.md).
         const hits = fr.flatMap((r) => r.finding.words.map((w) => w.replace('Failed to fetch', '')).filter((w) => ENGLISH.test(w)).map((w) => `${where(r)}: ${w}`))
         expect(hits).toEqual([])
       })
