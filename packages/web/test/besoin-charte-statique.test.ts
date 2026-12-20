@@ -146,8 +146,8 @@ describe('R-11 — one request helper', () => {
   ].map((f) => `${web}/${f}`)
   const split = ['configuration', 'instructions', 'mcp'].flatMap((d) => walk(`${web}/${d}`, (f) => /\.tsx?$/.test(f)))
 
-  it('exists in packages/web/src and ARCHITECTURE.md names it', () => {
-    const architecture = read('ARCHITECTURE.md')
+  it('exists in packages/web/src and its decision (AD-11) names it', () => {
+    const architecture = read('docs/adr/0009-ad-11-one-request-helper-for-the-web.md')
     expect(architecture).toMatch(/packages\/web\/src\/app\/request\.ts/)
     expect(statSync(join(repo, `${web}/request.ts`)).isFile()).toBe(true)
   })

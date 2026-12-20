@@ -2,7 +2,7 @@
  * `adestia-decouverte-creer-dossier`, second pass from the need (B-32, B-33; P-21; E-2, E-3, E-38 « Create »),
  * through a driven browser on the bench instance with nothing in it (`empty`, no plugin, no page).
  * It adds to `besoin-creer-dossier-browser.test.ts` what the user sees there and that file does not play.
- * Expected values are written by hand from docs/parcours.md (B-32, B-33) and docs/ecrans.md (E-38 (c), (d)).
+ * Expected values are written by hand from docs/systemes/pages.md (B-32, B-33) and docs/systemes/pages/ecrans.md (E-38 (c), (d)).
  * The effect of the route is proved at its door (`packages/server/test/besoin-creer-dossier-*.test.ts`).
  *
  * Plan (need -> case -> proof):

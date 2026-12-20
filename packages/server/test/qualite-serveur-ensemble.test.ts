@@ -1,10 +1,10 @@
 // Whole-system tests of `adestia-qualite-serveur` ("without a behaviour
-// changed", B-1, P-13, docs/donnees.md), written from the need. The instance is
+// changed", B-1, P-13, docs/systemes/socle/donnees.md), written from the need. The instance is
 // launched as a developer launches it (`node bench/launch.mjs --engine fake`,
 // the base seed: MCP on with token `bench-mcp-token-0000000000`, agent
 // `alfred`), and driven through HTTP, MCP and a real browser. The files the
 // gestures leave in dataDir are read back and compared with the formats of
-// docs/donnees.md. Real Claude is not run here (no token in a container).
+// docs/systemes/socle/donnees.md. Real Claude is not run here (no token in a container).
 //
 // Plan (need -> case -> proof):
 //   B-1       the routes of the product answer                 -> HTTP statuses

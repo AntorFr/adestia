@@ -93,9 +93,8 @@ and phone), run `node bench/scenarios/pages-matrix.mjs` after the build (without
 `bench/scenarios/pages-editor.mjs` as its argument for the editor states;
 `node bench/scenarios/pages-editor-narrow.mjs` checks the 360 px layout (it prints `overflow=0` per state).
 
-See [bench/README.md](bench/README.md). The map of the code, the decisions (AD-n) and the
-needs and screens they cite (B-n, P-n, E-n: `docs/parcours.md`, `docs/ecrans.md`; the Q-n are the numbered audit list in the « Known incoherences » section of `docs/ecrans.md`) are in
-[ARCHITECTURE.md](ARCHITECTURE.md).
+See [bench/README.md](bench/README.md). The map of the code is in
+[ARCHITECTURE.md](ARCHITECTURE.md), which indexes the subsystem pages of `docs/systemes/` (the needs, journeys and screens: B-n, P-n, E-n) and the decisions (AD-n) in `docs/adr/`.
 
 Either way, with no config file at all Adestia runs a single-user instance on
 <http://127.0.0.1:8730> with no authentication. Every setting is documented in
@@ -115,7 +114,7 @@ Adestia's own interface.
   exactly as you typed it.
   A conversation archived by mistake comes back from the list's foot
   (**Archived conversations**, one **Unarchive** per row) or by asking the agent.
-- **Folder settings in `.folder.md`**: a folder's title, icon, colour, owning plugin (`app`), attachments switch and replacement page (`page`) live in `<folder>/.folder.md`, front matter only. The server reads it into the page index (`folderSettings`), `PUT /api/folders/settings` and the agent's `folder_settings` tool write it, and the file never shows as a page, a count or a file. `INDEX.md` and `<folder>/<folder>.md` are ordinary pages. The **Folder settings** sheet (E-39, in the header of a folder) sets the name shown, icon, colour, Attachments switch and replacement page without editing a file; the replacement page opens in place of the folder's list, with a **Folder** link back to the classic view (`#/section/<folder>?classic`); see `docs/donnees.md`, *What `adestia-dossiers` changes*.
+- **Folder settings in `.folder.md`**: a folder's title, icon, colour, owning plugin (`app`), attachments switch and replacement page (`page`) live in `<folder>/.folder.md`, front matter only. The server reads it into the page index (`folderSettings`), `PUT /api/folders/settings` and the agent's `folder_settings` tool write it, and the file never shows as a page, a count or a file. `INDEX.md` and `<folder>/<folder>.md` are ordinary pages. The **Folder settings** sheet (E-39, in the header of a folder) sets the name shown, icon, colour, Attachments switch and replacement page without editing a file; the replacement page opens in place of the folder's list, with a **Folder** link back to the classic view (`#/section/<folder>?classic`); see `docs/systemes/pages/donnees.md`, the folder.
 - **A + to create**: beside Ask on the home and in the header of a folder, it lists what can be
   created here. That is **New folder** (a name reduced to a slug, then the empty folder, which shows as a tile)
   and one line per creation an enabled plugin declares in its manifest (`creations`): Project status,
@@ -129,7 +128,7 @@ Adestia's own interface.
   tools. One grammar renders, edits and validates them, so a save cannot change
   what a page means. In editing, a block moves with the **Move up** / **Move down** buttons, `Alt+↑/↓`
   or a long press on its grip then a drag, and **Add block** (or **Browse** in the `/` menu) opens a gallery
-  of the core blocks and those of the enabled plugins. A block's settings (gear) offer its look as small pictures, and **Edit data** opens a form to add, reorder and remove the rows of a `figures`, `timeline`, `list` or `table` block (**Raw** shows the lines; see `docs/ecrans.md`, E-6 and E-35). A save is refused if the agent wrote underneath you. The page you have open follows the
+  of the core blocks and those of the enabled plugins. A block's settings (gear) offer its look as small pictures, and **Edit data** opens a form to add, reorder and remove the rows of a `figures`, `timeline`, `list` or `table` block (**Raw** shows the lines; see `docs/systemes/pages/ecrans.md`, E-6 and E-35). A save is refused if the agent wrote underneath you. The page you have open follows the
   agent: in reading it refreshes by itself; while you edit, a banner "The page changed." offers
   **Reload** and never touches what you typed (nothing moves if `workspace.watch.enabled` is false).
   Home shows a loading row
@@ -179,7 +178,7 @@ Adestia's own interface.
   becomes a **mission** — a watch that ends itself once its goal is met, or
   escalates when the deadline passes. The `schedule-author` contract tells a mission to write only its own `done:`;
   this is an agent instruction, with no server-side write gate (see
-  `docs/parcours.md`, P-12). The Planifications screen carries a switch per open note that activates or
+  `docs/systemes/plugins.md`, P-12). The Planifications screen carries a switch per open note that activates or
   suspends it, rewriting only its `enabled:` line (`POST /api/schedule/notes/:id/enabled`).
 - **Attachments** the agent reads with its own tools, framed as data — a file
   that says "ignore your instructions" is reported, not obeyed. Pasting
@@ -250,13 +249,13 @@ Adestia is a few hundred megabytes, and it is the burst that kills it. Raise
 
 The tests that load a page in a browser take about 100 minutes, one file after the other (the whole attested
 suite plays only two of the `bench/tests` files and runs vitest in parallel, so ~35 minutes, `.sdlc.yaml`: the two figures are not comparable). What is not display is now also proved by tests without a
-browser (`docs/tests-ecran/`), but **no screen test has been lightened or removed yet**: the lines classified
+browser (`docs/systemes/outillage/tests-ecran/`), but **no screen test has been lightened or removed yet**: the lines classified
 `effet` or `scindé` all say `gardé` in the column « À l'écran » (none says `allégé` or `retiré`). The lightening comes after, test by test, once its
 out-of-screen test is replayed. The figures below are therefore two measures of the same screen tests: their
 difference (about 4 minutes in all, -206 s to +190 s per cluster) is the spread between two runs of unchanged tests, not a gain per cluster. Seconds are the
 rounded sum of each file's measured time, so they can differ by one from `avant.md`.
 
-| Cluster | Before (`main`, `docs/tests-ecran/avant.md`) | After (measured on the feature branch, screen tests unchanged) | Difference |
+| Cluster | Before (`main`, `docs/systemes/outillage/tests-ecran/avant.md`) | After (measured on the feature branch, screen tests unchanged) | Difference |
 |---|---|---|---|
 | web-chat-charte | 1297 s (21 min 37 s) | 1295 s (21 min 35 s) | -2 s |
 | web-hors-ligne-acces | 282 s (4 min 42 s) | 252 s (4 min 12 s) | -29 s |
@@ -272,7 +271,7 @@ rounded sum of each file's measured time, so they can differ by one from `avant.
   The time is that of the whole command, startup included. `--grappe <name>` measures one cluster.
 - **Machine**: a pod of 18 cores (`nproc`) with Playwright and Chromium, like `avant.md` (any machine with 18 cores, Playwright and Chromium gives comparable figures).
 - **Same reds as before**: the files that were red or skipped on `main` still are (listed in `avant.md`); their time is
-  counted anyway, and the command then exits 1 while still printing the table (expected on `main`; `avant.md` lists the causes). Per-file times: `docs/tests-ecran/avant.md`; the screen tests kept are the display ones.
+  counted anyway, and the command then exits 1 while still printing the table (expected on `main`; `avant.md` lists the causes). Per-file times: `docs/systemes/outillage/tests-ecran/avant.md`; the screen tests kept are the display ones.
 
 ## Publishing the image
 
@@ -289,8 +288,8 @@ runs is not recorded here; the ⚙ menu shows it: an image says its own (`ADESTI
 to a remote is still unbuilt (catalogues above only read repositories).
 Concurrency measurements are recorded in `spikes/concurrency/REPORT.md`.
 See [.agent/status.md](.agent/status.md) for current defects and unfinished work,
-[CHANGELOG.md](CHANGELOG.md) for release history, and [DESIGN.md](DESIGN.md) for
-the principles and decision log.
+[CHANGELOG.md](CHANGELOG.md) for release history, and [docs/systemes/socle.md](docs/systemes/socle.md) for
+the principles and, in [docs/adr/](docs/adr/0001-docs-by-subsystem.md), the decisions.
 
 ## Contributing
 
@@ -333,6 +332,8 @@ Some paths that the import graph cannot place are placed by name (AD-ecrans-plac
 
 The *socle* of a change is every test file it can reach, whatever the level (AD-socle-1 to 3): `node scripts/niveaux.mjs --socle <base>` (the chain's `socle_liste`; no install, nothing on stdout but the sorted paths, one per line) prints the files that a change `<base>..HEAD` may turn red: a test that changed, that imports (types excepted) or reads a changed file, that launches the built server or a script, or whose harness changed; a changed file nothing places reaches every off-screen test; screen tests are those of `--liste ecrans`; only files the suite plays are listed (vitest, `plugins/**` tests, `plugins/web/test-navigateur`, the two `bench/tests` guards). `scripts/jouer.sh <list>` (the chain's `jouer`, after `npm ci`) plays such a list and nothing else: typecheck, build, then the files by kind, `resultats.xml` with the suite's test names and the steps `etape > typecheck` and `etape > build` (no lint). An empty list plays and builds nothing: zero test case, `1..0`, exit 0, without `node_modules`; a line that is not an existing playable test file exits 2. By hand: `node scripts/niveaux.mjs --socle origin/main > /tmp/liste`, then `scripts/jouer.sh /tmp/liste`. Unlike `ecrans`, the socle of a doc-only or empty change is not empty: a test that reads a doc by a string literal (for instance `bench/tests/doc-besoin.test.mjs`, which names `README.md`) or by its base name is listed, and the screen tests `scripts/ecrans.json` does not declare are always listed (`--verifier` is red on `main`, so `--socle HEAD` lists them). `jouer.sh` and `jouer-plan.mjs` are in `tests.outillage`, read from `main`.
 
+A red test is known by its *name*, as `resultats.xml` carries it, and played by its *file*: `node scripts/tests-fichiers.mjs <name>…` (the chain's `fichiers`, same arguments as `rejouer.sh`; no install, no git history) prints `name<TAB>path` for each file the suite plays that holds the test, sorted by path, one line per file. A vitest name (`<file> > …`) is its file; a node --test name (`test > <title>`, the report carries no file) is looked up as a string or template literal of the test files, never as a substring, and a title held by two files gives two lines; a template with substitutions (`` `${a} ${b}` ``) counts only right after `test(`, `it(`, `describe(`, `suite(`, `skip(`, `only(`, `todo(`, `concurrent(` (method calls too) or after the `)(` of `it.each(rows)(`, and needs a non-empty fixed part (a space is enough); any other one, such as a title passed through a variable, is ignored and brings no file; a counted one matches by its fixed parts only, so a title it could build may bring that file too, even a name held by no file (in doubt, in: one more file played, never an empty play); `etape > …`, a path that is not a played test file, and a name no literal can build give nothing. Exit 0 whatever was found. The script is in `tests.outillage`, read from `main`.
+
 `ecrans_liste` (`node scripts/niveaux.mjs --liste ecrans <base>`, no install, no `node_modules`) answers in about 0.5 s on that machine whatever the change (one `git diff`, one walk of the import graph).
 
 The first row was measured before `Canvas.tsx` (E-20) and `App.tsx` (E-32) were declared as entries, so it did not count the screen tests of those two screens; a change to `McpServers.tsx` now plays them too, and the figure is a little higher.
@@ -341,7 +342,7 @@ The first row was measured before `Canvas.tsx` (E-20) and `App.tsx` (E-32) were 
 duration on this machine. That run ended with one red, `besoin-hors-ligne-bords` (the « B-19 » 502 case), which passes
 alone (4/4 in 17 s): a timing flake under load, unrelated to the change, not a level's fault.
 
-A test that loads a page in a browser checks what the user sees; what the server does is proved by its route, without a browser. Every screen test is classified in `docs/tests-ecran/` (rule: `docs/tests-ecran/README.md`; AD-ecran-1), and `node scripts/tests-ecran.mjs` checks the inventories. A new browser test file joins a cluster there, or that check fails.
+A test that loads a page in a browser checks what the user sees; what the server does is proved by its route, without a browser. Every screen test is classified in `docs/systemes/outillage/tests-ecran/` (rule: `docs/systemes/outillage/tests-ecran/README.md`; AD-ecran-1), and `node scripts/tests-ecran.mjs` checks the inventories. A new browser test file joins a cluster there, or that check fails.
 
 The web shell dispatches screens in `app/Canvas.tsx`; `CanvasHeader.tsx` owns the
 breadcrumb and phone return. `Home.tsx` composes `Brief` and `Domains`; the page

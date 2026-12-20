@@ -1,5 +1,5 @@
 /**
- * B-19 seen from its need (docs/parcours.md B-19 and P-16 (4), docs/ecrans.md E-32): when the
+ * B-19 seen from its need (docs/systemes/socle.md B-19 and P-16 (4), docs/systemes/socle.md E-32): when the
  * server does not answer, a banner "The server is not responding" (`fr` "Le serveur ne répond
  * pas") shows above the open screen, which it moves down without covering, and it goes away by
  * itself when the server answers. No offline screen, no cache. Driven through a browser against

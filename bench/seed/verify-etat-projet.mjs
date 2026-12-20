@@ -1,5 +1,5 @@
 /**
- * Verify seed for `adestia-pages-etat-projet` (E-36 store rule of docs/donnees.md, "Page name at creation"):
+ * Verify seed for `adestia-pages-etat-projet` (E-36 store rule of docs/systemes/pages/donnees.md, "Page name at creation"):
  * `repli/` is held by the default store `perso` (not writable) AND by the second store `equipe` (writable);
  * `ordre/` is held and writable in both; `titres/` is held by the default store only.
  */

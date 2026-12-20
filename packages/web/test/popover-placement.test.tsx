@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Popover placement (docs/charte.md § 4, docs/ecrans.md E-5/E-6): the panel stays
+ * Popover placement (docs/charte.md § 4, docs/systemes/pages/ecrans.md E-5/E-6): the panel stays
  * below the canvas header and the bands above the page (E-19 problems, console,
  * read-only notice), follows its anchor on scroll/resize, and bounds its height.
  * jsdom has no layout: rectangles are scripted, expected pixels are written by hand.

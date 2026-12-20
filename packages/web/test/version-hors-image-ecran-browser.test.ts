@@ -1,6 +1,6 @@
 /**
  * Feature adestia-version-hors-image, screen E-15 (⚙ menu, last line) seen from its need alone
- * (docs/parcours.md P-7 step 6; the fiche's « Livre » and critère de sortie): the last line says
+ * (docs/systemes/instance.md P-7 step 6; the fiche's « Livre » and critère de sortie): the last line says
  * "Adestia" followed by the published version number, for an installation from the sources as for
  * the image; "Adestia" alone when no number is available.
  *

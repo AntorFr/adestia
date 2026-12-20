@@ -1,7 +1,7 @@
 /**
  * The chat tranche seen from its need (adestia-qualite-chat: B-7, B-8, B-10; P-2, P-3; E-16, E-17,
  * E-18), through a driven browser on the bench instance (`bench/launch.mjs`, scripted engine).
- * Expectations come from the fiche, docs/parcours.md and docs/ecrans.md, never from the components.
+ * Expectations come from the fiche, docs/systemes/chat.md and docs/systemes/chat.md, never from the components.
  *
  * Playwright and Chromium come from the environment (`npm root -g`). Without them the whole file is
  * skipped — a skipped browser suite is not a seen screen. Needs `npm run build` first.

@@ -56,7 +56,7 @@ if read -r quota period < /sys/fs/cgroup/cpu.max 2>/dev/null && [ "$quota" != ma
   workers=$(( (quota + period - 1) / period ))
 fi
 # shellcheck disable=SC2086
-step vitest env ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 --exclude '**/*.real.test.ts' --exclude '**/node_modules/**' --reporter=junit --outputFile="$out/vitest.xml" $files
+step vitest env BENCH_FULL_SWEEP=1 ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 --exclude '**/*.real.test.ts' --exclude '**/node_modules/**' --reporter=junit --outputFile="$out/vitest.xml" $files
 
 report
 exit "$failed"

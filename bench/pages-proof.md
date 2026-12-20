@@ -13,7 +13,7 @@ Result: 4 skins (alfred, nestor, dobby, skippy) × `en`/`fr`, each 24 captures (
 plus the E-5/E-6 geometry. `pages-reglages.mjs` (E-6, written by the settings task) is replayed
 unchanged first: 28/28 in all eight runs. Every assertion of `pages-proof.mjs` passed in all eight.
 
-## What the captures show, against `docs/ecrans.md`
+## What the captures show, against `docs/systemes/pages/ecrans.md`
 
 - `E-4-root-*` — ecrans.md:50 (root page: Home then title, no folder crumb). Seen: « Accueil / Root proof » / « Home / Root proof », no folder crumb, last crumb not a link; at 360 px the crumbs fit one line.
 - `E-8-root` (asserted, link then clicked) — ecrans.md:171/781: the missing root page offers Home (« Accueil »/« Home »), which goes to `#/`.
@@ -30,4 +30,4 @@ content preserved, `PAGE-AGENT-PROOF` read back through API and browser (convers
 
 ## Not covered
 
-The open page does not refresh after an agent write (P-5 step 7): kept in ARCHITECTURE.md › Known defects.
+The open page does not refresh after an agent write (P-5 step 7): kept in .agent/status.md.

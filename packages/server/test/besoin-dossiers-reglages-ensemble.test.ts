@@ -2,7 +2,7 @@
  * `adestia-dossiers-fichier-reglages` (B-36, B-37; AD-40, AD-43), from the need and not from the diff:
  * a REAL instance (`start()`, real routes, real stores on disk) driven over HTTP, and the agent's
  * `folder_settings` / `find_pages` tools on real stores. Expectations are written by hand from the
- * criterion of the sheet and docs/parcours.md (B-36, B-37), docs/donnees.md (AD-40).
+ * criterion of the sheet and docs/systemes/pages.md (B-36, B-37), docs/systemes/pages/donnees.md (AD-40).
  *
  * Plan (need -> case -> proof):
  *   B-36 nominal   PUT {path:'cave', settings:{ico:'wine', couleur:'rouge'}} -> 200, `cave/.folder.md` on disk,

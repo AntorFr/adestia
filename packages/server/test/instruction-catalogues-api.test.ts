@@ -1,7 +1,7 @@
 /**
  * The catalogue routes that survive the library store (AD-55): declare, list,
  * delete. Expected values are written by hand from the design
- * (docs/donnees.md), not read back from the routes. The routes for items and
+ * (docs/systemes/instance/bibliotheque-donnees.md), not read back from the routes. The routes for items and
  * the refresh are gone and answer 404.
  */
 

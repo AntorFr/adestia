@@ -4,7 +4,7 @@
  * (`bench/launch.mjs --engine fake --seed chat-arret-attente`; the scripted engine throws after its
  * stopped result, as the real Claude engine does; the turn of a message starting with `second` is
  * silent for 6 s). Expectations come from the fiche (« Livre — » and its exit criterion),
- * docs/parcours.md P-2 step 4 and docs/ecrans.md E-16, never from the components.
+ * docs/systemes/chat.md P-2 step 4 and docs/systemes/chat.md E-16, never from the components.
  *
  * The effect (what is filed, when the stream answers) is proved at the door in
  * besoin-chat-arret-attente-porte.test.ts; here, what the user sees. Playwright and Chromium come

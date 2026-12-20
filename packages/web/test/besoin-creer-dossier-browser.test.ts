@@ -1,7 +1,7 @@
 /**
  * `adestia-decouverte-creer-dossier` seen from its need (B-32, B-33; P-21 steps 1 to 3; E-2, E-3, E-37),
  * through a driven browser on the bench instance (`bench/launch.mjs`, scripted engine, no plugin).
- * Expectations are written by hand from docs/parcours.md (B-32, B-33, P-21) and docs/ecrans.md (E-37),
+ * Expectations are written by hand from docs/systemes/pages.md (B-32, B-33, P-21) and docs/systemes/pages/ecrans.md (E-37),
  * never from the components. The effect (what `POST /api/folders` writes and refuses) is proved at its
  * door in `packages/server/test/besoin-creer-dossier-ensemble.test.ts`; here, the nominal of the gesture
  * and what the user sees.
@@ -73,7 +73,7 @@ const visit = (browser: BrowserOf, base: string, locale: Locale, route: string, 
 const shot = async (page: any, name: string) => {
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` })
 }
-/** The + : a button named « New… » / « Nouveau… » (docs/ecrans.md, « Components »). */
+/** The + : a button named « New… » / « Nouveau… » (docs/systemes/pages/ecrans.md, « Components »). */
 const plus = (page: any, locale: Locale) => page.getByRole('button', { name: WORDS[locale].plus, exact: true })
 const folderEntry = (page: any, locale: Locale) => page.getByRole('button', { name: new RegExp(`^${WORDS[locale].folder}`) })
 /** Waits for the pages index to answer, then two frames: the home and E-3 draw their + only from it. */

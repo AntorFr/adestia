@@ -27,9 +27,9 @@ const entete = '| Test | Classe | Hors écran | À l\'écran | Raison |\n|---|--
 async function depot(opts: { statut?: string; lignes?: string; fichiers?: string[]; extra?: Record<string, string>; existants?: string } = {}) {
   const r = await tmpDir('tests-ecran-')
   const fichiers = opts.fichiers ?? [ECRAN]
-  ecrire(r, 'docs/tests-ecran/README.md', `# x\n\n## Grappes\n\n### g\n\n${fichiers.map((f) => `- \`${f}\`\n`).join('')}\n## Hors inventaire\n\n- \`bench/tests/garde.test.mjs\` — garde\n`)
-  ecrire(r, 'docs/tests-ecran/g.md', `# g\n\nStatut : ${opts.statut ?? 'complet'}\n\n${entete}${opts.lignes ?? `| ${ECRAN} > affiche le fil | affichage | | | |\n`}`)
-  ecrire(r, 'docs/tests-ecran/existants.txt', opts.existants ?? `${ECRAN} > affiche le fil\n`)
+  ecrire(r, 'docs/systemes/outillage/tests-ecran/README.md', `# x\n\n## Grappes\n\n### g\n\n${fichiers.map((f) => `- \`${f}\`\n`).join('')}\n## Hors inventaire\n\n- \`bench/tests/garde.test.mjs\` — garde\n`)
+  ecrire(r, 'docs/systemes/outillage/tests-ecran/g.md', `# g\n\nStatut : ${opts.statut ?? 'complet'}\n\n${entete}${opts.lignes ?? `| ${ECRAN} > affiche le fil | affichage | | | |\n`}`)
+  ecrire(r, 'docs/systemes/outillage/tests-ecran/existants.txt', opts.existants ?? `${ECRAN} > affiche le fil\n`)
   ecrire(r, ECRAN, `import { it } from 'vitest'\nconst b = '${NAVIGATEUR}'\nit('affiche le fil', () => {})\n`)
   ecrire(r, HORS, `import { it } from 'vitest'\nit('supprime puis relit', () => {})\n`)
   ecrire(r, 'bench/tests/garde.test.mjs', `// ${NAVIGATEUR}\n`)
@@ -68,7 +68,7 @@ describe('garde-fou des inventaires de tests d\'écran', () => {
 
   it('est rouge sur une ligne d\'un test d\'écran existant disparue de l\'inventaire', async () => {
     const r = await depot({ lignes: '', existants: `${ECRAN} > affiche le fil\n` })
-    expect(verifier(r)).toEqual([`docs/tests-ecran/g.md: la ligne de « ${ECRAN} > affiche le fil » a disparu`])
+    expect(verifier(r)).toEqual([`docs/systemes/outillage/tests-ecran/g.md: la ligne de « ${ECRAN} > affiche le fil » a disparu`])
   })
 
   it('est rouge sur une ligne sans-porte sans raison, verte avec sa raison', async () => {

@@ -1,10 +1,10 @@
 /**
  * Feature `adestia-pages-etat-projet` seen from its need only (B-29, B-30, P-20; E-3 button, E-31, E-36, AD-36),
  * through a driven browser on the bench instance (`--seed besoin-etat-projet`, the REAL `project-management`
- * plugin ships the template). Every expectation is written by hand from docs/parcours.md, docs/ecrans.md,
- * docs/donnees.md and the mock-ups, never read back from the code. Needs `npm run build`.
+ * plugin ships the template). Every expectation is written by hand from docs/systemes/pages.md, docs/systemes/pages/ecrans.md,
+ * docs/systemes/pages/donnees.md and the mock-ups, never read back from the code. Needs `npm run build`.
  * The browser library is reached through the shared helper only, and its name is cut in two below, as the
- * guard of docs/tests-ecran does for its own file.
+ * guard of docs/systemes/outillage/tests-ecran does for its own file.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 

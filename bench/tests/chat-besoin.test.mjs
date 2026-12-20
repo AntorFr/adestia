@@ -1,8 +1,8 @@
 /**
  * The chat rail, its thread, its composer and the two dialogs it opens (E-16, E-17, E-18) against
  * the need (B-7, B-8, B-10, B-11; P-2, P-3), through a real browser on a real instance (scripted
- * engine, as the bench does). Every expectation is written by hand from docs/parcours.md,
- * docs/ecrans.md § « The chat's screens, as built » and the feature's exit criterion.
+ * engine, as the bench does). Every expectation is written by hand from docs/systemes/chat.md,
+ * docs/systemes/socle.md § « The chat's screens, as built » and the feature's exit criterion.
  *
  *   npm run build && node --test bench/tests/chat-besoin.test.mjs
  *
@@ -31,7 +31,7 @@ const LOCALES = (process.env.BESOIN_LOCALES ?? 'en,fr').split(',')
 const ORIGIN = 'https://signatures.bench.invalid'
 const BRAND = { alfred: 'Alfred', dobby: 'Dobby', nestor: 'Nestor', skippy: 'Skippy' }
 
-/** What the chat says, by locale. English: docs/ecrans.md and docs/parcours.md. French: the words of today (B-1). */
+/** What the chat says, by locale. English: docs/systemes/socle.md and docs/systemes/socle.md. French: the words of today (B-1). */
 const W = {
   en: {
     newConversation: 'New conversation', refuse: 'Refuse', once: 'Just this once', always: 'Always', sign: 'Sign',

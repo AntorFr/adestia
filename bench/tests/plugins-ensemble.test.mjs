@@ -7,7 +7,7 @@
  *
  *   npm run build && node --test bench/tests/plugins-ensemble.test.mjs
  *
- * Every expected word is written by hand from docs/parcours.md (P-11, P-12) and docs/ecrans.md.
+ * Every expected word is written by hand from docs/systemes/plugins.md (P-11, P-12) and docs/systemes/plugins/ecrans.md.
  * `ENSEMBLE_SKINS=alfred` and `ENSEMBLE_LOCALES=fr` narrow the matrix. Pictures: `bench/shots-ensemble/` (ignored by git).
  */
 import assert from 'node:assert/strict'
