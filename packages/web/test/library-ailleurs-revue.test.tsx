@@ -56,7 +56,7 @@ describe('elsewhere row', () => {
 
 describe('E-42 prefilled', () => {
   it('opens with the form, address and branch filled; Add posts them; Annuler calls back', async () => {
-    const calls: { url: string; body?: string }[] = []
+    const calls: { url: string; body: string | undefined }[] = []
     const impl = vi.fn(async (url: unknown, init?: { method?: string; body?: string }) => {
       calls.push({ url: `${init?.method ?? 'GET'} ${String(url)}`, body: init?.body })
       if (init?.method === 'POST') return reply({ id: 'x' }, 201)
