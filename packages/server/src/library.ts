@@ -454,7 +454,7 @@ function component(
 // ── programs and hooks (AD-programmes-1) ─────────────────────────────────────
 
 /** JSON with every object's keys sorted: what a fingerprint is taken over. */
-export function canonicalJson(value: unknown): string {
+function canonicalJson(value: unknown): string {
   const sorted = (item: unknown): unknown => {
     if (Array.isArray(item)) return item.map(sorted)
     if (isObject(item)) return Object.fromEntries(Object.keys(item).sort().map((key) => [key, sorted(item[key])]))

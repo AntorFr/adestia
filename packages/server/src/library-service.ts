@@ -80,7 +80,7 @@ interface LibraryServiceOptions {
 }
 
 /** One program as the wire shows it: never its `env` or `headers`. */
-export interface LibraryProgramView {
+interface LibraryProgramView {
   readonly server: string
   readonly transport: 'stdio' | 'http'
   readonly command?: string
@@ -725,7 +725,7 @@ function refusalOf(done: Answer): string {
 }
 
 /** The wire's reading of a component's programs; `authorised` only once an import says so. */
-export function programViews(
+function programViews(
   programs: readonly LibraryProgramDeclaration[],
   imported?: Pick<LibraryImport, 'programs'>,
 ): LibraryProgramView[] {

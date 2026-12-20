@@ -403,7 +403,7 @@ interface ProgramFile {
   readonly target: string
 }
 
-export interface ProgramPlan {
+interface ProgramPlan {
   /** The declaration's wiring fields, `${CLAUDE_PLUGIN_ROOT}` turned into workspace-relative paths. */
   readonly config: Record<string, unknown>
   readonly files: readonly ProgramFile[]
