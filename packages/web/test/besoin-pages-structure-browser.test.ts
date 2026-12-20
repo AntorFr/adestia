@@ -2,8 +2,8 @@
  * `adestia-pages-structure` seen from its need (B-28 sections and columns, B-31 pages written before
  * the epic come back unchanged; P-19; E-4 reading and editing, E-34), through a driven browser on the
  * bench instance (`bench/launch.mjs`, scripted engine, seed `besoin-pages-structure`). Every expected
- * word, count and byte is written by hand from docs/parcours.md (B-28, B-31, P-19), docs/ecrans.md
- * (« E-4 move and E-34, states », « Drop refused », « Containers ») and docs/donnees.md (the grammar),
+ * word, count and byte is written by hand from docs/systemes/pages.md (B-28, B-31, P-19), docs/systemes/pages/ecrans.md
+ * (« E-4 move and E-34, states », « Drop refused », « Containers ») and docs/systemes/pages/donnees.md (the grammar),
  * never from the components.
  *
  * PLAN (need -> case -> proof)
@@ -103,7 +103,7 @@ async function stored(base: string, path: string): Promise<string> {
 /**
  * The shape of a stored page body, read from the fences: `callout(Bloc 1)`, `section(Résumé)[...]`,
  * `columns[col[...] col[...]]`. A container's fence must be longer than every fence inside it
- * (the grammar of docs/donnees.md): a page that breaks that rule yields `BAD-FENCE`.
+ * (the grammar of docs/systemes/pages/donnees.md): a page that breaks that rule yields `BAD-FENCE`.
  */
 function outline(markdown: string): string {
   const body = markdown.replace(/^---\n[\s\S]*?\n---\n/, '')
@@ -158,7 +158,7 @@ const box = async (page: any, text: string) => {
   return b as { x: number; y: number; width: number; height: number }
 }
 
-// ── the pages, written by hand in the grammar of docs/donnees.md (a container's fence is longer than its children's)
+// ── the pages, written by hand in the grammar of docs/systemes/pages/donnees.md (a container's fence is longer than its children's)
 const page = (title: string, body: string, extra = '') => `---\ntitle: ${title}\n${extra}---\n\n${body.trim()}\n`
 const callout = (title: string) => `:::callout{ico="💡" title="${title}"}\nTexte de ${title}.\n:::`
 const band = (a = '', b = '') => `:::::columns\n::::col\n${a}\n::::\n\n::::col\n${b}\n::::\n:::::`
@@ -332,7 +332,7 @@ describe.skipIf(!playwright)('pages structure, from the need', () => {
     await phone.context.close()
   }, 60_000)
 
-  // échec: the file breaks the depth rule or the count of columns. docs/donnees.md: "The validator keeps their text":
+  // échec: the file breaks the depth rule or the count of columns. docs/systemes/pages/donnees.md: "The validator keeps their text":
   // the page opens read-only (E-4) with its source and one diagnostic, and nothing the author wrote is lost.
   it('page_mal_formee_ouvre_en_lecture_seule_avec_son_texte_et_un_diagnostic', async () => {
     for (const [path, text] of [['mal-formee-section', 'Texte intérieur.'], ['mal-formee-colonne', 'Seule colonne.']] as const) {

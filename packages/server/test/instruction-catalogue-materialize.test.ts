@@ -15,13 +15,10 @@ import { instructionZones, type Driver } from '@antorfr/adestia-drivers'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import {
-  importCatalogueItem,
   materializeItem,
-  withdrawCatalogueItem,
   withdrawItem,
   type CatalogueItem,
 } from '../src/instruction-catalogues.js'
-import { InstructionCataloguesStore, type InstructionCatalogue } from '../src/instruction-catalogues-store.js'
 import { MANAGED_MARKER } from '../src/skills.js'
 import { ScriptedDriver } from './support/driver.js'
 import { cleanTmp, tmpDir } from './support/tmp.js'
@@ -143,39 +140,3 @@ describe('withdrawItem', () => {
   })
 })
 
-describe('importCatalogueItem / withdrawCatalogueItem', () => {
-  const catalogue = (): InstructionCatalogue => ({
-    id: 'homelab-sdlc-core',
-    repo: 'https://example.org/homelab-sdlc-core',
-    ref: 'main',
-    imports: [],
-  })
-
-  it('lands the item and records landedAt in the store', async () => {
-    const workspaceRoot = await tmpDir('adestia-workspace-')
-    const catalogueRoot = await catalogueFixture()
-    const dataDir = await tmpDir('adestia-store-')
-    const store = new InstructionCataloguesStore(dataDir)
-    await store.save([catalogue()])
-
-    await importCatalogueItem(store, 'homelab-sdlc-core', catalogueRoot, workspaceRoot, instructionZones(SKILL_ZONE), TRI_ITEM)
-
-    expect(await readFile(join(workspaceRoot, '.claude/skills/tri/SKILL.md'), 'utf8')).toContain(MANAGED_MARKER)
-    const saved = await store.list()
-    expect(saved[0]!.imports).toEqual([{ itemPath: 'dev-flow/skills/tri', kind: 'skill', landedAt: '.claude/skills/tri' }])
-  })
-
-  it('removes the file and the store entry together', async () => {
-    const workspaceRoot = await tmpDir('adestia-workspace-')
-    const catalogueRoot = await catalogueFixture()
-    const dataDir = await tmpDir('adestia-store-')
-    const store = new InstructionCataloguesStore(dataDir)
-    await store.save([catalogue()])
-    await importCatalogueItem(store, 'homelab-sdlc-core', catalogueRoot, workspaceRoot, instructionZones(SKILL_ZONE), TRI_ITEM)
-
-    await withdrawCatalogueItem(store, workspaceRoot, 'homelab-sdlc-core', 'dev-flow/skills/tri')
-
-    await expect(readFile(join(workspaceRoot, '.claude/skills/tri/SKILL.md'), 'utf8')).rejects.toThrow()
-    expect((await store.list())[0]!.imports).toEqual([])
-  })
-})

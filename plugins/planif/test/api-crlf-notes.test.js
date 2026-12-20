@@ -3,7 +3,7 @@
  * besoin-pages-ensemble-browser.test.ts proved through a browser and that the plugin's API does:
  * a note whose lines end in \r\n is read as its \n twin — `at:`, `enabled: false`, `until:` and
  * `every:` — and a cadence under the floor comes back with its problem. The screen tests keep
- * what is drawn (the rows, the pills). See docs/tests-ecran/web-mcp-pages.md.
+ * what is drawn (the rows, the pills). See docs/systemes/outillage/tests-ecran/web-mcp-pages.md.
  */
 import { strict as assert } from 'node:assert'
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'

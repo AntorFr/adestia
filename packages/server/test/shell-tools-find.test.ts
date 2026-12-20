@@ -9,7 +9,7 @@
  * `grep -l` already gives that — but what each page IS, so the next step is a
  * Read and not another search.
  *
- * The one thing this tool must NOT become is a filesystem API: DESIGN.md
+ * The one thing this tool must NOT become is a filesystem API: docs/systemes/socle.md
  * refused that, because searching its own memory by CONTENT is the agent's
  * most valuable primitive. Hence the last describe below.
  */

@@ -1,7 +1,7 @@
 /**
  * B-19 / P-16 (4) / E-32, the two entries the other files leave: the drop of the event stream
  * (`GET /api/events`) as the trigger, and the browser's own "offline" signal that must light nothing
- * ("no `navigator.onLine`"). Expectations are literals from docs/parcours.md and docs/ecrans.md.
+ * ("no `navigator.onLine`"). Expectations are literals from docs/systemes/socle.md and docs/systemes/socle.md.
  * Driven through Chromium against a living bench instance whose answers are bent.
  *
  * Needs `npm run build` first and Playwright from the environment (skipped without).

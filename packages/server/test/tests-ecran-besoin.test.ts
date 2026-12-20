@@ -41,7 +41,7 @@ const cellule = (s: string) => s.trim().replace(/^`|`$/g, '').trim().replace(/\\
 function lignes(): Ligne[] {
   const out: Ligne[] = []
   for (const grappe of GRAPPES) {
-    for (const l of read(`docs/tests-ecran/${grappe}.md`).split('\n')) {
+    for (const l of read(`docs/systemes/outillage/tests-ecran/${grappe}.md`).split('\n')) {
       if (!l.startsWith('| ') || /^\|\s*(Test|---)/.test(l)) continue
       const c = l.split(/(?<!\\)\|/).slice(1, -1)
       if (c.length !== 5) throw new Error(`${grappe}: ligne à ${c.length} cellules: ${l.slice(0, 120)}`)
@@ -61,30 +61,30 @@ function lignes(): Ligne[] {
 }
 
 const existants = () =>
-  read('docs/tests-ecran/existants.txt')
+  read('docs/systemes/outillage/tests-ecran/existants.txt')
     .split('\n')
     .filter((l) => l.trim() !== '' && !l.startsWith('#'))
 
-describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => {
+describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/tests-ecran)', () => {
   it('chaque grappe de l\'inventaire est déclarée complète', () => {
-    for (const g of GRAPPES) expect(read(`docs/tests-ecran/${g}.md`), g).toMatch(/^Statut : complet$/m)
+    for (const g of GRAPPES) expect(read(`docs/systemes/outillage/tests-ecran/${g}.md`), g).toMatch(/^Statut : complet$/m)
   })
 
-  it('chacun des 1066 tests d\'écran existants a une ligne, et une seule', () => {
+  it('chacun des 1043 tests d\'écran existants a une ligne, et une seule', () => {
     const attendus = existants()
-    expect(attendus).toHaveLength(1066)
+    expect(attendus).toHaveLength(1043)
     const comptes = new Map<string, number>()
     for (const l of lignes()) comptes.set(l.test, (comptes.get(l.test) ?? 0) + 1)
     const manquants = attendus.filter((t) => !comptes.has(t))
     expect(manquants).toEqual([])
     const doubles = [...comptes].filter(([, n]) => n > 1).map(([t]) => t)
     expect(doubles).toEqual([])
-    expect(lignes()).toHaveLength(1066)
+    expect(lignes()).toHaveLength(1043)
   })
 
-  it('les 44 fichiers d\'écran des grappes existent, et aucun fichier qui nomme le navigateur n\'est hors inventaire', () => {
+  it('les 40 fichiers d\'écran des grappes existent, et aucun fichier qui nomme le navigateur n\'est hors inventaire', () => {
     const classes = new Set(lignes().map((l) => l.fichier))
-    expect(classes.size).toBe(44)
+    expect(classes.size).toBe(40)
     for (const f of classes) expect(existsSync(join(root, f)), f).toBe(true)
     const suivis = execFileSync('git', ['ls-files', '--', 'packages', 'bench/tests', 'plugins'], { cwd: root, encoding: 'utf8' })
       .split('\n')
@@ -93,7 +93,7 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
     const horsInventaire = nomment.filter((f) => !classes.has(f))
     // the declared exceptions: files that name the browser without driving a screen (a guard of the
     // suite; two tests of scripts/niveaux.mjs that only carry it in a fixture string; the screen tests
-    // born after the inventory (epic/adestia-pages, feature adestia-coller-tableau), listed in docs/tests-ecran/README.md and still to classify)
+    // born after the inventory (epic/adestia-pages, feature adestia-coller-tableau), listed in docs/systemes/outillage/tests-ecran/README.md and still to classify)
     expect(horsInventaire).toEqual([
       'bench/tests/bench-once.test.mjs',
       'bench/tests/folders-migration-ensemble.test.mjs',
@@ -101,10 +101,14 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
       'bench/tests/niveaux-ensemble.test.mjs',
       'bench/tests/planif-interrupteur-besoin.test.mjs',
       'packages/server/test/besoin-dossiers-pieces-jointes-ecran-ensemble.test.ts',
+      'packages/web/test/besoin-bibliotheque-browser.test.ts',
+      'packages/web/test/besoin-chat-arret-attente-browser.test.ts',
       'packages/web/test/besoin-coller-tableau-browser.test.ts',
       'packages/web/test/besoin-creer-dossier-browser.test.ts',
       'packages/web/test/besoin-creer-dossier-complement-browser.test.ts',
       'packages/web/test/besoin-decouverte-plugins-browser.test.ts',
+      'packages/web/test/besoin-desarchiver-bords-browser.test.ts',
+      'packages/web/test/besoin-desarchiver-ecran-browser.test.ts',
       'packages/web/test/besoin-dossiers-reglages-browser.test.ts',
       'packages/web/test/besoin-dossiers-reglages-ecran-bords-browser.test.ts',
       'packages/web/test/besoin-dossiers-reglages-ecran-browser.test.ts',
@@ -145,7 +149,7 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
 
   it('un attendu d\'effet cite un test vert hors écran qui existe, dans un fichier qui ne pilote pas de navigateur', () => {
     const cites = lignes().filter((l) => l.classe === 'effet' || l.classe === 'scindé')
-    expect(cites.length).toBe(309)
+    expect(cites.length).toBe(294)
     for (const l of cites) {
       const i = l.horsEcran.indexOf(' > ')
       expect(i, `${l.test}: « Hors écran » vide ou sans nom`).toBeGreaterThan(0)
@@ -178,7 +182,7 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
   })
 
   it('le dossier de l\'inventaire ne porte que ses grappes, existants, avant et README', () => {
-    expect(readdirSync(join(root, 'docs/tests-ecran')).sort()).toEqual(
+    expect(readdirSync(join(root, 'docs/systemes/outillage/tests-ecran')).sort()).toEqual(
       [...GRAPPES.map((g) => `${g}.md`), 'README.md', 'avant.md', 'existants.txt'].sort(),
     )
   })
@@ -227,7 +231,7 @@ describe('tests d\'écran hors écran — durée avant/après dite dans le READM
       const c = r.split('|')
       expect(secondes(c[2]!), c[1]).toBe(attendu[c[1]!.trim()])
     }
-    const avant = read('docs/tests-ecran/avant.md')
+    const avant = read('docs/systemes/outillage/tests-ecran/avant.md')
     expect(avant).toMatch(/6260\.3 s \(104 min 20 s\)/)
     expect(avant).toMatch(/pour 44 fichiers/)
   })

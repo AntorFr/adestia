@@ -140,7 +140,8 @@ export function trailOf({
         : [
             {
               label: prefsTitle(settings.page, t),
-              route: `/settings/${settings.page}`,
+              // A component's page sits under Instructions: its crumb leads there.
+              route: settings.page === 'components' ? '/settings/instructions' : `/settings/${settings.page}`,
             },
           ]),
       // The thing being read, named. A trail that stopped at "Instructions"
@@ -157,7 +158,9 @@ export function trailOf({
               label:
                 settings.page === 'delegations'
                   ? (settings.item.split('/')[0] as string)
-                  : settings.page === 'instructions'
+                  : settings.page === 'components'
+                    ? (settings.item.split('/')[2] ?? settings.item)
+                    : settings.page === 'instructions'
                     ? instructionLabel(settings.item)
                     : (settings.item.split('/').at(-1) as string),
             },

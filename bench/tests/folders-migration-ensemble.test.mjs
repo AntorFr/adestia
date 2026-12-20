@@ -1,7 +1,7 @@
 /**
  * `adestia-dossiers-migration-agent`, read from the need only (B-41; P-22, P-24; AD-44 as the docs state it).
  * Expected values are written by hand from the old pages of bench/seed/besoin-migration-ancien.mjs and
- * from docs/parcours.md. The instance is launched (fake engine); the calls the skill prescribes are
+ * from docs/systemes/pages.md. The instance is launched (fake engine); the calls the skill prescribes are
  * played in the text's order on its disk through the `folder_settings` tool (the tool's own code path), and
  * what the owner sees is read at the doors: GET /api/pages/index, GET /api/files?folder=, and E-3 in a browser.
  *

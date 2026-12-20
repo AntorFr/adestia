@@ -1,5 +1,5 @@
 // Black-box tests of the exit criterion of `adestia-qualite-serveur` (B-11,
-// B-12; R-1 to R-8, R-13, R-15 of ARCHITECTURE.md), written from the criterion
+// B-12; R-1 to R-8, R-13, R-15 of docs/systemes/socle/qualite.md), written from the criterion
 // and not from the diff. Each test states the change that would turn it red.
 //
 // Plan (need -> case -> proof):
@@ -11,7 +11,7 @@
 //   R-4/R-5  one `field(`, one frontmatter module, no second sourceOf /
 //            fetchClone / cacheDir    -> source scan
 //   R-6      dead / test-only exports out of the production indexes; the
-//            export report holds only exports named in ARCHITECTURE.md
+//            export report holds only exports named in docs/systemes/socle/qualite.md
 //                                     -> runtime keys of the indexes, the script
 //   R-7      no comment pointing to the absent design document
 //   R-8      the lint config promises what its rules do; the lint is part of the attested suite
@@ -154,8 +154,8 @@ describe('R-6 · production surface', () => {
     expect(report.status).toBe(0)
     expect(report.entries.length).toBeGreaterThan(0)
   })
-  it('every export the report holds (public-contract type or internal kept for its test) is named in ARCHITECTURE.md', () => {
-    const doc = text('ARCHITECTURE.md')
+  it('every export the report holds (public-contract type or internal kept for its test) is named in docs/systemes/socle/qualite.md', () => {
+    const doc = text('docs/systemes/socle/qualite.md')
     const unnamed = report.entries.map((e) => e.split(':')[1]!).filter((name) => !doc.includes(`\`${name}\``))
     expect(unnamed).toEqual([])
   })

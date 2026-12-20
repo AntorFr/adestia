@@ -47,7 +47,7 @@ fi
 if [ -s "$out/vitest.files" ]; then
   if [ "$(head -n 1 "$out/vitest.files")" = ALL ]; then vfiles=""; else vfiles=$(cat "$out/vitest.files"); fi
   # shellcheck disable=SC2086
-  env ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 \
+  env BENCH_FULL_SWEEP=1 ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 \
     --exclude '**/*.real.test.ts' --exclude '**/node_modules/**' --reporter=junit --outputFile="$out/vitest.xml" \
     $vfiles > "$out/vitest.log" 2>&1 || true
 fi

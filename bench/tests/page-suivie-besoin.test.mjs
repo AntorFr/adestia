@@ -7,8 +7,8 @@
  *
  * Playwright and Chromium come from the environment (`/usr/lib/node_modules` or `npm root -g`).
  * `BESOIN_SKINS=alfred,dobby` and `BESOIN_LOCALES=fr` narrow the matrix; pictures land in
- * `bench/shots-besoin/` (ignored by git). Every expected word is written by hand from docs/parcours.md
- * (B-17, P-16) and docs/ecrans.md (E-4 "the page that follows the agent"), never from what the screen printed.
+ * `bench/shots-besoin/` (ignored by git). Every expected word is written by hand from docs/systemes/pages.md
+ * (B-17, P-16) and docs/systemes/pages/ecrans.md (E-4 "the page that follows the agent"), never from what the screen printed.
  * The pages the tests use are their own files (`besoin-suivi/…`), written into the instance's workspace.
  */
 import { spawn } from 'node:child_process'
@@ -30,7 +30,7 @@ const { chromium } = loadPlaywright()
 const SKINS = (process.env.BESOIN_SKINS ?? 'alfred,dobby,nestor,skippy').split(',')
 const LOCALES = (process.env.BESOIN_LOCALES ?? 'en,fr').split(',')
 
-/** The words the need names (docs/ecrans.md, E-4), by locale. */
+/** The words the need names (docs/systemes/pages/ecrans.md, E-4), by locale. */
 const W = {
   en: { banner: 'The page changed.', reload: 'Reload', conflict: 'The agent changed this page. Reload to see its version.', noPage: 'There is no page at this address.' },
   fr: { banner: 'La page a changé.', reload: 'Recharger', conflict: null, noPage: null },

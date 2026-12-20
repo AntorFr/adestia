@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Does each seed show what docs/ecrans.md says it must? One launcher per seed,
+ * Does each seed show what docs/systemes/socle.md says it must? One launcher per seed,
  * a list of named measures, and a non-zero exit that names every measure that
  * failed — `check: base › mcp servers: …`.
  *
@@ -174,10 +174,14 @@ const populated = {
     expect(items.length === 4 && new Set(items.map((i) => i.target?.type)).size === 4, `brief: ${JSON.stringify(items.map((i) => i.target?.type))}`)
   },
   'instruction catalogues: importable, empty, unreachable': async (base) => {
-    const items = (await get(base, '/api/instruction-catalogues/outils/items')).body.items
-    expect(items.some((i) => i.importable && !i.imported), 'no importable item in « outils »')
-    expect((await get(base, '/api/instruction-catalogues/vide/items')).body.items?.length === 0, '« vide » is not empty')
-    expect((await get(base, '/api/instruction-catalogues/injoignable/items')).status === 502, '« injoignable » is reachable')
+    const { components } = (await get(base, '/api/library/catalogues/outils/components')).body
+    expect(components.some((c) => c.kind === 'plugin' && c.name === 'atelier-bois'), 'no plugin in « outils »')
+    expect(components.some((c) => !c.imported), 'nothing left to import in « outils »')
+    expect((await get(base, '/api/library/catalogues/vide/components')).body.components?.length === 0, '« vide » is not empty')
+    expect((await get(base, '/api/library/catalogues/injoignable/components')).status === 502, '« injoignable » is reachable')
+    const overview = (await get(base, '/api/library')).body
+    expect(overview.imports.length === 2, `${overview.imports.length} imports, wanted 2`)
+    expect(overview.catalogues.find((c) => c.id === 'injoignable')?.reachable === false, '« injoignable » is not marked')
   },
   'an instruction file delivered by a plugin, and an imported one': async (base) => {
     const delivered = (await get(base, '/api/instructions/.claude/skills/bench-notes-notes/SKILL.md')).body

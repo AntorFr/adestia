@@ -290,7 +290,7 @@ Adestia's `signIn: 'oauth'` servers.
 the wire); `CLAUDE.md` does **not** — *unless* `project_doc_fallback_filenames =
 ["CLAUDE.md"]`, which makes it reach the model too (`raw/misc-probes.txt`). So a
 workspace written for Claude Code can be read by codex with **one config line**, which
-softens DESIGN.md's "assisted migration" story considerably for this direction.
+softens the design document's "assisted migration" story considerably for this direction.
 
 ## 7. `codex app-server` — the surface the driver should be built on [EXECUTED]
 
@@ -337,7 +337,7 @@ and blocks on the reply. Decision vocabulary (from
 
 `cancel` (deny **and** interrupt the turn) and `acceptForSession` map onto product
 decisions Adestia already has words for. This is a real return channel — the thing
-DESIGN.md says "Copilot in programmatic mode has no return channel at all".
+The design document says "Copilot in programmatic mode has no return channel at all".
 
 ### And `codex exec` structurally cannot do it [EXECUTED]
 
@@ -542,7 +542,7 @@ credential, which needs a token left to rot.
 Two windows — **5 hours** (300 min) and **7 days** (10080 min) — each a percentage and a
 unix reset time. That maps onto Adestia's normalized `{id, label, utilizationPct,
 resetsAt}` with nothing left over, and `usedPercent` was observed climbing 1 → 2 across
-two turns. DESIGN.md's "never promise real-time" caution does **not** apply here the way
+two turns. the design document's "never promise real-time" caution does **not** apply here the way
 it does to Copilot's daily-aggregate billing API: this is per-turn and free.
 
 Also present: `rateLimitResetCredits` — grantable "full reset" tokens with `status`,
@@ -744,7 +744,7 @@ of roughly the Copilot driver's size, plus a JSON-RPC client, minus a JSONL pars
 ## 13. Every function we have, against this engine
 
 §12 answered "does the driver contract fit". This one answers the wider question:
-of everything DESIGN.md lists as **built**, what would still work on codex, what needs
+of everything the design document lists as **built**, what would still work on codex, what needs
 work, and what would not work at all. Read against the source and measured where reading
 was not enough.
 
@@ -799,7 +799,7 @@ lever; someone has to decide that is acceptable.
 
 ### 13.4 One thing gets BETTER — and it is the feature currently out of the MVP
 
-DESIGN.md takes the `ask` posture out of the MVP for a precise reason: the rule the engine
+The design document takes the `ask` posture out of the MVP for a precise reason: the rule the engine
 proposes is the wrong size. On Claude, `Bash` yields a rule on the EXACT command
 (`Bash(ls -la /tmp)`), so every variation asks again; a composed command yields nothing at
 all. On Copilot the posture cannot exist.

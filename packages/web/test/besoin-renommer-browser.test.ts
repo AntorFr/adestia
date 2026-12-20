@@ -1,7 +1,7 @@
 /**
  * `adestia-decouverte-renommer-ecrans` seen from its need (B-35; P-21 step 5; E-3 Rename, E-37 rename),
  * through a driven browser on the bench instance (seed `besoin-renommer`, scripted engine).
- * Expectations come from the task's exit criterion and docs/ecrans.md, not from the components.
+ * Expectations come from the task's exit criterion and docs/systemes/pages/ecrans.md, not from the components.
  * Needs `npm run build`; skipped without Playwright.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'

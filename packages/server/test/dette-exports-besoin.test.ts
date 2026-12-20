@@ -1,6 +1,6 @@
 // Black-box tests of the exit criterion of `adestia-correctifs-dette-exports`
 // (R-6, AD-26): every row of the "Internal exports kept for their tests" table
-// of ARCHITECTURE.md carries a reason and names an export that still exists in
+// of docs/systemes/socle/qualite.md carries a reason and names an export that still exists in
 // its module; the R-6 outcome states the count `unused-exports.mjs` prints.
 //
 // Each test states the change that would turn it red:
@@ -23,7 +23,7 @@ const cells = (line: string) =>
   line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim())
 
 function table(): { header: string[]; rows: Row[] } {
-  const lines = read('ARCHITECTURE.md').split('\n')
+  const lines = read('docs/systemes/socle/qualite.md').split('\n')
   const intro = lines.findIndex((l) => /^\s*Internal exports kept for their tests/.test(l))
   expect(intro, 'the table intro exists').toBeGreaterThan(-1)
   const first = lines.findIndex((l, i) => i > intro && /^\s*\|\s*Module\s*\|/.test(l))
@@ -90,9 +90,9 @@ describe('R-6 table of exports kept for their tests', () => {
     const run = spawnSync('node', ['scripts/unused-exports.mjs'], { cwd: root, encoding: 'utf8' })
     const count = Number(/(\d+) named exports/.exec(run.stderr + run.stdout)?.[1])
     expect(count).toBeGreaterThan(0)
-    const r6 = read('ARCHITECTURE.md').split('\n').find((l) => l.startsWith('| R-6 |')) ?? ''
+    const r6 = read('docs/systemes/socle/qualite.md').split('\n').find((l) => l.startsWith('| R-6 |')) ?? ''
     expect(r6).toMatch(new RegExp(`\\b${count} entries`))
-    const final = /The final inventory is \*\*(\d+)\*\*/.exec(read('ARCHITECTURE.md'))
+    const final = /The final inventory is \*\*(\d+)\*\*/.exec(read('docs/systemes/socle/qualite.md'))
     expect(Number(final?.[1])).toBe(count)
   }, 60_000)
 })

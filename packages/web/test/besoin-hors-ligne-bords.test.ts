@@ -1,6 +1,6 @@
 /**
  * B-19 / P-16 (4) / E-32, the edges the first browser file leaves: a proxy that answers 502, 503 or
- * 504 for a server that is gone, and a probe that hangs instead of refusing. Expectations are literals from docs/parcours.md and docs/ecrans.md
+ * 504 for a server that is gone, and a probe that hangs instead of refusing. Expectations are literals from docs/systemes/socle.md and docs/systemes/socle.md
  * ("a call to /api/ that throws or answers 502/503/504 ... starts a probe GET
  * /api/health; the banner appears when a probe fails: within 5 s if it hangs"). Driven through Chromium against a living bench instance whose answers are bent.
  *

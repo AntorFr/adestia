@@ -3,7 +3,7 @@
  * route map's Retry and that the module does: a Retry answered by a failure gives the failure
  * back (one fetch per press, never the loading row and the failure together), and a Retry
  * answered 404 or 403 says the message and offers no second Retry.
- * See docs/tests-ecran/bench-plugins-shell.md.
+ * See docs/systemes/outillage/tests-ecran/bench-plugins-shell.md.
  */
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'

@@ -122,6 +122,19 @@ export function fetchConversations(
   return outcome(fetchImpl, '/api/conversations', t)
 }
 
+/** The conversations put away, most recent activity first. */
+export function fetchArchivedConversations(
+  fetchImpl: typeof fetch = fetch,
+  t: (key: string) => string = (key) => key,
+): Promise<ReadOutcome<{ conversations?: ConversationMeta[] }>> {
+  return outcome(fetchImpl, '/api/conversations?archived=only', t)
+}
+
+/** Brings a conversation back to the living list. */
+export function unarchiveConversation(fetchImpl: typeof fetch, id: string): Promise<boolean> {
+  return archiveConversation(fetchImpl, id, false)
+}
+
 export function fetchConversation(
   id: string,
   fetchImpl: typeof fetch = fetch,

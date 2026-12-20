@@ -2,7 +2,7 @@
  * B-21 (P-16 step 6, E-14): the owner sets "Simultaneous turns" from the settings screen.
  * Seen from the need, through a driven browser on the bench instance (`bench/launch.mjs`),
  * then through the plain server binary booted on the file the screen wrote (the restart).
- * Expectations come from docs/parcours.md, docs/ecrans.md and the feature's criterion:
+ * Expectations come from docs/systemes/socle.md, docs/systemes/socle.md and the feature's criterion:
  * 5 is saved and shown as needing a restart, the restarted limiter carries 5,
  * 1 and 16 are accepted, 0 and 17 are refused in the field and write nothing.
  *
