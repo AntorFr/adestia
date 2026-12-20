@@ -64,7 +64,19 @@ export interface LibraryLockEntry {
   readonly landedAt: string
   readonly sha256: string
   readonly rewritten: boolean
+  /** Another import landed this member's file and holds it: `<catalogue>/<kind>/<name>` (AD-compagnons-4). */
+  readonly heldBy?: string
 }
+
+/** Why a component cannot be imported, known before the gesture (AD-compagnons-4). */
+export type LibraryBlocked =
+  | { readonly reason: 'too-large' }
+  | {
+      readonly reason: 'member-conflict'
+      readonly member: { readonly kind: LibraryMemberKind; readonly name: string }
+      /** The component that landed the member: `<catalogue>/<kind>/<name>`. */
+      readonly holder: string
+    }
 
 export interface LibraryProgram {
   readonly server: string

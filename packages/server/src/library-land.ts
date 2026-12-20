@@ -43,6 +43,23 @@ export class LibraryNameTaken extends Error {
   }
 }
 
+/** A component's companions pass the cap (AD-compagnons-1): thrown before anything is written. */
+export class LibraryTooLarge extends Error {
+  readonly code = 'too-large'
+  constructor(
+    readonly files: number,
+    readonly bytes: number,
+  ) {
+    super(`too large: ${files} companion files, ${bytes} bytes`)
+  }
+}
+
+export const MAX_COMPANION_FILES = 1000
+export const MAX_COMPANION_BYTES = 50 * 1024 * 1024
+
+/** Key of a member in a `held` map. */
+export const memberKey = (kind: string, name: string): string => `${kind}\0${name}`
+
 interface LandedAnswer {
   readonly import: LibraryImport
   /** Links whose target is not in the catalogue at the pin, left as written. */
@@ -83,7 +100,7 @@ async function marked(path: string): Promise<boolean> {
 }
 
 /** Reads the component's files at the commit and works out every file to write. */
-async function plan(
+export async function plan(
   tree: CatalogueTree,
   catalogue: string,
   resolved: ResolvedComponent,
@@ -106,12 +123,19 @@ async function plan(
   }
 
   const broken = new Set<string>()
+  let companionFiles = 0
+  let companionBytes = 0
   const registerShared = (origin: string): string | undefined => {
     const known = fileTarget.get(origin)
     if (known) return known
     const inside = root === '' ? origin : posix.relative(root, origin)
     if (inside.startsWith('..')) return undefined
     const target = posix.join(sharedRoot, inside)
+    companionFiles += 1
+    companionBytes += tree.size(origin)
+    if (companionFiles > MAX_COMPANION_FILES || companionBytes > MAX_COMPANION_BYTES) {
+      throw new LibraryTooLarge(companionFiles, companionBytes)
+    }
     fileTarget.set(origin, target)
     queue.push({ origin, target, member: undefined, kind: 'companion', name: component.name })
     return target
@@ -126,7 +150,13 @@ async function plan(
     }
     const inside = root === '' ? abs : posix.relative(root, abs)
     if (inside.startsWith('..')) return undefined
-    for (const file of tree.under(abs)) registerShared(file)
+    // The whole folder is counted first, so the refusal says how big it is.
+    const fresh = tree.under(abs).filter((file) => !fileTarget.has(file))
+    const bytes = fresh.reduce((sum, file) => sum + tree.size(file), 0)
+    if (companionFiles + fresh.length > MAX_COMPANION_FILES || companionBytes + bytes > MAX_COMPANION_BYTES) {
+      throw new LibraryTooLarge(companionFiles + fresh.length, companionBytes + bytes)
+    }
+    for (const file of fresh) registerShared(file)
     return posix.join(sharedRoot, inside)
   }
 
@@ -148,7 +178,8 @@ async function plan(
       } catch {
         /* a raw path that is not an encoding stays as written */
       }
-      const abs = posix.normalize(posix.join(posix.dirname(item.origin), decoded)).replace(/\/$/, '')
+      const joined = posix.normalize(posix.join(posix.dirname(item.origin), decoded)).replace(/\/$/, '')
+      const abs = joined === '.' ? '' : joined
       if (abs.startsWith('..') || !(tree.has(abs) || tree.hasDirectory(abs))) {
         broken.add(`${item.origin}: ${raw}`)
         return whole
@@ -230,6 +261,8 @@ export async function landComponent(options: {
   readonly resolved: ResolvedComponent
   readonly mark?: 'requested' | 'auto'
   readonly now?: string
+  /** Members another import already landed with the same origin bytes (`memberKey` → holder): not written again. */
+  readonly held?: ReadonlyMap<string, string>
 }): Promise<LandedAnswer> {
   const { workspaceRoot, tree, catalogue, resolved } = options
   const now = options.now ?? new Date().toISOString()
@@ -238,7 +271,12 @@ export async function landComponent(options: {
   const taken = await takenMembers(root, resolved.members)
   if (taken.length > 0) throw new LibraryNameTaken(taken)
 
-  const { outputs, brokenLinks } = await plan(tree, catalogue, resolved)
+  const planned = await plan(tree, catalogue, resolved)
+  const { brokenLinks } = planned
+  const held = options.held ?? new Map<string, string>()
+  const holderOf = (output: Output): string | undefined =>
+    output.item.member === undefined ? undefined : held.get(memberKey(output.item.kind, output.item.name))
+  const outputs = planned.outputs.filter((output) => holderOf(output) === undefined)
 
   // Every target is held in memory and checked before the first write.
   const done: { path: string; previous: Buffer | undefined }[] = []
@@ -263,16 +301,21 @@ export async function landComponent(options: {
     throw error
   }
 
-  const lock: LibraryLockEntry[] = outputs
-    .map(({ item, bytes, rewritten }) => ({
-      file: item.target,
-      member: item.name,
-      kind: item.kind,
-      originPath: item.origin,
-      landedAt: item.target,
-      sha256: sha256(bytes),
-      rewritten,
-    }))
+  const lock: LibraryLockEntry[] = planned.outputs
+    .map((output) => {
+      const { item, bytes, rewritten } = output
+      const heldBy = holderOf(output)
+      return {
+        file: item.target,
+        member: item.name,
+        kind: item.kind,
+        originPath: item.origin,
+        landedAt: item.target,
+        sha256: sha256(bytes),
+        rewritten,
+        ...(heldBy !== undefined ? { heldBy } : {}),
+      }
+    })
     .sort((a, b) => a.file.localeCompare(b.file))
 
   const { component } = resolved
@@ -319,6 +362,8 @@ async function pruneEmpty(workspaceRoot: string, start: string): Promise<void> {
 export async function removeImport(
   workspaceRoot: string,
   imported: Pick<LibraryImport, 'lock'>,
+  /** Files that stay: a member another import takes over (AD-compagnons-4). */
+  spare: ReadonlySet<string> = new Set(),
 ): Promise<{ removed: readonly string[]; kept: readonly string[] }> {
   const root = resolve(workspaceRoot)
   const removed: string[] = []
@@ -331,7 +376,7 @@ export async function removeImport(
 
   const refused = new Set<string>()
   for (const entry of imported.lock) {
-    if (entry.kind === 'companion') continue
+    if (entry.kind === 'companion' || entry.heldBy !== undefined || spare.has(entry.file)) continue
     const guard = entry.kind === 'skill' ? entryOf.get(entry.member) : entry
     if (guard && !(await marked(resolve(root, guard.file)))) refused.add(entry.member + '\0' + entry.kind)
   }
@@ -339,6 +384,8 @@ export async function removeImport(
   for (const entry of imported.lock) {
     const path = resolve(root, entry.file)
     if (path !== root && !path.startsWith(root + sep)) continue
+    // A member held by another import is not ours to remove.
+    if (entry.heldBy !== undefined || spare.has(entry.file)) continue
     if (entry.kind !== 'companion' && refused.has(entry.member + '\0' + entry.kind)) {
       kept.push(entry.file)
       continue
@@ -378,6 +425,8 @@ export async function repairImport(options: {
   const left: string[] = []
   const unknown: string[] = []
   for (const entry of imported.lock) {
+    // A shared member is repaired from its holder's pin only (AD-compagnons-4).
+    if (entry.heldBy !== undefined) continue
     const path = resolve(root, entry.file)
     if (path !== root && !path.startsWith(root + sep)) continue
     const present = await readFile(path).catch(() => undefined)
@@ -402,4 +451,40 @@ export async function repairImport(options: {
     repaired.push(entry.file)
   }
   return { repaired, left, unknown }
+}
+
+/**
+ * A member this import now holds is written again from ITS pin, its links
+ * leading to its own companions (AD-compagnons-4). Answers the lock with those
+ * entries re-stamped and no longer held.
+ */
+export async function relandMembers(options: {
+  readonly workspaceRoot: string
+  readonly tree: CatalogueTree
+  readonly catalogue: string
+  readonly resolved: ResolvedComponent
+  readonly lock: readonly LibraryLockEntry[]
+  readonly members: ReadonlySet<string>
+}): Promise<LibraryLockEntry[]> {
+  const root = resolve(options.workspaceRoot)
+  const { outputs } = await plan(options.tree, options.catalogue, options.resolved)
+  const byTarget = new Map(
+    outputs.filter((output) => output.item.member !== undefined).map((output) => [output.item.target, output]),
+  )
+  const lock: LibraryLockEntry[] = []
+  for (const entry of options.lock) {
+    const output = byTarget.get(entry.file)
+    if (!options.members.has(memberKey(entry.kind, entry.member)) || !output) {
+      lock.push(entry)
+      continue
+    }
+    const path = resolve(root, entry.file)
+    if (path !== root && !path.startsWith(root + sep)) continue
+    await mkdir(dirname(path), { recursive: true })
+    await writeFile(path, output.bytes)
+    if (options.tree.executable(output.item.origin)) await chmod(path, 0o755)
+    const { heldBy: _held, ...own } = entry
+    lock.push({ ...own, sha256: sha256(output.bytes), rewritten: output.rewritten })
+  }
+  return lock
 }
