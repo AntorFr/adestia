@@ -116,7 +116,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const members = detail.members.filter((member) => member.kind === 'skill' || member.kind === 'agent' || member.kind === 'rule')
   const companions = row.lock.filter((entry) => entry.kind === 'companion')
   const readable = members.length + detail.notLanded.length
-  const text = mainFile(detail.members.flatMap((member) => (detail.kind === 'plugin' ? [] : member.files)))
+  const text = mainFile(detail.members.flatMap((member) => (detail.kind === 'plugin' || member.kind === 'companion' ? [] : member.files)))
 
   async function remove() {
     setRemoving(true)
@@ -215,7 +215,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
                       <button type="button" className="adestia-filecard" onClick={() => open(entry.file)}>
                         <span className="adestia-filecard__head">
                           <Icon name="file-text" />
-                          <span className="adestia-filecard__name">{entry.file}</span>
+                          <span className="adestia-filecard__name adestia-filecard__name--path">{entry.file.replace(`.adestia/library/${detail.catalogue}/${detail.name}/`, '')}</span>
                         </span>
                       </button>
                     </li>
@@ -271,7 +271,13 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
 
 /** A member's file, read-only: « Vient de X. En lecture seule : il change avec sa mise à jour. » */
 function FilePage({ detail, file, fetchImpl, t }: { readonly detail: ComponentDetail; readonly file: string; readonly fetchImpl: typeof fetch; readonly t: (key: string) => string }) {
-  const read = useRequest<{ markdown?: string }>(fetchImpl, fileUrl(file), { t })
+  // A companion lives outside the instruction zones: the component's own route reads it.
+  const companion = detail.members.some((entry) => entry.kind === 'companion' && entry.files.some((candidate) => candidate.file === file))
+  const read = useRequest<{ markdown?: string }>(
+    fetchImpl,
+    companion ? `${componentUrl(detail.catalogue, detail.kind, detail.name)}?companion=${encodeURIComponent(file)}` : fileUrl(file),
+    { t },
+  )
   if (read.status === 'loading') return <Loading t={t} />
   if (read.status === 'failed') return <ReadFailure message={read.error ?? ''} httpStatus={read.httpStatus} onRetry={read.retry} t={t} />
   const member = detail.members.find((entry) => entry.files.some((candidate) => candidate.file === file))

@@ -438,6 +438,19 @@ export class LibraryService {
     })
   }
 
+  /**
+   * `GET …/components/:catalogue/:kind/:name?companion=`: the text of a companion this import landed, for E-40's
+   * read-only page. Only a path the lock names as a companion is read: the zones of the instruction routes do not hold it.
+   */
+  async companionFile(catalogue: string, kind: string, name: string, file: unknown): Promise<Answer> {
+    const imported = await this.#importOf(catalogue, kind, name)
+    const entry = imported?.lock.find((lock) => lock.kind === 'companion' && lock.file === file)
+    if (!entry) return answer(404, { error: 'no such companion file' })
+    const text = await readFile(resolve(this.#workspaceRoot, entry.file), 'utf8').catch(() => undefined)
+    if (text === undefined) return answer(404, { error: 'no such companion file' })
+    return answer(200, { markdown: text })
+  }
+
   async #importOf(catalogue: string, kind: string, name: string): Promise<LibraryImport | undefined> {
     return (await this.store.read()).imports.find(
       (entry) => entry.catalogue === catalogue && entry.kind === kind && entry.name === name,
