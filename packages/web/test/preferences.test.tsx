@@ -80,7 +80,7 @@ describe('the settings mosaic', () => {
             ],
             {
               '/api/mcp/servers': { servers: [{ name: 'notion' }, { name: 'github' }] },
-              '/api/instructions': { files: [{ path: 'CLAUDE.md' }] },
+              '/api/library': { catalogues: [], imports: [{ catalogue: 'outils', name: 'atelier', kind: 'plugin', commit: 'a'.repeat(40), lock: [] }] },
             },
           ),
         )}
@@ -88,7 +88,7 @@ describe('the settings mosaic', () => {
     )
     // The whole point of the shape: a tile is informative shut.
     await screen.findByText('2 servers — 1 need attention')
-    expect(screen.getByText('1 file')).toBeTruthy()
+    expect(screen.getByText('1 component imported')).toBeTruthy()
   })
 
   it('opens a page rather than scrolling to a section', async () => {

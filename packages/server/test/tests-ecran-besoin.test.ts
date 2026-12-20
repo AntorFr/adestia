@@ -70,21 +70,21 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
     for (const g of GRAPPES) expect(read(`docs/tests-ecran/${g}.md`), g).toMatch(/^Statut : complet$/m)
   })
 
-  it('chacun des 1066 tests d\'écran existants a une ligne, et une seule', () => {
+  it('chacun des 1043 tests d\'écran existants a une ligne, et une seule', () => {
     const attendus = existants()
-    expect(attendus).toHaveLength(1066)
+    expect(attendus).toHaveLength(1043)
     const comptes = new Map<string, number>()
     for (const l of lignes()) comptes.set(l.test, (comptes.get(l.test) ?? 0) + 1)
     const manquants = attendus.filter((t) => !comptes.has(t))
     expect(manquants).toEqual([])
     const doubles = [...comptes].filter(([, n]) => n > 1).map(([t]) => t)
     expect(doubles).toEqual([])
-    expect(lignes()).toHaveLength(1066)
+    expect(lignes()).toHaveLength(1043)
   })
 
-  it('les 44 fichiers d\'écran des grappes existent, et aucun fichier qui nomme le navigateur n\'est hors inventaire', () => {
+  it('les 40 fichiers d\'écran des grappes existent, et aucun fichier qui nomme le navigateur n\'est hors inventaire', () => {
     const classes = new Set(lignes().map((l) => l.fichier))
-    expect(classes.size).toBe(44)
+    expect(classes.size).toBe(40)
     for (const f of classes) expect(existsSync(join(root, f)), f).toBe(true)
     const suivis = execFileSync('git', ['ls-files', '--', 'packages', 'bench/tests', 'plugins'], { cwd: root, encoding: 'utf8' })
       .split('\n')
@@ -101,6 +101,7 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
       'bench/tests/niveaux-ensemble.test.mjs',
       'bench/tests/planif-interrupteur-besoin.test.mjs',
       'packages/server/test/besoin-dossiers-pieces-jointes-ecran-ensemble.test.ts',
+      'packages/web/test/besoin-bibliotheque-browser.test.ts',
       'packages/web/test/besoin-chat-arret-attente-browser.test.ts',
       'packages/web/test/besoin-coller-tableau-browser.test.ts',
       'packages/web/test/besoin-creer-dossier-browser.test.ts',
@@ -148,7 +149,7 @@ describe('tests d\'écran hors écran — inventaire (docs/tests-ecran)', () => 
 
   it('un attendu d\'effet cite un test vert hors écran qui existe, dans un fichier qui ne pilote pas de navigateur', () => {
     const cites = lignes().filter((l) => l.classe === 'effet' || l.classe === 'scindé')
-    expect(cites.length).toBe(309)
+    expect(cites.length).toBe(294)
     for (const l of cites) {
       const i = l.horsEcran.indexOf(' > ')
       expect(i, `${l.test}: « Hors écran » vide ou sans nom`).toBeGreaterThan(0)

@@ -211,18 +211,29 @@ async function instructions(w, base, dataDir) {
 
   const catalogues = join(base, 'catalogues')
   await gitRepo(join(catalogues, 'outils'), {
+    '.claude-plugin/marketplace.json': JSON.stringify({
+      name: 'outils',
+      plugins: [{ name: 'atelier-bois', source: './plugins/atelier-bois', description: 'Un menuisier et deux skills pour travailler le bois.' }],
+    }, null, 2) + '\n',
+    'plugins/atelier-bois/.claude-plugin/plugin.json': JSON.stringify({ name: 'atelier-bois', version: '1.2.0', description: 'Un menuisier et deux skills pour travailler le bois.' }, null, 2) + '\n',
+    'plugins/atelier-bois/skills/rabotage/SKILL.md': '---\nname: rabotage\ndescription: Raboter une planche sans la creuser.\n---\n\nSuivre le fil du bois.\n',
+    'plugins/atelier-bois/skills/ponçage/SKILL.md': '---\nname: poncage\ndescription: Poncer par grains croissants.\n---\n\nDu gros grain au fin.\n',
+    'plugins/atelier-bois/agents/menuisier.md': '---\nname: menuisier\ndescription: Conseille sur un assemblage.\n---\n\nChoisir l’assemblage avant la coupe.\n',
+    'plugins/atelier-bois/rules/securite.md': '---\ndescription: Lunettes et gants.\n---\n\nPorter des lunettes à la scie.\n',
     'CLAUDE.md': '---\nname: consignes-outils\ndescription: Les consignes de la boîte à outils.\n---\n\nRanger après usage.\n',
     'skills/soudure/SKILL.md': '---\nname: soudure\ndescription: Souder proprement un fil.\n---\n\nChauffer le fil, pas l’étain.\n',
     'skills/perçage/SKILL.md': '---\nname: percage\ndescription: Percer droit.\n---\n\nMarquer, pointer, percer.\n',
-    'agents/menuisier.agent.md': '---\nname: menuisier\ndescription: Conseille sur un assemblage.\n---\n\nChoisir l’assemblage avant la coupe.\n',
   })
   await gitRepo(join(catalogues, 'vide'), { 'README.md': '# Rien à importer ici\n' })
   await put(dataDir, 'instruction-catalogues.json', JSON.stringify({
+    schema: 2,
     catalogues: [
-      { id: 'outils', repo: `file://${join(catalogues, 'outils')}`, ref: 'main', imports: [] },
-      { id: 'vide', repo: `file://${join(catalogues, 'vide')}`, ref: 'main', imports: [] },
-      { id: 'injoignable', repo: `file://${join(catalogues, 'absent')}`, ref: 'main', imports: [] },
+      { id: 'outils', repo: `file://${join(catalogues, 'outils')}`, ref: 'main', autoUpdate: false },
+      { id: 'vide', repo: `file://${join(catalogues, 'vide')}`, ref: 'main', autoUpdate: true },
+      { id: 'injoignable', repo: `file://${join(catalogues, 'absent')}`, ref: 'main', autoUpdate: false },
     ],
+    imports: [],
+    candidates: {},
   }, null, 2) + '\n', 0o600)
 }
 
@@ -367,6 +378,10 @@ export async function ready({ url }) {
 
   await rpc(url, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ask_alfred', arguments: { prompt: 'en cours', notify: false } } }, { 'x-adestia-caller': 'courrier' })
 
-  const item = encodeURI('skills/soudure')
-  await fetch(`${url}/api/instruction-catalogues/outils/items/${item}`, { method: 'PUT' })
+  // What E-11 sorts under « Importés »: a lone skill (À jour) and a plugin with a rule this engine cannot land (Partiel).
+  // The unreachable catalogue is listed once, so that its row says « Impossible de joindre le dépôt ».
+  for (const address of ['outils/skill/soudure', 'outils/plugin/atelier-bois']) {
+    await fetch(`${url}/api/library/components/${address}`, { method: 'PUT' })
+  }
+  await fetch(`${url}/api/library/catalogues/injoignable/components`)
 }

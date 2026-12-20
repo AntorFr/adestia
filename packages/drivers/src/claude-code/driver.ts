@@ -294,6 +294,17 @@ export class ClaudeCodeDriver implements Driver {
     return '.claude/skills'
   }
 
+  /**
+   * Source of each skill or agent zone written (AD-49): the engine's page and
+   * the date it was read. Only written zones cite.
+   */
+  zoneSources(): readonly { readonly path: string; readonly page: string; readonly read: string }[] {
+    return [
+      { path: '.claude/skills', page: 'https://code.claude.com/docs/en/skills', read: '2026-12-18' },
+      { path: '.claude/agents', page: 'https://code.claude.com/docs/en/sub-agents', read: '2026-12-18' },
+    ]
+  }
+
   /** Project subagents: `.claude/agents/<name>.md`, beside the skills. */
   agentsPath(): string {
     return '.claude/agents'

@@ -38,8 +38,12 @@ import type { ShellToolOutcome, ShellToolSpec, ShellToolsHandle } from '@antorfr
 import type { ConversationStore } from './conversations.js'
 import { folderSettingsOf, writeFolderSettings } from './folder-settings.js'
 import { parseFrontmatter } from './frontmatter.js'
+import type { Answer } from './library-catalogues.js'
+import type { LibraryService } from './library-service.js'
 import { titleOf } from './pages.js'
 import { listAll, type Store } from './stores.js'
+
+const answerOf = (status: number, body: unknown): Answer => ({ status, body })
 
 /** A failure worded for the AGENT — anything else is logged, not forwarded. */
 class ShellToolError extends Error {}
@@ -143,6 +147,11 @@ interface ShellToolsOptions {
    * answers that this instance carries no memory, rather than throwing.
    */
   readonly stores?: readonly Store[]
+  /**
+   * The library (AD-56): the tools below are the buttons of the screen, on the
+   * same service as its routes. Absent, they are not registered.
+   */
+  readonly library?: LibraryService
   /** Orders the answer the way the page list is ordered. */
   readonly locale?: string | undefined
   readonly log?: (message: string) => void
@@ -361,6 +370,110 @@ export class ShellToolsService {
       },
       handler: (_ctx, args) => this.#folderSettings(args),
     })
+
+    if (options.library) this.#registerLibraryTools(options.library)
+  }
+
+  /**
+   * The library's tools (AD-56, AD-plugin-8). No gesture is reserved to the
+   * person: the engine's posture (`open` or `ask`) decides whether a call asks,
+   * as for every other tool. Each returns the route's JSON answer, or says the
+   * route's refusal.
+   */
+  #registerLibraryTools(library: LibraryService): void {
+    const said = (outcome: Answer): string => {
+      const body = outcome.body === undefined ? '' : JSON.stringify(outcome.body)
+      if (outcome.status >= 400) throw new ShellToolError(`refused (${outcome.status}): ${body}`)
+      return body === '' ? `done (${outcome.status})` : body
+    }
+    const tool = (
+      name: string,
+      description: string,
+      params: ShellToolSpec['params'],
+      handler: (args: Readonly<Record<string, string>>) => Promise<Answer>,
+    ): void => {
+      this.#register({ spec: { name, description, params }, handler: async (_ctx, args) => said(await handler(args)) })
+    }
+    const catalogue = { name: 'catalogue', description: 'The catalogue id, as `library_catalogues` lists it.' }
+    const kind = {
+      name: 'kind',
+      description: 'The component kind: `plugin`, `skill`, `agent` or `instruction`.',
+    }
+    const name = { name: 'name', description: 'The component name, as `library_components` lists it.' }
+    const flag = (value: string | undefined): boolean | undefined =>
+      value === undefined || value.trim() === '' ? undefined : value.trim() === 'true' ? true : value.trim() === 'false' ? false : undefined
+    const flagged = (value: string | undefined, label: string): void => {
+      if (value !== undefined && value.trim() !== '' && flag(value) === undefined) {
+        throw new ShellToolError(`${label} must be "true" or "false"`)
+      }
+    }
+
+    tool(
+      'library_catalogues',
+      'List the catalogues of plugins, skills and agents this instance can import from, with their address, branch and whether updates install by themselves. Never returns a token.',
+      [],
+      async () => {
+        const overview = await library.overview()
+        const body = overview.body as { catalogues: unknown }
+        return answerOf(200, { catalogues: body.catalogues })
+      },
+    )
+    tool(
+      'library_components',
+      'List what one catalogue offers (plugins, skills, agents, instructions), each with its members, whether it is already imported and whether a file of the owner holds a member\'s name. Fetches the catalogue when it was never fetched.',
+      [catalogue],
+      (args) => library.components(args['catalogue'] ?? ''),
+    )
+    tool(
+      'library_import',
+      'Import one component of a catalogue into the workspace: its files are unpacked where the engine reads them, pinned to the commit just fetched. Refused when a file of the owner holds a name, or when it is already imported.',
+      [catalogue, kind, name],
+      (args) => library.import(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
+      'library_remove',
+      'Remove an imported component: every file it landed goes.',
+      [catalogue, kind, name],
+      (args) => library.remove(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
+      'library_catalogue_add',
+      'Declare a catalogue: a git repository and the ref (branch or tag) to read. The ref has no default. `autoUpdate` is "true" or "false" (default false).',
+      [
+        { name: 'repo', description: 'The repository address.' },
+        { name: 'ref', description: 'The branch or tag to read.' },
+        { name: 'token', description: 'An access token for a private repository.', optional: true },
+        { name: 'autoUpdate', description: '`true` to install updates by itself; default `false`.', optional: true },
+      ],
+      async (args) => {
+        flagged(args['autoUpdate'], 'autoUpdate')
+        const auto = flag(args['autoUpdate'])
+        return library.addCatalogue({
+          repo: args['repo'],
+          ref: args['ref'],
+          ...(args['token'] !== undefined ? { token: args['token'] } : {}),
+          ...(auto !== undefined ? { autoUpdate: auto } : {}),
+        })
+      },
+    )
+    tool(
+      'library_catalogue_remove',
+      'Remove a declared catalogue. Refused while a component imported from it is still there.',
+      [{ name: 'id', description: 'The catalogue id.' }],
+      (args) => library.removeCatalogue(args['id'] ?? ''),
+    )
+    tool(
+      'library_catalogue_set',
+      'Set whether a catalogue installs its updates by itself.',
+      [
+        { name: 'id', description: 'The catalogue id.' },
+        { name: 'autoUpdate', description: '`true` or `false`.' },
+      ],
+      (args) => {
+        flagged(args['autoUpdate'], 'autoUpdate')
+        return library.setCatalogue(args['id'] ?? '', { autoUpdate: flag(args['autoUpdate']) })
+      },
+    )
   }
 
   /** `folder_settings`: the route's rules, through the module that owns them. */

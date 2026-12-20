@@ -29,6 +29,8 @@
 
 import { Delegations, delegChips, useDelegationRows } from './Delegations.js'
 import { Instructions } from './Instructions.js'
+import { Component } from './library/Component.js'
+import { importedLine, type Overview } from './library/model.js'
 import { Configuration } from './Configuration.js'
 import { Plugins } from './Plugins.js'
 import { McpServers } from './McpServers.js'
@@ -39,10 +41,10 @@ import { Loading } from './ui/index.js'
 import { useRequest } from './useRequest.js'
 
 /** Which settings page is open. `''` is the mosaic itself. */
-export type PrefsPage = '' | 'mcp' | 'instructions' | 'delegations' | 'config' | 'plugins'
+export type PrefsPage = '' | 'mcp' | 'instructions' | 'components' | 'delegations' | 'config' | 'plugins'
 
 /** The pages that have an address. A closed set: `#/settings/…` is public. */
-const PAGES = ['mcp', 'instructions', 'delegations', 'config', 'plugins'] as const
+const PAGES = ['mcp', 'instructions', 'components', 'delegations', 'config', 'plugins'] as const
 
 /**
  * Whether a URL segment names a page.
@@ -83,7 +85,8 @@ export function mcpLede(
 /** What the screen is called, for the page now open. */
 export function prefsTitle(page: PrefsPage, t: (key: string) => string): string {
   if (page === 'mcp') return t('MCP servers')
-  if (page === 'instructions') return t('Instructions')
+  // A component's page is a page of Instructions: what the agent knows, and where it comes from.
+  if (page === 'instructions' || page === 'components') return t('Instructions')
   if (page === 'delegations') return t('Delegations')
   if (page === 'config') return t('Configuration')
   if (page === 'plugins') return t('Plugins')
@@ -114,6 +117,8 @@ export interface PreferencesProps {
   readonly fetchImpl?: typeof fetch
   readonly t?: (key: string) => string
   readonly locale?: string
+  /** The E-32 banner is up: every button that writes is disabled. */
+  readonly offline?: boolean
 }
 
 export function Preferences({
@@ -124,6 +129,7 @@ export function Preferences({
   fetchImpl = fetch,
   t = (key) => key,
   locale,
+  offline = false,
 }: PreferencesProps) {
   const mosaic = page === ''
   // The four reads behind the tiles. Loading shows until each has answered or failed;
@@ -131,8 +137,10 @@ export function Preferences({
   const status = useRequest<{ servers?: readonly McpServerHealth[] }>(fetchImpl, '/api/mcp/status', { enabled: mosaic })
   const health = status.status === 'ready' ? (status.data?.servers ?? []) : undefined
   const { list: servers, settled: serversSettled } = useList<{ readonly name: string }>('/api/mcp/servers', 'servers', fetchImpl, mosaic)
-  const { list: writtenList, settled: writtenSettled } = useList<unknown>('/api/instructions', 'files', fetchImpl, mosaic)
-  const written = writtenList?.length
+  // The Instructions tile counts what was imported; a failed read leaves it without a figure, never a zero.
+  const library = useRequest<Partial<Overview>>(fetchImpl, '/api/library', { enabled: mosaic })
+  const imported = library.status === 'ready' && Array.isArray(library.data?.imports) ? library.data.imports.length : undefined
+  const writtenSettled = library.status !== 'loading'
   const { rows: delegated, settled: delegatedSettled } = useDelegationRows(fetchImpl, mosaic)
   // "N active of M": a failed or 404 read leaves the tile without a figure, never a zero.
   const found = useRequest<{ plugins?: readonly { loaded?: boolean }[] }>(fetchImpl, '/api/plugins', { enabled: mosaic })
@@ -151,8 +159,20 @@ export function Preferences({
           onOpen={onItem}
           fetchImpl={fetchImpl}
           t={t}
+          offline={offline}
           {...(locale ? { locale } : {})}
         />
+      </div>
+    )
+  }
+
+  if (page === 'components') {
+    return (
+      <div
+        className="adestia-prefs adestia-prefs__page"
+        style={{ '--tile-color': 'var(--adestia-hue-bleu, var(--accent))' } as Record<string, string>}
+      >
+        <Component item={item ?? ''} fetchImpl={fetchImpl} t={t} offline={offline} {...(locale ? { locale } : {})} />
       </div>
     )
   }
@@ -227,9 +247,7 @@ export function Preferences({
           hue="bleu"
           label={t('Instructions')}
           subtitle={t('Read and correct what you told the agent')}
-          {...(written !== undefined
-            ? { chips: [{ text: `${written} ${written === 1 ? t('file') : t('files')}` }] }
-            : {})}
+          {...(imported !== undefined ? { chips: [{ text: importedLine(imported, t) }] } : {})}
           onOpen={() => onPage('instructions')}
           t={t}
         />
