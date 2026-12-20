@@ -94,6 +94,8 @@ export function Instructions({
   const library = useOverview(fetchImpl, t, open === undefined)
   const [importing, setImporting] = useState(false)
   const [managing, setManaging] = useState(false)
+  // E-41 → E-42 for an entry in another repository: the form opens with its address and branch.
+  const [prefill, setPrefill] = useState<{ repo: string; ref: string } | undefined>()
   /**
    * A file being written for the first time, and its opening text.
    *
@@ -185,13 +187,29 @@ export function Instructions({
           setImporting(false)
           setManaging(true)
         }}
+        onAddRepository={(address, ref) => {
+          setImporting(false)
+          setPrefill({ repo: address, ref: ref ?? 'main' })
+          setManaging(true)
+        }}
         fetchImpl={fetchImpl}
         offline={offline}
         t={t}
       />
       <Catalogues
         open={managing}
-        onClose={() => setManaging(false)}
+        prefill={prefill}
+        onCancelPrefill={() => {
+          setPrefill(undefined)
+          setManaging(false)
+          setImporting(true)
+        }}
+        onClose={() => {
+          const back = prefill !== undefined
+          setPrefill(undefined)
+          setManaging(false)
+          if (back) setImporting(true)
+        }}
         onChanged={() => void library.reload()}
         fetchImpl={fetchImpl}
         offline={offline}

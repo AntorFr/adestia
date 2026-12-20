@@ -14,8 +14,9 @@ import { Icon } from '../Icon.js'
 import { jsonInit, requestJson } from '../request.js'
 import { Button, EmptyState, Loading, Notice, Segmented, Sheet } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
+import { ElsewhereRow } from './ElsewhereRow.js'
 import { MemberList } from './MemberList.js'
-import { KIND_ICON, KIND_WORD, componentUrl, countsLine, fold, type Offer } from './model.js'
+import { KIND_ICON, KIND_WORD, componentUrl, countsLine, fold, normalizeAddress, type Elsewhere, type Offer } from './model.js'
 import { PickRow } from './PickRow.js'
 import { useListings, useOverview } from './useLibrary.js'
 
@@ -26,6 +27,8 @@ export interface ImportSheetProps {
   readonly onChanged: () => void
   /** « Ajouter un catalogue » and « Gérer les catalogues… » open E-42. */
   readonly onManage: () => void
+  /** « Ajouter ce dépôt comme catalogue » of an entry in another repository: E-42 opens prefilled. */
+  readonly onAddRepository?: (address: string, ref: string | undefined) => void
   readonly fetchImpl?: typeof fetch
   readonly offline?: boolean
   readonly t?: (key: string) => string
@@ -57,7 +60,7 @@ export function takenNotice(offer: Offer, t: (key: string) => string): string {
     .replace('%k', t(offer.kind === 'plugin' ? 'plugin' : 'component'))
 }
 
-export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fetch, offline = false, t = (key) => key }: ImportSheetProps) {
+export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepository, fetchImpl = fetch, offline = false, t = (key) => key }: ImportSheetProps) {
   const overview = useOverview(fetchImpl, t, open)
   const catalogues = useMemo(() => overview.data?.catalogues ?? [], [overview.data])
   const ids = useMemo(() => catalogues.map((catalogue) => catalogue.id), [catalogues])
@@ -99,10 +102,13 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     setFailed({ key, reason: result.status === 0 ? t('The server is not responding') : result.error })
   }
 
+  const declared = new Set(catalogues.map((catalogue) => normalizeAddress(catalogue.repo)))
   const wanted = fold(query.trim())
   const shown = catalogues.filter((catalogue) => chip === ALL || catalogue.id === chip)
   const matching = (offer: Offer) =>
     wanted === '' || fold(`${offer.name} ${offer.description} ${offer.kind}`).includes(wanted)
+  const matchingElsewhere = (entry: Elsewhere) =>
+    wanted === '' || fold(`${entry.name} ${entry.description} ${entry.address}`).includes(wanted)
 
   // The opened offer, as the latest listing has it (an import flips `imported`).
   const current = opened
@@ -132,7 +138,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     const everyReady = shown.every((catalogue) => listings[catalogue.id]?.status === 'ready')
     const total = shown.reduce((sum, catalogue) => {
       const listing = listings[catalogue.id]
-      return sum + (listing?.status === 'ready' ? listing.offers.filter(matching).length : 0)
+      return sum + (listing?.status === 'ready' ? listing.offers.filter(matching).length + listing.elsewhere.filter(matchingElsewhere).length : 0)
     }, 0)
     return (
       <>
@@ -164,14 +170,14 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
               {listing.status === 'failed' && (
                 <ReadFailure message={listing.error} httpStatus={listing.httpStatus} onRetry={() => retry(catalogue.id)} t={t} />
               )}
-              {listing.status === 'ready' && listing.offers.length === 0 && (
+              {listing.status === 'ready' && listing.offers.length === 0 && listing.elsewhere.length === 0 && (
                 <EmptyState
                   icon="package"
                   text={t('No component found in this repository.')}
                   action={<Button onClick={onManage}>{t('Manage catalogues…')}</Button>}
                 />
               )}
-              {listing.status === 'ready' && listing.offers.length > 0 && (
+              {listing.status === 'ready' && (listing.offers.length > 0 || listing.elsewhere.length > 0) && (
                 <ul className="adestia-import__list">
                   {listing.offers.filter(matching).map((offer) => {
                     const key = keyOf(catalogue.id, offer)
@@ -189,12 +195,22 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
                       </PickRow>
                     )
                   })}
+                  {listing.elsewhere.filter(matchingElsewhere).map((entry) => (
+                    <ElsewhereRow
+                      key={`elsewhere/${entry.name}/${entry.address}`}
+                      entry={entry}
+                      declared={declared.has(normalizeAddress(entry.address))}
+                      offline={offline}
+                      onAdd={() => onAddRepository?.(entry.address, entry.ref)}
+                      t={t}
+                    />
+                  ))}
                 </ul>
               )}
             </section>
           )
         })}
-        {everyReady && total === 0 && shown.some((catalogue) => (listings[catalogue.id] as { offers: readonly Offer[] }).offers.length > 0) && (
+        {everyReady && total === 0 && shown.some((catalogue) => (listings[catalogue.id] as { offers: readonly Offer[]; elsewhere: readonly Elsewhere[] }).offers.length + (listings[catalogue.id] as { elsewhere: readonly Elsewhere[] }).elsewhere.length > 0) && (
           <EmptyState icon="search" text={t('No component matches.')} />
         )}
       </>

@@ -81,6 +81,9 @@
 .adestia-pick__name { font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }
 .adestia-pick__line, .adestia-pick__meta { color: var(--text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .adestia-pick__action { flex: none; }
+/* B-53: an entry in another repository is not importable; its open zone is inert and its text muted. */
+.adestia-pick--elsewhere .adestia-pick__open { cursor: default; }
+.adestia-pick--elsewhere .adestia-pick__name { color: var(--text-muted); }
 .adestia-pick__done { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-muted); font-size: var(--text-sm); }
 .adestia-import__failed { flex: 1 0 100%; margin: 0 0 var(--space-2); color: var(--danger-text); font-size: var(--text-sm); overflow-wrap: anywhere; }
 

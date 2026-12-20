@@ -53,6 +53,23 @@ export interface Offer {
   readonly nameTaken: readonly { readonly kind: string; readonly name: string; readonly path: string }[]
 }
 
+/** A marketplace entry that lives in another repository: offered as a catalogue to add (B-53). */
+export interface Elsewhere {
+  readonly name: string
+  readonly description: string
+  readonly address: string
+  readonly ref?: string
+}
+
+/** The same reduction the server applies to an address: no scheme, credentials, `.git` or trailing slash. */
+export function normalizeAddress(raw: string): string {
+  let value = raw.trim()
+  const scp = /^[\w.-]+@([^:/\s]+):(.+)$/.exec(value)
+  if (scp) value = `${scp[1]}/${scp[2]}`
+  value = value.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^[^/@\s]+@/, '')
+  return value.replace(/\/+$/, '').replace(/\.git$/i, '').replace(/\/+$/, '')
+}
+
 /** An imported component, as E-40 reads it. */
 export interface ComponentDetail {
   readonly catalogue: string

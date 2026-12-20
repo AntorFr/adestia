@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { FALLBACK_KEY, requestJson } from '../request.js'
 import type { Read } from '../instructions/useInstructions.js'
-import type { Offer, Overview } from './model.js'
+import type { Elsewhere, Offer, Overview } from './model.js'
 
 const LOADING: Read = { status: 'loading', error: undefined, httpStatus: undefined }
 const READY: Read = { status: 'ready', error: undefined, httpStatus: undefined }
@@ -59,7 +59,7 @@ export function useOverview(fetchImpl: typeof fetch, t: (key: string) => string,
 /** What one catalogue's listing is: the wait, the components, or the reason it failed. */
 export type Listing =
   | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly offers: readonly Offer[] }
+  | { readonly status: 'ready'; readonly offers: readonly Offer[]; readonly elsewhere: readonly Elsewhere[] }
   | { readonly status: 'failed'; readonly error: string; readonly httpStatus: number }
 
 /**
@@ -76,7 +76,7 @@ export function useListings(fetchImpl: typeof fetch, t: (key: string) => string,
   const load = useCallback(
     async (id: string, silent: boolean) => {
       if (!silent) setListings((current) => ({ ...current, [id]: { status: 'loading' } }))
-      const result = await requestJson<{ components?: readonly Offer[] }>(
+      const result = await requestJson<{ components?: readonly Offer[]; elsewhere?: readonly Elsewhere[] }>(
         fetchImpl,
         `/api/library/catalogues/${encodeURIComponent(id)}/components`,
         undefined,
@@ -85,7 +85,7 @@ export function useListings(fetchImpl: typeof fetch, t: (key: string) => string,
       setListings((current) => ({
         ...current,
         [id]: result.ok
-          ? { status: 'ready', offers: result.data.components ?? [] }
+          ? { status: 'ready', offers: result.data.components ?? [], elsewhere: result.data.elsewhere ?? [] }
           : {
               status: 'failed',
               error: result.status === 0 ? say.current('The server is not responding') : result.error,

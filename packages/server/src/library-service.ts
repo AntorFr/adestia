@@ -302,7 +302,7 @@ export class LibraryService {
         nameTaken: taken.map((entry) => ({ kind: entry.kind, name: entry.name, path: entry.file })),
       })
     }
-    return answer(200, { commit: synced.commit, components })
+    return answer(200, { commit: synced.commit, components, elsewhere: scan.elsewhere })
   }
 
   /** `GET /api/library/components/:catalogue/:kind/:name`: an imported one. */

@@ -410,6 +410,12 @@ const FR: Readonly<Record<string, string>> = {
     'Retour',
   'Imported':
     'Importé',
+  'In another repository: %a':
+    'Dans un autre dépôt : %a',
+  'In another repository, already in your catalogues: %a':
+    'Dans un autre dépôt, déjà dans vos catalogues : %a',
+  'Add this repository as a catalogue':
+    'Ajouter ce dépôt comme catalogue',
   'Importing…':
     'Import…',
   'The import failed: %r. Nothing was put down.':
