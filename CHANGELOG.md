@@ -1380,3 +1380,7 @@ branch and that `test:plugins` is replayed after a red vitest run.
 ## v0.110.0
 
 - **The documentation follows the docs regime** — the product's documentation is now one page per subsystem (`docs/systemes/`: `socle`, `chat`, `pages`, `plugins`, `instance`, `outillage`), written in the present tense and capped in size per page; `.sdlc.yaml` declares the subsystems and the ceilings, and `ARCHITECTURE.md` is the short map. `DESIGN.md` is gone, its content moved into the subsystem pages. No change to the product's behaviour.
+
+## v0.111.0-adestia-bibliotheque.1
+
+The owner can now import a whole plugin from a catalogue in one gesture, see it under Imported, and remove it again in one block. A plugin published in several forms shows as a single line. Its skills and agent are placed in the active engine's folders with their links rewritten, pinned to a commit and repaired at startup. New screens: the catalogue browser, the component page and the catalogue manager; the old catalogue pop-in and item routes are gone. The agent can import and remove plugins too.
