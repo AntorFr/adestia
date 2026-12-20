@@ -162,7 +162,7 @@ Four levels play the same test names and write one JUnit report, `resultats.xml`
 - **One environment for vitest.** Every runner that plays vitest — `suite-attestee.sh`, `jouer.sh`,
   `rejouer.sh`, `suite-ecrans.sh` — sets the suite's variables on it, `BENCH_FULL_SWEEP=1
   ADESTIA_PATIENCE=4`: the full capture sweep of B-3 is played, never skipped, at every level that
-  reaches `bench-besoin.test.ts`; a guard of `bench/tests/` names the runner and the variable it
+  reaches `bench-besoin.test.ts`; a vitest guard of `packages/server/test/` names the runner and the variable it
   lacks (AD-rouge-31-1). A developer's `npx vitest run` leaves the sweep out.
 - **The declaration.** `.sdlc.yaml` `tests:` holds `commande`, `rapport`, `format`, `delai`,
   `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `socle_liste`

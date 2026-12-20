@@ -22,8 +22,8 @@ asked for « the same options as the suite »; the variable was forgotten, not d
 
 `jouer.sh`, `rejouer.sh` and `suite-ecrans.sh` run vitest with the environment of the suite's
 vitest step: `BENCH_FULL_SWEEP=1 ADESTIA_PATIENCE=4`. `scripts/niveaux.mjs fiche` already plays
-`suite-attestee.sh`, unchanged. A guard test (in `bench/tests/`, played by `npm test`'s
-neighbours as the other runner guards) reads the four scripts and fails when a vitest command of
+`suite-attestee.sh`, unchanged. A guard test (a vitest file of `packages/server/test/`, so played by `npm test`, the local level
+and the suite, like `rapport-etapes-besoin.test.ts` which reads the same scripts) reads the four scripts and fails when a vitest command of
 a partial runner lacks a variable that the suite's vitest step sets, naming the script and the
 variable: the next variable added to the suite cannot be forgotten in silence.
 
