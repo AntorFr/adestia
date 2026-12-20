@@ -133,6 +133,8 @@ export interface ResolvedComponent {
   /** Stored as `form`. */
   readonly form: string
   readonly members: readonly ResolvedMember[]
+  /** The chosen form's `dependencies`, as written (AD-dependances-1); read by `library-links.ts`. */
+  readonly dependencies?: unknown
 }
 
 /** A marketplace entry that lives in another repository (AD-52, AD-dependances-6): offered, never followed. */
@@ -144,10 +146,12 @@ interface ElsewhereEntry {
   readonly ref?: string
 }
 
-interface LibraryScan {
+export interface LibraryScan {
   readonly commit: string
   readonly components: readonly ResolvedComponent[]
   readonly elsewhere: readonly ElsewhereEntry[]
+  /** The `name` of each marketplace file of the catalogue (`name@marketplace` is searched by it). */
+  readonly marketplaces: readonly string[]
 }
 
 const SKIPPED_SEGMENTS = new Set(['node_modules', '.git'])
@@ -263,6 +267,15 @@ async function readElsewhere(tree: CatalogueTree): Promise<ElsewhereEntry[]> {
     }
   }
   return found
+}
+
+async function readMarketplaceNames(tree: CatalogueTree): Promise<string[]> {
+  const names: string[] = []
+  for (const marketplace of MARKETPLACES) {
+    const name = str((await readJson(tree, marketplace.path))?.name)
+    if (name !== undefined && !names.includes(name)) names.push(name)
+  }
+  return names
 }
 
 async function readForms(tree: CatalogueTree): Promise<Form[]> {
@@ -544,6 +557,7 @@ export async function scanLibrary(options: {
       root: chosen.root,
       form: chosen.id,
       members,
+      ...(chosen.spec.dependencies !== undefined ? { dependencies: chosen.spec.dependencies } : {}),
     })
   }
 
@@ -602,7 +616,12 @@ export async function scanLibrary(options: {
   }
 
   resolved.sort((a, b) => a.component.id.localeCompare(b.component.id))
-  return { commit: tree.commit, components: resolved, elsewhere: await readElsewhere(tree) }
+  return {
+    commit: tree.commit,
+    components: resolved,
+    elsewhere: await readElsewhere(tree),
+    marketplaces: await readMarketplaceNames(tree),
+  }
 }
 
 /** One component of a scan, by identity. */

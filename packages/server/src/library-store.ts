@@ -277,6 +277,22 @@ export class LibraryStore {
     })
   }
 
+  /**
+   * A task that holds the write chain from start to end (the pass of AD-dependances-3):
+   * nothing else reads or writes the store meanwhile. Inside, use `tx` only — a
+   * call to `read()` or `update()` would wait for this very task.
+   */
+  async exclusive<T>(
+    task: (tx: { read(): Promise<LibraryStoreFile>; write(store: LibraryStoreFile): Promise<void> }) => Promise<T>,
+  ): Promise<T> {
+    return this.#enqueue(() =>
+      task({
+        read: () => this.#load(),
+        write: (store) => this.#persist(store),
+      }),
+    )
+  }
+
   async #enqueue<T>(task: () => Promise<T>): Promise<T> {
     const next = this.#queue.then(task)
     this.#queue = next.catch(() => undefined)

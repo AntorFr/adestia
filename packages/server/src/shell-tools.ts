@@ -426,9 +426,15 @@ export class ShellToolsService {
     )
     tool(
       'library_import',
-      'Import one component of a catalogue into the workspace: its files are unpacked where the engine reads them, pinned to the commit just fetched. Refused when a file of the owner holds a name, or when it is already imported.',
+      'Import one component of a catalogue into the workspace: its files are unpacked where the engine reads them, pinned to the commit just fetched, and what it depends on is installed with it (the answer\'s `pass` says what). Importing a dependency that came by itself makes it yours. Refused when a file of the owner holds a name, or when it is already imported.',
       [catalogue, kind, name],
       (args) => library.import(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
+      'library_tree',
+      'Read the dependency tree of a component: what its plugin dependencies, its agents\' `skills:` and its skills\' `agent:` resolve to (present, yours, conflict, arrive, missing), and for an imported one what needs it. A component not yet imported gives the tree its import would bring.',
+      [catalogue, kind, name],
+      (args) => library.tree(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
     )
     tool(
       'library_remove',

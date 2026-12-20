@@ -129,3 +129,67 @@ export interface LibraryView {
   readonly hasToken: boolean
   readonly autoUpdate: boolean
 }
+
+/** A component by identity. */
+export interface LibraryRef {
+  readonly catalogue: string
+  readonly kind: LibraryComponentKind
+  readonly name: string
+}
+
+/** An owner's file that names or is named by a component (never installed, never rewritten). */
+export interface LibraryOwnerFile {
+  readonly path: string
+  readonly name: string
+  readonly kind: 'skill' | 'agent'
+}
+
+/**
+ * Where a link ends (AD-dependances-2): `present` an import holds it, `conflict`
+ * an owner's file holds the name and a catalogue offers it too, `yours` the
+ * owner's file alone, `arrive` a catalogue offers it (a preview, or what a pass
+ * is about to install), `missing` nothing can be placed.
+ */
+export type LibraryTreeState = 'present' | 'conflict' | 'yours' | 'arrive' | 'missing'
+
+/** Which declared link a node comes from. */
+export type LibraryLinkVia = 'dependencies' | 'skills' | 'agent'
+
+export interface LibraryTreeNode {
+  /** The kind of the link: `plugin` (`dependencies`), `skill` (`skills:`), `agent` (`agent:`). */
+  readonly kind: 'plugin' | 'skill' | 'agent'
+  readonly name: string
+  readonly state: LibraryTreeState
+  /** Only shown, never resolved. */
+  readonly version?: string
+  readonly via: LibraryLinkVia
+  /** The component the link resolved to (`present`, `arrive`). */
+  readonly component?: LibraryRef
+  /** The owner's file (`yours`, `conflict`). */
+  readonly file?: LibraryOwnerFile
+  /** The plugin the member was found in, when the link named a member. */
+  readonly inPlugin?: string
+  /** `not-offered`, `name-taken`, `deferred`, or the words of a failed installation. */
+  readonly reason?: string
+  /** Already on the path from the root: drawn once more, without children. */
+  readonly cycle?: boolean
+  readonly children: readonly LibraryTreeNode[]
+}
+
+/** What a pass did (AD-dependances-3). */
+export interface LibraryPass {
+  readonly installed: readonly LibraryRef[]
+  readonly removed: readonly LibraryRef[]
+  readonly conflicts: readonly LibraryPassLink[]
+  readonly missing: readonly (LibraryPassLink & { readonly reason: string })[]
+}
+
+export interface LibraryPassLink {
+  readonly kind: 'plugin' | 'skill' | 'agent'
+  readonly name: string
+  /** The component whose link it is. */
+  readonly from: LibraryRef
+}
+
+/** Who needs a component: an import whose link resolves to it, or an owner's file. */
+export type LibraryNeededBy = { readonly component: LibraryRef } | { readonly file: LibraryOwnerFile }

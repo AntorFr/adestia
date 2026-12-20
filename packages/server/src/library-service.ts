@@ -22,6 +22,8 @@ import type {
   LibraryComponentKind,
   LibraryImport,
   LibraryMember,
+  LibraryPass,
+  LibraryStoreFile,
 } from '@antorfr/adestia-schemas'
 
 import { findComponent, openTree, scanLibrary, type CatalogueTree, type Engine, type ResolvedComponent } from './library.js'
@@ -34,6 +36,7 @@ import {
   setCatalogue,
 } from './library-catalogues.js'
 import { landComponent, LibraryNameTaken, removeImport, repairImport, takenMembers } from './library-land.js'
+import { cameWith, countTree, LinkReader, neededBy, type PassEnv, settle, treeOf, World } from './library-pass.js'
 import type { LibraryStore } from './library-store.js'
 import { fetchSources, gitEnv } from './sources.js'
 
@@ -73,6 +76,8 @@ export class LibraryService {
   readonly #chains = new Map<string, Promise<unknown>>()
   readonly #counts = new Map<string, number>()
   readonly #partials = new Map<string, boolean>()
+  /** What the last pass could not place (« Introuvable », « En attente »); held in memory until the next pass. */
+  #unplaced: ReadonlyMap<string, string> = new Map()
 
   constructor(options: LibraryServiceOptions) {
     this.store = options.store
@@ -114,12 +119,15 @@ export class LibraryService {
       })
     }
     const imports = []
+    const world = this.#world(store)
     for (const entry of store.imports) {
       imports.push({
         ...entry,
         state: entry.commit === '' ? 'pin-unknown' : 'current',
         // One of its members has no landing on this engine: « Partiel sur ce moteur ».
         partial: await this.#partial(store.catalogues, entry),
+        dependencies: countTree(await treeOf(world, world.subjectOfImport(entry))),
+        cameWith: await cameWith(world, entry),
       })
     }
     return answer(200, { catalogues, imports })
@@ -164,6 +172,80 @@ export class LibraryService {
     } catch {
       return 0
     }
+  }
+
+  // ── dependencies ─────────────────────────────────────────────────────────
+
+  #passEnv(): PassEnv {
+    return {
+      workspaceRoot: this.#workspaceRoot,
+      engine: this.#engine,
+      cloneDir: (id) => this.cloneDir(id),
+      log: this.#log,
+    }
+  }
+
+  #world(store: LibraryStoreFile): World {
+    return new World(new LinkReader(this.#passEnv()), store, this.#unplaced)
+  }
+
+  /**
+   * The pass (AD-dependances-3), holding the store's write chain: what the links
+   * of the requested imports and of the owner's files offer is installed at the
+   * head each clone holds (nothing is fetched), and what nothing reaches any
+   * more is removed. `stopped` is the boot's ceiling.
+   */
+  async settle(reason: string, stopped?: () => boolean): Promise<LibraryPass> {
+    const unplaced = new Map<string, string>()
+    const pass = await this.store.exclusive((tx) => settle(this.#passEnv(), tx, unplaced, reason, stopped))
+    this.#unplaced = unplaced
+    return pass
+  }
+
+  /**
+   * A gesture (the preview, an import) may fetch the clone a declared catalogue
+   * lacks, so that its offers can be read; the pass itself never does. A catalogue
+   * that does not answer is left out, as it is everywhere.
+   */
+  async #ensureClones(): Promise<void> {
+    for (const declared of await this.store.catalogues()) {
+      if (await isDirectory(join(this.cloneDir(declared.id), '.git'))) continue
+      await this.#sync(declared, false)
+    }
+  }
+
+  /** `GET /api/library/catalogues/:id/components/:kind/:name`: one offer, with the tree it would bring. */
+  async preview(id: string, kind: string, name: string): Promise<Answer> {
+    const catalogue = await this.#catalogue(id)
+    if (!catalogue) return answer(404, { error: 'no such catalogue' })
+    if (!KINDS.has(kind)) return answer(404, { error: 'no such component in this catalogue' })
+    const synced = await this.#sync(catalogue, false)
+    if ('failure' in synced) return answer(502, { error: synced.failure })
+    const listed = await this.components(id)
+    const item = (listed.body as { components?: { name: string; kind: string }[] } | undefined)?.components?.find(
+      (candidate) => candidate.kind === kind && candidate.name === name,
+    )
+    if (!item) return answer(404, { error: 'no such component in this catalogue' })
+    await this.#ensureClones()
+    const world = this.#world(await this.store.read())
+    const subject = await world.subjectOfOffer(id, synced.commit, kind as LibraryComponentKind, name)
+    const tree = subject ? await treeOf(world, subject) : []
+    return answer(200, { catalogue: id, commit: synced.commit, ...item, tree })
+  }
+
+  /** The agent's `library_tree`: the import's tree and what needs it, or the offer's tree when not imported. */
+  async tree(catalogue: string, kind: string, name: string): Promise<Answer> {
+    const imported = await this.#importOf(catalogue, kind, name)
+    if (imported) {
+      const world = this.#world(await this.store.read())
+      return answer(200, {
+        tree: await treeOf(world, world.subjectOfImport(imported)),
+        neededBy: await neededBy(world, imported),
+      })
+    }
+    const previewed = await this.preview(catalogue, kind, name)
+    if (previewed.status !== 200) return previewed
+    return answer(200, { tree: (previewed.body as { tree: unknown }).tree })
   }
 
   // ── the clone ────────────────────────────────────────────────────────────
@@ -333,7 +415,10 @@ export class LibraryService {
       grouped.set(key, group)
     }
     const notLanded = (scanned?.members ?? []).filter((member) => member.landing !== undefined && 'reason' in member.landing)
+    const world = this.#world(await this.store.read())
     return answer(200, {
+      tree: await treeOf(world, world.subjectOfImport(imported)),
+      neededBy: await neededBy(world, imported),
       catalogue,
       kind: imported.kind,
       name: imported.name,
@@ -359,10 +444,22 @@ export class LibraryService {
     const catalogue = await this.#catalogue(catalogueId)
     if (!catalogue) return answer(404, { error: 'no such catalogue' })
     if (!KINDS.has(kind)) return answer(404, { error: 'no such component in this catalogue' })
-    if (await this.#importOf(catalogueId, kind, name)) return answer(409, { error: 'already-imported' })
+    const held = await this.#importOf(catalogueId, kind, name)
+    if (held?.mark === 'auto') {
+      // Asked for by the owner now: it stays when its parent goes (AD-dependances-3).
+      const promoted = await this.store.update((current) => {
+        const found = current.imports.find((entry) => entry.catalogue === catalogueId && entry.kind === kind && entry.name === name)
+        if (!found) return { store: current, result: undefined }
+        const next = { ...found, mark: 'requested' as const }
+        return { store: { ...current, imports: current.imports.map((entry) => (entry === found ? next : entry)) }, result: next }
+      })
+      if (promoted) return answer(200, { import: promoted, brokenLinks: [], pass: await this.settle('import') })
+    }
+    if (held) return answer(409, { error: 'already-imported' })
 
     const synced = await this.#sync(catalogue, true)
     if ('failure' in synced) return answer(502, { error: synced.failure })
+    await this.#ensureClones()
 
     const tree = await openTree(this.cloneDir(catalogueId), synced.commit)
     const scan = await scanLibrary({ tree, catalogue: catalogueId, engine: this.#engine() })
@@ -398,7 +495,7 @@ export class LibraryService {
       await removeImport(this.#workspaceRoot, landed.import)
       return answer(409, { error: 'already-imported' })
     }
-    return answer(201, { import: landed.import, brokenLinks: landed.brokenLinks })
+    return answer(201, { import: landed.import, brokenLinks: landed.brokenLinks, pass: await this.settle('import') })
   }
 
   /** `DELETE …`: every file of the lock goes (`?dependencies=` is not read here). */
@@ -441,8 +538,18 @@ export class LibraryService {
       }, ceilingMs)
       timer.unref()
     })
-    await Promise.race([all, ceiling])
+    await Promise.race([all.then(() => this.#settleAtBoot(state)), ceiling])
     clearTimeout(timer)
+  }
+
+  /** The pass after the re-landing, within the same ceiling: what is not done waits for the next boot. */
+  async #settleAtBoot(state: { stopped: boolean }): Promise<void> {
+    if (state.stopped) return
+    try {
+      await this.settle('boot', () => state.stopped)
+    } catch (error) {
+      this.#log(`library: dependencies not settled at boot — ${(error as Error).message}`)
+    }
   }
 
   async #relandAll(state: { stopped: boolean }): Promise<void> {

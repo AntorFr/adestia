@@ -16,6 +16,11 @@ export function registerLibrary(app: FastifyInstance, { library }: { readonly li
     sendAnswer(reply, await library.components(request.params.id)),
   )
 
+  app.get<{ Params: { id: string; kind: string; name: string } }>(
+    '/api/library/catalogues/:id/components/:kind/:name',
+    async (request, reply) => sendAnswer(reply, await library.preview(request.params.id, request.params.kind, request.params.name)),
+  )
+
   type Address = { Params: { catalogue: string; kind: string; name: string } }
   const path = '/api/library/components/:catalogue/:kind/:name'
 
