@@ -86,7 +86,7 @@ describe('what a login leaves behind', () => {
     expect(await tokens.subjects()).toEqual([])
     await tokens.remember('camille', 'refresh-1')
     await tokens.remember('invitee', 'refresh-2')
-    expect([...(await tokens.subjects())].sort()).toEqual(['invitee', 'camille'])
+    expect([...(await tokens.subjects())].sort()).toEqual(['camille', 'invitee'])
   })
 })
 

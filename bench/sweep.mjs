@@ -68,7 +68,9 @@ const SCREENS = [
   { id: 'E-9', name: 'settings', seed: 'base', route: '/settings', proof: '.adestia-prefs .adestia-tiles .adestia-tile' },
   { id: 'E-10', name: 'mcp', seed: 'base', route: '/settings/mcp', proof: '.adestia-prefs__page .adestia-tiles .adestia-tile' },
   { id: 'E-11', name: 'instructions', seed: 'base', route: '/settings/instructions', proof: '.adestia-prefs__page .adestia-filecard' },
-  { id: 'E-12', name: 'catalogues', seed: 'base', route: '/settings/instructions', open: click('button:text-matches("^Catalogues?$")'), proof: '.adestia-sheet .adestia-catalogues__list .adestia-filecard' },
+  { id: 'E-40', name: 'component', seed: 'base', route: '/settings/components/outils/plugin/atelier-bois', proof: '.adestia-component .adestia-members__group' },
+  { id: 'E-41', name: 'import-sheet', seed: 'base', route: '/settings/instructions', open: click('.adestia-igroup__actions .adestia-btn--accent'), proof: '.adestia-sheet .adestia-pick' },
+  { id: 'E-42', name: 'catalogues', seed: 'base', route: '/settings/instructions', open: catalogues, proof: '.adestia-sheet .adestia-catrow' },
   { id: 'E-13', name: 'delegations', seed: 'base', route: '/settings/delegations', proof: '.adestia-deleg .adestia-deleg__group .adestia-conversations__item' },
   { id: 'E-14', name: 'configuration', seed: 'config-writable', route: '/settings/config', proof: '.adestia-prefs__page :is(input, select, textarea)' },
   { id: 'E-15', name: 'cog-menu', seed: 'oidc', signedIn: true, open: click('.adestia-cog > button'), proof: '.adestia-cog__panel .adestia-cog__signout' },
@@ -119,6 +121,12 @@ async function sessionLost(page, { base }) {
     const real = await fetch(`${base}/api/instance`)
     await route.fulfill({ status: real.status, contentType: 'application/json', body: await real.text() })
   })
+}
+
+/** E-42: from the ⋯ menu of E-11, **Gérer les catalogues…**. */
+async function catalogues(page) {
+  await page.locator('.adestia-igroup__actions .adestia-menu-host button').first().click({ timeout: patient(10_000) })
+  await page.locator('[role=menuitem]').first().click({ timeout: patient(10_000) })
 }
 
 /** Types a word into the composer and sends it: the fake engine answers by script (bench/seed/_scripts.mjs). */

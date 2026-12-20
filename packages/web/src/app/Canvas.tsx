@@ -283,8 +283,12 @@ function SettingsScreen({
   settingsPage,
   fetchImpl,
   locale,
+  offline,
   t,
 }: CanvasProps & { readonly settingsPage: PrefsPage }) {
+  // A component's page climbs to Instructions; its member's file page, to the component.
+  const parts = settings?.item?.split('/') ?? []
+  const upFromComponent = parts.length > 3 ? `/settings/components/${parts.slice(0, 3).map(encodeURIComponent).join('/')}` : '/settings/instructions'
   return (
     <>
       {/* ONE step up, never a jump to the top. Two back controls
@@ -294,10 +298,22 @@ function SettingsScreen({
           reading as a bug. This is the survivor, so it has to be right
           at every depth. */}
       <BackButton
-        label={settings?.item !== undefined ? prefsTitle(settingsPage, t) : settingsPage === '' ? t('Home') : t('Settings')}
+        label={
+          settingsPage === 'components'
+            ? parts.length > 3
+              ? (parts[2] ?? '')
+              : t('Instructions')
+            : settings?.item !== undefined
+              ? prefsTitle(settingsPage, t)
+              : settingsPage === ''
+                ? t('Home')
+                : t('Settings')
+        }
         onClick={() => {
           location.hash =
-            settings?.item !== undefined
+            settingsPage === 'components'
+              ? upFromComponent
+              : settings?.item !== undefined
               ? `/settings/${settingsPage}`
               : settingsPage === ''
                 ? ''
@@ -318,6 +334,7 @@ function SettingsScreen({
         }}
         fetchImpl={fetchImpl}
         t={t}
+        offline={offline === true}
         {...(locale ? { locale } : {})}
       />
     </>

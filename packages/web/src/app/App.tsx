@@ -223,6 +223,7 @@ export function App({ fetchImpl: baseFetch = fetch }: { fetchImpl?: typeof fetch
       <Chat
         fetchImpl={fetchImpl}
         t={t}
+        locale={locale}
         onReady={(channel: {
           ask: (prompt: string) => void
           compose: (text: string) => void

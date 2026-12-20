@@ -177,10 +177,12 @@ describe('the socket — what an external-binary engine reaches through the brid
       result: { tools: { name: string; inputSchema: { required: string[] } }[] }
     }
     expect(list.result.tools.map((tool) => tool.name).sort()).toEqual([
+      'find_archived_conversations',
       'find_pages',
       'folder_settings',
       'new_id',
       'rename_conversation',
+      'unarchive_conversation',
     ])
     expect(
       list.result.tools.find((tool) => tool.name === 'rename_conversation')?.inputSchema.required,

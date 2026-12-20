@@ -1,8 +1,11 @@
 /** The conversation list: every conversation, with the dot the tab strip uses. */
 
-import { Icon } from '../app/Icon.js'
-import { EmptyState, Failure, Loading } from '../app/ui/index.js'
+import { useState } from 'react'
 
+import { Icon } from '../app/Icon.js'
+import { Button, EmptyState, Failure, Loading } from '../app/ui/index.js'
+
+import { ArchivedView } from './ArchivedView.js'
 import { StatusDot } from './StatusDot.js'
 
 import type { ConversationMeta } from './conversations.js'
@@ -17,6 +20,12 @@ export interface ConversationListProps {
   readonly dotOf: (id: string, meta?: ConversationMeta) => TabDot
   readonly openConversation: (id: string) => void
   readonly archive: (id: string) => Promise<void>
+  /** Reads the live list again (on the way back from the archived view). */
+  readonly refreshList: () => Promise<void>
+  /** Changes at every turn's end: an open archived view reads again. */
+  readonly turnEnds: number
+  readonly fetchImpl: typeof fetch
+  readonly locale?: string | undefined
   readonly t: (key: string) => string
 }
 
@@ -28,8 +37,14 @@ export function ConversationList({
   dotOf,
   openConversation,
   archive,
+  refreshList,
+  turnEnds,
+  fetchImpl,
+  locale,
   t,
 }: ConversationListProps) {
+  const [showArchived, setShowArchived] = useState(false)
+
   // Rows (and the empty state) only exist once the list answered: loading and
   // empty never show together, and a Retry never leaves old rows beside Loading.
   if (state.status === 'loading') return <div className="adestia-conversations"><Loading t={t} /></div>
@@ -37,8 +52,21 @@ export function ConversationList({
     return <div className="adestia-conversations"><Failure message={state.error} onRetry={retry} t={t} /></div>
   }
   if (state.status === 'denied') return null
+  if (showArchived) {
+    return (
+      <ArchivedView
+        fetchImpl={fetchImpl}
+        locale={locale}
+        back={() => setShowArchived(false)}
+        refreshList={refreshList}
+        turnEnds={turnEnds}
+        t={t}
+      />
+    )
+  }
   return (
-      <ul className="adestia-conversations">
+    <div className="adestia-conversations">
+      <ul className="adestia-conversations__rows">
         {conversations.length === 0 && <li className="adestia-conversations__empty"><EmptyState icon="list" text={t('No conversation yet.')} /></li>}
         {conversations.map((meta) => (
           <li key={meta.id}>
@@ -68,5 +96,13 @@ export function ConversationList({
           </li>
         ))}
       </ul>
+      {/* Not counted: knowing whether anything is archived would cost a read
+          the list does not need. */}
+      <div className="adestia-conversations__foot">
+        <Button variant="ghost" small icon="archive" onClick={() => setShowArchived(true)}>
+          {t('Archived conversations')}
+        </Button>
+      </div>
+    </div>
   )
 }

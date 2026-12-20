@@ -1,0 +1,131 @@
+/**
+ * The library's wire and store shapes (AD-plugin-7): what `D/instruction-catalogues.json`
+ * holds at schema 2, and what a scan finds in a catalogue. Fields follow
+ * `docs/donnees.md`, « What `adestia-bibliotheque` changes ».
+ */
+
+export type LibraryComponentKind = 'plugin' | 'skill' | 'agent' | 'instruction'
+export type LibraryMemberKind = 'skill' | 'agent' | 'rule' | 'companion'
+
+/** A declared repository. `token` stays on the server. */
+export interface LibraryCatalogue {
+  readonly id: string
+  readonly repo: string
+  readonly ref: string
+  readonly token?: string
+  /** Install updates by itself (AD-47). */
+  readonly autoUpdate: boolean
+}
+
+/**
+ * Why a member has no landing on this engine (AD-plugin-7): the server gives the
+ * code, the web holds the text.
+ */
+export type LibraryLandingReason =
+  | 'codex-incompatible'
+  | 'codex-no-targeted-rule'
+  | 'no-rule-zone'
+  | 'name-taken'
+
+/** What a member does on this engine: a path, or the reason it has none. */
+export type LibraryLanding =
+  | { readonly path: string }
+  | { readonly reason: LibraryLandingReason }
+
+/** A part of a component, computed by the scan (never stored). */
+export interface LibraryMember {
+  readonly kind: LibraryMemberKind
+  readonly name: string
+  readonly originPath: string
+  readonly landing?: LibraryLanding
+}
+
+/** What a scan finds in a catalogue at a commit (computed, never stored). */
+export interface LibraryComponent {
+  /** `<catalogue>/<kind>/<name>` */
+  readonly id: string
+  readonly name: string
+  readonly kind: LibraryComponentKind
+  readonly forms: readonly string[]
+  readonly version?: string
+  readonly description?: string
+  readonly members: readonly LibraryMember[]
+  readonly requires: readonly string[]
+  readonly programs: readonly { readonly server: string }[]
+  readonly hooks: readonly string[]
+}
+
+/** One landed file. */
+export interface LibraryLockEntry {
+  readonly file: string
+  readonly member: string
+  readonly kind: LibraryMemberKind
+  readonly originPath: string
+  readonly landedAt: string
+  readonly sha256: string
+  readonly rewritten: boolean
+}
+
+export interface LibraryProgram {
+  readonly server: string
+  readonly sha256: string
+}
+
+export interface LibraryLastChange {
+  readonly commit: string
+  readonly added: readonly string[]
+  readonly changed: readonly string[]
+  readonly removed: readonly string[]
+  readonly dependenciesGained: readonly string[]
+  readonly dependenciesLost: readonly string[]
+  readonly at: string
+}
+
+/** What a catalogue's component brought in; stored. */
+export interface LibraryImport {
+  readonly catalogue: string
+  readonly name: string
+  readonly kind: LibraryComponentKind
+  /** The pin: 40 hex, or empty (« Pin inconnu »). */
+  readonly commit: string
+  readonly importedAt: string
+  readonly form: string
+  readonly mark: 'requested' | 'auto'
+  readonly lock: readonly LibraryLockEntry[]
+  readonly description: string
+  readonly programs: readonly LibraryProgram[]
+  readonly checkedAt?: string
+  readonly upstream: 'present' | 'missing'
+  readonly lastChange?: LibraryLastChange
+  readonly seenAt?: string
+}
+
+/** A pending update, stored beside the import, keyed `<catalogue>/<kind>/<name>`. */
+export interface LibraryCandidate {
+  readonly commit: string
+  readonly checkedAt: string
+  readonly added: readonly string[]
+  readonly changed: readonly string[]
+  readonly removed: readonly string[]
+  readonly arrive: readonly string[]
+  readonly leave: readonly string[]
+  readonly programs: readonly string[]
+  readonly conflicts: readonly string[]
+}
+
+/** The whole store at schema 2. */
+export interface LibraryStoreFile {
+  readonly schema: 2
+  readonly catalogues: readonly LibraryCatalogue[]
+  readonly imports: readonly LibraryImport[]
+  readonly candidates: Readonly<Record<string, LibraryCandidate>>
+}
+
+/** A catalogue as the browser sees it: the token is reported, never returned. */
+export interface LibraryView {
+  readonly id: string
+  readonly repo: string
+  readonly ref: string
+  readonly hasToken: boolean
+  readonly autoUpdate: boolean
+}

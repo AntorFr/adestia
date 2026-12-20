@@ -81,9 +81,13 @@ Outside `packages/`:
 - **Frontmatter** — `frontmatter.ts` (`splitFrontmatter` delegates fences to `content`; `parseFrontmatter` and `field` keep the server's shallow scalar reader, AD-7, AD-25 d).
 - **Instructions and skills** — `skills.ts` (`collectSkills`, `deliverSkills`,
   `deliverAgents`, `MANAGED_MARKER`, `stamped`), `instructions.ts`,
-  `routes/instructions.ts`, `instruction-catalogues.ts` (scan, `copyMarkedTree`),
-  `instruction-catalogues-store.ts`, `instruction-catalogues-refresh.ts`,
-  `routes/instruction-catalogues.ts`.
+  `routes/instructions.ts`, `instruction-catalogues.ts` (scan helpers),
+  and the library (`adestia-bibliotheque-plugin`, AD-plugin-1 to 9): `library.ts` (scan by
+  manifests then by shape, components, members), `library-land.ts` (landing, link rewriting,
+  lock), `library-store.ts` (`instruction-catalogues.json` at schema 2, migration),
+  `library-catalogues.ts` (clones, fetch at a commit), `library-service.ts` (import, remove,
+  boot re-landing), `routes/library.ts` (`/api/library…`), `routes/instruction-catalogues.ts`
+  (declare, `autoUpdate`, remove a catalogue; the item routes are gone).
 - **Pages, files, stores, watch** — `stores.ts` (`resolveStores`, `pagesService`,
   `foreignRoots`), `pages.ts` (`titleOf`, `revisionOf`, `safePagePath`), `routes/pages.ts` (`registerPages`),
   `files.ts` (`kindOf`, `attachmentsOf`), `routes/files.ts` (`registerFiles`), `watch.ts`
@@ -93,7 +97,7 @@ Outside `packages/`:
   `config/types.ts`, `config/values.ts`, `settings-file.ts`, `routes/settings.ts`,
   `routes/restart.ts`, `routes/instance.ts` (`/api/instance`, `buildVersion`).
 - **Attachments** — `attachments.ts` (`AttachmentInbox`, `inboxDir`), `routes/upload.ts`.
-- **Shell tools** — `shell-tools.ts` (`ShellToolsService`: `rename_conversation`, `new_id`,
+- **Shell tools** — `shell-tools.ts` (`ShellToolsService`: `rename_conversation`, `find_archived_conversations`, `unarchive_conversation`, `new_id`,
   `find_pages`, `folder_settings`, unix socket plus bridge script).
 - **PWA** — `webmanifest.ts` (`baseManifest`, `mergeSkinManifest`, `withInstanceName`),
   served by `static.ts`.
@@ -108,7 +112,7 @@ Outside `packages/`:
   `ScreenEdges.tsx` (phone handles), `BackButton.tsx`; `Home` composes `Brief` and `Domains`.
   `paths.ts` holds path naming/index rules, `request.ts` the injected request helpers;
   `Problems.tsx`, skin slot (`skin.ts`, `SkinSlot.tsx`), `i18n.ts`, `tokens.css`, `shell.css`.
-- `chat/` — `Chat.tsx` wires `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx` and
+- `chat/` — `Chat.tsx` wires `ChatHeader.tsx`, `TabStrip.tsx`, `ConversationList.tsx` (and its archived view `ArchivedView.tsx`) and
   `Thread.tsx` (`Bubble.tsx`, `CopyBox.tsx` the copy box of a `copy` fence, `StatusDot.tsx`); `ModelPicker.tsx`, `ContextPill.tsx`,
   `Composer.tsx` (uploads and fold; `paste-table.ts` turns pasted spreadsheet cells into a Markdown table), `AskPrompt.tsx`, `Signatures.tsx` (shared sheet).
   `useConversations.ts` holds the open-store, turn and tab-action hooks; `conversations.ts`
@@ -1921,7 +1925,7 @@ Each target: what, where, why it costs, the tranche that owns it, and its outcom
 | R-3 | `start()` (464 lines) and `buildApp` (287 lines) mix concerns; `TurnLimiter`, `runUnattended`, inline `/api/delegations` routes and the `adestiaRunTurn` monkey-patch live in `app.ts`; routes registered both from `routes/` and top-level files (`pages.ts`, `mcp-routes.ts`, `static.ts`, `files.ts`, `watch.ts`, `callback.ts`) | no single place says what is mounted | serveur | closed: every route is registered from `routes/`; the top-level files keep only their helpers (`mcp-routes.ts` is gone); `app.ts` mounts, `turn-limiter.ts` and `unattended.ts` hold the rest; `start()` is named stages, order pinned by `start-order.test.ts` |
 | R-4 | `field()` duplicated in `instruction-catalogues.ts` and `instructions.ts`; `routes/instruction-catalogues.ts` `sourceOf` / `fetchClone` / `cacheDir` duplicate `catalogueSource` / `fetchCatalogueClone` / `catalogueClone` of `instruction-catalogues-refresh.ts` | pure extraction, behaviour kept | serveur | closed: `field()` once in `frontmatter.ts`; the catalogue route calls the refresh module |
 | R-5 | `pages.ts` doubles as a frontmatter library for `instructions.ts`, `instruction-catalogues.ts`, `schedule.ts`, `shell-tools.ts` | a route module as a dependency; move without changing the parser (AD-7) | serveur | closed: `server/src/frontmatter.ts`, bodies untouched; the CRLF divergence stays (AD-7) |
-| R-6 | Dead interface removed; test-only helpers removed from production indexes; remaining public types, test imports and boot entry points named below | surface limited to its consumers | serveur | closed: `node scripts/unused-exports.mjs` recounted at 151 entries (from 178 at design time: the Codex usage alias, the splitFrontmatter move and the rows whose behaviour a public function reaches, now tested through it, being the difference), all named below; every remaining internal-export row carries its reason |
+| R-6 | Dead interface removed; test-only helpers removed from production indexes; remaining public types, test imports and boot entry points named below | surface limited to its consumers | serveur | closed: `node scripts/unused-exports.mjs` recounted at 157 entries (from 178 at design time: the Codex usage alias, the splitFrontmatter move and the rows whose behaviour a public function reaches, now tested through it, being the difference), all named below; every remaining internal-export row carries its reason |
 | R-7 | Comments pointing to absent documents: `technique.md` (server sources and tests), `ATELIER-3.md` (`plugins/atelier/web`), `PARCOURS.md` and "D44 côté cerveau" (`plugins/parcours/web`) | dead references | serveur (server), plugins (plugins) | server: closed; plugins: closed — no comment under `plugins/` names `ATELIER-3.md`, `PARCOURS.md` or "D44 côté cerveau" any more (`git grep` finds none) |
 | R-8 | `eslint.config.js` claims floating promises and thrown-away errors are caught, which its rules cannot do (no type-aware rule, `caughtErrors: 'none'`); `plugins/` not linted; lint not in CI | a claim the gate does not keep | serveur (CI, claim), plugins (plugins lint) | server: closed — claim rewritten, `npm run lint` in CI; plugins: closed — `npm run lint` (`eslint packages plugins`) covers `plugins/` and is clean |
 | R-9 | Test support rewritten per file: the fake `Driver` in 10 test files, `git()` in 5, `mkdtemp` in 39 | each new test copies one | tests | closed: `packages/server/test/support/` holds the three, and every file that rewrote them imports them |
@@ -1979,7 +1983,7 @@ rules. The server outcomes above are filled.
   qualifier consume its first name. Tests, `bin/`, bench scripts, plugins and computed
   module paths are outside the graph: check their runtime uses before removing a hit.
 
-  The final inventory is **151** entries: public contract types below,
+  The final inventory is **157** entries: public contract types below,
   test-only exports retained under the R-6 arbitration, and the boot entry points.
   `content`'s `splitFrontmatter` now has a production importer through its index
   (AD-25 d); the Codex usage alias is removed (AD-26). No measurement rule or test was changed.
@@ -1990,7 +1994,7 @@ rules. The server outcomes above are filled.
   |---|---|
   | `packages/content/src/index.ts` | `AttributeSpec`, `BlockClaim`, `BlockContent`, `BlockContext`, `ColumnEntry`, `ColumnType`, `DiagnosticSeverity`, `FieldGroup`, `FieldKind`, `FrontmatterRead`, `Reference`, `Resolution` |
   | `packages/drivers/src/index.ts` | `ArmedToken`, `ArmingFlow`, `AuthMode`, `AuthPrompt`, `AuthSource`, `AuthState`, `AuthStatus`, `Capability`, `ClaudeCodeOptions`, `CodexDriverOptions`, `ConformanceIssue`, `ContentBlock`, `CopilotDriverOptions`, `ExchangeOptions`, `McpOAuth`, `McpServerConfig`, `McpServerHealth`, `ModelInfo`, `ModelUsageEntry`, `OAuthFlowOptions`, `PendingAsk`, `Pkce`, `QueryFn`, `QueryHandle`, `QueryParams`, `QuotaReport`, `QuotaWindow`, `RawMessage`, `SdkMessage`, `ShellToolParam`, `SignatureRequest` |
-  | `packages/schemas/src/index.ts` | `PluginBlockAttribute`, `PluginKind`, `PluginMcpServer`, `PluginTile`, `SettingGroup`, `SettingKind`, `SettingSource`, `ValidationIssue` |
+  | `packages/schemas/src/index.ts` | `LibraryLastChange`, `PluginBlockAttribute`, `PluginKind`, `PluginMcpServer`, `PluginTile`, `SettingGroup`, `SettingKind`, `SettingSource`, `ValidationIssue` |
   | `packages/server/src/index.ts` | `ActivationConfig`, `AdestiaConfig`, `AgentFile`, `AppDependencies`, `ArmingFlow`, `AttachmentLimits`, `AttachmentOwner`, `AttachmentsConfig`, `AuthConfig`, `AuthMode`, `AuthOutcome`, `ClockOptions`, `Conversation`, `ConversationMeta`, `DelegationPort`, `DiscoveredPlugin`, `DiscoveredSkin`, `DiscoveryProblem`, `DriverConfig`, `ExtensionSource`, `ExtensionsConfig`, `FileKind`, `FilesOptions`, `HostProblem`, `Identity`, `Job`, `JobSeed`, `JobState`, `JsonRpcRequest`, `LoginState`, `McpConfig`, `McpDependencies`, `McpInConfig`, `McpServer`, `McpServerConfig`, `McpServerView`, `McpSource`, `McpTool`, `MissionPaths`, `OidcConfig`, `PageContent`, `PageInfo`, `PagesOptions`, `PermissionsConfig`, `PluginApiContext`, `PluginDiscovery`, `PluginPayload`, `ProxyAuthConfig`, `RequestLike`, `ScheduleConfig`, `ScheduleState`, `ScheduledNote`, `ScreenView`, `SessionPayload`, `SignaturesConfig`, `SkillAsset`, `SkillFile`, `SkinPayload`, `StartOptions`, `StartedInstance`, `StaticOptions`, `StoredAttachment`, `StoredMessage`, `StoredSecret`, `WatchConfig`, `WorkspaceConfig`, `WorkspaceFile` |
 
   Internal exports kept for their tests, one reason per row (the index export of `isKnownBlock` is also
@@ -2013,6 +2017,8 @@ rules. The server outcomes above are filled.
   | `packages/server/src/config.ts` | `DEFAULT_SESSION_TTL_MS` | `packages/server/test/auth.test.ts`, `packages/server/test/oidc-routes.test.ts`, `packages/server/test/oidc.test.ts` | default value the auth and OIDC tests compare cookie lifetimes against |
   | `packages/server/src/introduction.ts` | `CONTRACT_NAME` | `packages/server/test/introduction.test.ts` | contract name the test compares the generated text against |
   | `packages/server/src/io.ts` | `inFlight` | `packages/server/test/io.test.ts` | in-flight write counter the test observes directly |
+  | `packages/server/src/instruction-catalogues.ts` | `CatalogueItem`, `materializeItem`, `scanCatalogue`, `withdrawItem` | `packages/server/test/instruction-catalogue-materialize.test.ts`, `packages/server/test/instruction-catalogue-materialize-links.test.ts`, `packages/server/test/instruction-catalogue-materialize-review.test.ts`, `packages/server/test/instruction-catalogues.test.ts`, `packages/server/test/catalogues-ensemble.test.ts` | the copy and scan primitives the library lands on (`library-land.ts` imports `materializeItem`); the routes no longer reach the others, and their tests pin the copy rules on a folder |
+  | `packages/server/src/library-store.ts` | `LibrarySchemaError` | `packages/server/test/library-store.test.ts` | the error a store at an unknown schema throws; the test asserts the class |
   | `packages/server/src/mcp-store.ts` | `MCP_MASK` | `packages/server/test/mcp-servers.test.ts` | mask value the test compares stored and listed secrets against |
   | `packages/server/src/oidc.ts` | `identityFrom`, `isAllowed` | `packages/server/test/oidc.test.ts` | pure claim-to-identity and allow-list rules pinned on claims; the flow needs a live provider |
   | `packages/server/src/routes/watch.ts` | `EventsOptions` | `packages/server/test/watch.test.ts` | type of the options the watch test builds |
@@ -2604,7 +2610,7 @@ uses; `scripts/niveaux.mjs` is already there), so a branch cannot lighten what p
 
 ## Decisions of adestia-bibliotheque
 
-Framing of 2026-12-17, revised the same day after the owner's review session (every `Q` below is closed; his message in the epic's discussion is the reference list). It lives in `docs/parcours.md` B-42 to B-53, P-25 to P-29; `docs/ecrans.md` E-11 (redone), E-40 to E-42; `docs/donnees.md` › What `adestia-bibliotheque` changes; the mockup `docs/maquettes/bibliotheque.html` (redrawn in session, it replaces the first one; the sketch of three forms is withdrawn). It supersedes the DESIGN.md entry « Instruction catalogues: items copied from a git repository, never linked » on three points: the unit is a component, a restart no longer re-copies the head of the ref, and an upstream update shows before it lands (or lands by the catalogue's own setting); and it qualifies « a copy identical to its origin » — the two mechanical differences kept are the rewritten links (AD-46) and the `paths:`→`applyTo` key of a rule (AD-49); translating an agent's format is not among them (AD-53). **Words.** On screen: *catalogue*, *component*, *plugin*, *skill*, *agent*; never « package ». « Plugin » keeps its two meanings (an Adestia extension, E-37; a plugin imported from a catalogue, E-11). In this document « component » is the unit, of kind `plugin`, `skill` or `agent`; the code may say `Component`. Facts measured in this repository: the scan knows three kinds (`skill`, `agent` = `<name>.agent.md` with `name` and `description`, root `instruction`) (`instruction-catalogues.ts`); `codex-cli` declares `.codex/skills` (measured on 0.154.0) and `.agents/skills`, no agent zone; `copilot-cli` reads `.github/agents` as a zone without `agentsPath`; no driver declares rules, hooks, plugins or MCP files; `authorityPaths()` is described in DESIGN.md and does not exist in code. Facts read in the engines' documentation on 2026-12-17: Codex reads skills from `.agents/skills` only and project agents from `.codex/agents/<name>.toml`; Claude plugin `dependencies` resolve semver ranges over tags `<plugin>--v<semver>`; Copilot CLI reads Agent Plugins 1.0 and 1.1 manifests, `.github/plugin/` and `.claude-plugin/`; no Claude page says it reads a root Agent Plugins `plugin.json` (measured by the real run of the first tranche, `adestia-bibliotheque-plugin`, which writes the result here with the version; the measurement wins). Catalogues are named generically: this repository is public.
+Framing of 2026-12-17, revised the same day after the owner's review session (every `Q` below is closed; his message in the epic's discussion is the reference list). It lives in `docs/parcours.md` B-42 to B-53, P-25 to P-29; `docs/ecrans.md` E-11 (redone), E-40 to E-42; `docs/donnees.md` › What `adestia-bibliotheque` changes; the mockup `docs/maquettes/bibliotheque.html` (redrawn in session, it replaces the first one; the sketch of three forms is withdrawn). It supersedes the DESIGN.md entry « Instruction catalogues: items copied from a git repository, never linked » on three points: the unit is a component, a restart no longer re-copies the head of the ref, and an upstream update shows before it lands (or lands by the catalogue's own setting); and it qualifies « a copy identical to its origin » — the two mechanical differences kept are the rewritten links (AD-46) and the `paths:`→`applyTo` key of a rule (AD-49); translating an agent's format is not among them (AD-53). **Words.** On screen: *catalogue*, *component*, *plugin*, *skill*, *agent*; never « package ». « Plugin » keeps its two meanings (an Adestia extension, E-37; a plugin imported from a catalogue, E-11). In this document « component » is the unit, of kind `plugin`, `skill` or `agent`; the code may say `Component`. Facts measured in this repository: the scan knows three kinds (`skill`, `agent` = `<name>.agent.md` with `name` and `description`, root `instruction`) (`instruction-catalogues.ts`); `codex-cli` declares `.codex/skills` (measured on 0.154.0) and `.agents/skills`, no agent zone; `copilot-cli` reads `.github/agents` as a zone without `agentsPath`; no driver declares rules, hooks, plugins or MCP files; `authorityPaths()` is described in DESIGN.md and does not exist in code. Facts read in the engines' documentation on 2026-12-17: Codex reads skills from `.agents/skills` only and project agents from `.codex/agents/<name>.toml`; Claude plugin `dependencies` resolve semver ranges over tags `<plugin>--v<semver>`; Copilot CLI reads Agent Plugins 1.0 and 1.1 manifests, `.github/plugin/` and `.claude-plugin/`; no Claude page says it reads a root Agent Plugins `plugin.json` — without object here: Adestia unpacks and copies, so no engine ever reads a plugin manifest (owner, 2026-12-18: no real run, no engine credential in a pod). Catalogues are named generically: this repository is public.
 
 ### AD-45 — The component is the unit of import, read from manifests first
 A scan yields **components** of four kinds: `plugin` (with its member skills, agents and rules), `agent` (with the companion files its body reaches), `skill`, and `instruction` (a lone instruction or rule, as the scan already knows it). Readers, in order: marketplaces (`.claude-plugin/marketplace.json`, `.github/plugin/marketplace.json`, `.agents/plugins/marketplace.json`: their entries with a relative source); plugin manifests (Agent Plugins `plugin.json` with its `$schema`, `.claude-plugin/plugin.json`, `.github/plugin/plugin.json` and the legacy `plugin.json`, `.codex-plugin/plugin.json`); then, for files no manifest claimed, file shape (a `SKILL.md` folder; an agent — `<name>.agent.md`, or a `.md` with `name` and `description` under an `agents/` folder). A lone root `CLAUDE.md`/`AGENTS.md` or a lone rule stays a component of kind `instruction` (owner, 22:09: « plugins, skills and agents seuls » meant *isolated*, not *only*): it lands as today (a single-file zone only if absent, a rule in the rule zone where the engine has one), under Imported, with the same rules as the others — name held (AD-54), pin, update, removal — and no dependency; a plugin's own rules land as its members (AD-49). An agent's companions are the files its body reaches by relative markdown links (transitively, inside the repository, never through a link file). Two manifests naming the same plugin in one repository are **forms** of one component (the packaged trees an outillage generates and the canonical one): the form landed is the one of the active engine, else the canonical sources. A member's identity is `(kind, name)`; the component's identity is `(catalogue, kind, name)` (a canonical agent and the plugin of the same name are two components). Two components that would land the same member `(kind, name)` **share** it when the bytes are the same (each reaches it: removing one keeps it); with different bytes the second is refused like a name held by an owner's file (AD-54, state Conflit; the sheet says « Y apporte déjà n, dans une autre version : retirez Y d'abord »). The landed file belongs to the first component that landed it, which re-lands and repairs it at boot; the other only reaches it. An update that would change a shared member's bytes while another component holds it is blocked like AD-54 (« X partage n avec Y »), an automatic one waits. (Forms of one plugin are one component: their differing bytes never meet.)
@@ -2615,7 +2621,7 @@ A scan yields **components** of four kinds: `plugin` (with its member skills, ag
 ### AD-46 — Components are unpacked into the engine's zones; companions live outside every zone
 **Unpack**, not mount (owner, Q1). Adestia copies the files itself: skills, agents and a plugin's rules land in the zones the active driver declares, stamped with `MANAGED_MARKER`; an agent's companions land in `<workspace>/.adestia/library/<catalogue>/<component>/<origin path>` (a folder no driver declares; Copilot takes any front-mattered `.md` under `.github/agents/` at any depth for an agent, measured by the brief on 1.0.118), and every link of a landed member is **rewritten** to reach them, **including links to a plugin's shared files** (`${CLAUDE_PLUGIN_ROOT}/scripts/x.sh` becomes the path of the landed copy). Provenance stays out of the copy (joined from the store); a rewritten link is the one deliberate difference from the origin, recorded per file in the lock (AD-47).
 *Rejected*: mounting the plugin through the engine (`--plugin-dir`, a Codex local marketplace plus `[plugins."name@mkt"]`): three mechanisms, invisible to E-11, and Codex has no documented install outside the interactive `/plugins`.
-*Reversed if* the real run per engine, kept at the first tranche, shows that a twenty-skill plugin collides with existing names so often that the engine's namespace is needed, or that an unpacked agent does not reach its rewritten companions on one engine.
+*Reversed if* an owner's instance shows that a twenty-skill plugin collides with existing names so often that the engine's namespace is needed, or that an unpacked agent does not reach its rewritten companions on one engine. *Decision (owner, 2026-12-18)*: no real run per engine in the tranches, and no engine credential in a pod — Adestia only copies files; the proof is on the files: each file lands where the engine's documentation says the engine reads it (the page cited in the driver, with the date it was read), and each rewritten link leads to a file that exists. A check by hand on an instance after delivery stays possible if the owner wants it.
 
 ### AD-47 — Each import is pinned; boot re-lands the pin; Adestia looks for updates itself and installs only where the catalogue says so
 The store keeps, per import, the commit it was landed from and a **lock**: each landed file with its sha-256 (after rewriting) and its origin path. Boot re-lands from the pinned commit (the pass of AD-48 then settles dependencies; apart from it and from an automatic update, nothing moves) (fetched by SHA if the clone lacks it; a repository that does not answer leaves yesterday's files, 20 s ceiling kept) and repairs a drifted file. **Looking** (owner, Q3): Adestia fetches every catalogue's ref **at boot and once a day** (a server timer), compares with the lock, keeps an **update candidate** and marks the component « Mise à jour disponible »; the menu still has **Check for updates** for a look on demand. Each catalogue has the setting **Install updates automatically** (`autoUpdate`), **off by default**, set when the catalogue is added and changed in the Catalogues window. With it off nothing moves unseen. *Differs from the brief* (« an update shows before it applies »): with it on, the update shows after, as « Mis à jour » and what changed (the owner's Q3). With it on, the candidate is applied by the **same pass** as a gesture (AD-48): the component shows the pill « Mis à jour » until its page is opened, and the page says what changed (`lastChange`, kept until seen). An update announces **« + arrives / − leaves »** for members and for dependencies before it applies (example drawn: a new version of a style plugin brings a git-conventions plugin). **Apply** re-lands at the new commit and moves the pin, as one store write after the files (a failure leaves the old pin and re-lands it).
@@ -2638,9 +2644,10 @@ There are **no counters** (they break on cycles); reachability from the roots is
 *Reversed if* a catalogue relies on version ranges that pick different components for two dependents: then a resolver over tags (out of scope today).
 
 ### AD-49 — The drivers declare every zone the three engines read, by kind
-`instructionZones()` gains the kind `rule` and agent zones: `claude-code` — skills `.claude/skills`, agents `.claude/agents/<n>.md`, rules `.claude/rules/<n>.md` (`paths:`); `copilot-cli` — skills `.github/skills`, agents `.github/agents/<n>.agent.md` (and `agentsPath`), rules `.github/instructions/<n>.instructions.md` (`applyTo`); `codex-cli` — skills `.agents/skills` (`.codex/skills` kept readable for what exists, no longer written (measured on the pinned Codex by the first tranche, `adestia-bibliotheque-plugin`; the measurement wins)), **no agent zone for a Markdown agent** (AD-53). A plugin's rule landed on Copilot gets `applyTo` from `paths:` and back (a mechanical key rename, recorded in the lock); Codex has no targeted rule: the member is shown with its reason and not landed.
+`instructionZones()` gains the kind `rule` and agent zones: `claude-code` — skills `.claude/skills`, agents `.claude/agents/<n>.md`, rules `.claude/rules/<n>.md` (`paths:`); `copilot-cli` — skills `.github/skills`, agents `.github/agents/<n>.agent.md` (and `agentsPath`), rules `.github/instructions/<n>.instructions.md` (`applyTo`); `codex-cli` — skills `.agents/skills` (`.codex/skills` kept readable for what exists, no longer written; Codex documents `.agents/skills` as its repository skill location, https://developers.openai.com/codex/skills), **no agent zone for a Markdown agent** (AD-53). A plugin's rule landed on Copilot gets `applyTo` from `paths:` and back (a mechanical key rename, recorded in the lock); Codex has no targeted rule: the member is shown with its reason and not landed.
 *Rejected*: concatenating rules into `AGENTS.md` for Codex.
-*Reversed if* the pinned engines read another place than documented: the measured one wins, written in the driver with its version.
+**Each zone a driver writes cites its source in the driver**, beside its declaration: the engine's documentation page and the date it was read — the page's version: the image pins no engine (an operator adds his CLI), so no binary version is cited, and no binary is run. Only the zones a driver **writes** cite (`.codex/skills`, read and no longer written, does not). The three new places follow these pages: Codex skills `.agents/skills` (https://developers.openai.com/codex/skills), Claude rules `.claude/rules/<n>.md` with `paths:` (https://code.claude.com/docs/en/memory), Copilot CLI rules `.github/instructions/<n>.instructions.md` with `applyTo` (https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions); skills and agents on Claude and Copilot are the places Adestia already writes, cited the same way: Claude skills `.claude/skills` (https://code.claude.com/docs/en/skills), Claude agents `.claude/agents` (https://code.claude.com/docs/en/sub-agents), Copilot CLI skills `.github/skills` (https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills), Copilot CLI agents `.github/agents` (https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents).
+*Reversed if* an engine's documentation moves a zone: the driver follows the page, with its new date and version.
 
 ### AD-50 — The power of a component: scripts come with it, programs wait for consent, hooks are not installed
 (Owner, Q4.) A skill's **scripts arrive with it, with no question** (they are files of the skill; the lock fingerprints them). A **program** (an MCP server: `mcp.json`, `.mcp.json`, a plugin's `mcpServers`, Codex `dependencies.tools`) stays **off** until someone — the owner on the component's page or the agent through its tool (AD-56) — authorises it; authorising writes the server into the MCP list of E-10 (`mcp-store.ts`) with `fromComponent`, and the import keeps `{server, sha256 of its declaration}`. The **import sheet** asks too (« Avant d'importer », a switch **off by default**, the mockup the owner validated): on, the import authorises that program in the same gesture (the person, or the agent through the import tool, AD-56); off or unanswered, the plugin lands without it and the page keeps **Autoriser**. Only the program concerned moves: a program an update **adds** arrives off; a program whose **command changes** is switched off again (its entry leaves E-10, the page asks again), even in an update installed automatically; an authorised program that is unchanged stays on. **Hooks are not installed**; the page lists each « non installé » (a hook switch is a feature for later, out of scope). Removing the component removes its authorised programs. Text drawn: « Lancer le programme suivi-tickets ? Le plugin l'apporte pour que l'agent s'en serve comme d'un outil… ».
@@ -2662,11 +2669,195 @@ There are **no counters** (they break on cycles); reachability from the roots is
 *Rejected*: overwriting; prefixing by the library (the imported name is the component's identity).
 
 ### AD-55 — Where the library lives in the code and the routes
-Server: `library.ts` (scan by manifests, components, members, declared links), `library-land.ts` (landing, rewriting, lock), `library-pass.ts` (the pass, AD-48), `library-store.ts` (the store), `library-watch.ts` (boot and daily look), routes `routes/library.ts`: `GET /api/library` (imports, states, dependency trees, conflicts, catalogues), `GET /api/library/catalogues/:id/components`, `GET …/components/:name` (members, forms, landing plan on this engine, tree: Arrive / Déjà là / Conflit / À vous / Introuvable, programs, hooks), `PUT /api/library/components/:catalogue/:kind/:name` (import), `DELETE …/:catalogue/:kind/:name?dependencies=remove|keep` (409 for a dependency alone), `POST /api/library/check` and `POST …/:name/check`, `POST …/:name/apply`, `PUT …/:name/programs` (authorise or withdraw), `PUT …/:name/seen` (the page was opened); the owner's own rename (E-41 sheet) is `POST /api/instructions/<path>/rename` `{name}` (the file name — for a skill, its folder — and the `name` of the front matter when the file has one, a rule having none; 409 if the new name is taken; no other file is rewritten). `DELETE …/:catalogue/:kind/:name` serves the `instruction` components like the others. `POST/PUT/DELETE /api/mcp/servers` (E-10) call `library-store.ts` to drop the `programs` entry of a server that carries `fromComponent` (edit or removal, `docs/donnees.md`). Catalogue declaration keeps `POST/DELETE /api/instruction-catalogues` (same validation, option-like refusal) and gains `PATCH` for `autoUpdate`. The old item routes (`PUT/DELETE …/items/*`, `POST …/refresh`) are removed with E-12; the store migrates at boot (`docs/donnees.md`). Web: `app/instructions/` (E-11 redone) and `app/library/` (E-40 to E-42). Schemas: `Library*` types in `packages/schemas`.
+**Built by `adestia-bibliotheque-plugin`**: `library.ts`, `library-land.ts`, `library-store.ts`, `library-catalogues.ts`, `library-service.ts` (boot re-landing, `relandAtBoot`) and `routes/library.ts` with `GET /api/library`, `GET …/catalogues/:id/components`, `GET …/components/:name`, `PUT` and `DELETE …/components/:catalogue/:kind/:name`; the rest of the paragraph below — `library-pass.ts`, `library-watch.ts`, `check`, `apply`, `programs`, `seen`, the owner's rename route — belongs to the later tranches (`mises-a-jour`, `dependances`, `programmes`, `agent-compagnons`) and does not exist yet.
+
+Framed: `library.ts` (scan by manifests, components, members, declared links), `library-land.ts` (landing, rewriting, lock), `library-pass.ts` (the pass, AD-48), `library-store.ts` (the store), `library-watch.ts` (boot and daily look), routes `routes/library.ts`: `GET /api/library` (imports, states, dependency trees, conflicts, catalogues), `GET /api/library/catalogues/:id/components`, `GET …/components/:name` (members, forms, landing plan on this engine, tree: Arrive / Déjà là / Conflit / À vous / Introuvable, programs, hooks), `PUT /api/library/components/:catalogue/:kind/:name` (import), `DELETE …/:catalogue/:kind/:name?dependencies=remove|keep` (409 for a dependency alone), `POST /api/library/check` and `POST …/:name/check`, `POST …/:name/apply`, `PUT …/:name/programs` (authorise or withdraw), `PUT …/:name/seen` (the page was opened); the owner's own rename (E-41 sheet) is `POST /api/instructions/<path>/rename` `{name}` (the file name — for a skill, its folder — and the `name` of the front matter when the file has one, a rule having none; 409 if the new name is taken; no other file is rewritten). `DELETE …/:catalogue/:kind/:name` serves the `instruction` components like the others. `POST/PUT/DELETE /api/mcp/servers` (E-10) call `library-store.ts` to drop the `programs` entry of a server that carries `fromComponent` (edit or removal, `docs/donnees.md`). Catalogue declaration keeps `POST/DELETE /api/instruction-catalogues` (same validation, option-like refusal) and gains `PATCH` for `autoUpdate`. The old item routes (`PUT/DELETE …/items/*`, `POST …/refresh`) are removed with E-12; the store migrates at boot (`docs/donnees.md`). Web: `app/instructions/` (E-11 redone) and `app/library/` (E-40 to E-42). Schemas: `Library*` types in `packages/schemas`.
 *Reversed if* the tranche finds the old routes used by an outside caller: they stay as a thin layer over components of one member.
 
 ### AD-56 — The agent has a tool for every button
 (Owner's new need.) `shell-tools.ts` (the MCP server `adestia`, `ShellToolsService`) gains, over the same services as the routes: list the catalogues and their components; import; look for updates; apply; remove with or without dependencies; read the dependency tree and the conflicts; authorise or withdraw a program; add or remove a catalogue and set its `autoUpdate`. (The owner's own renames use the route above, which the agent's tools carry too.) **No gesture is reserved to the person**: the tools follow the posture `open`/`ask` like every other (principle 7 of DESIGN.md); catalogue declaration (adding a repository, a token) is the same gate as the screen's, and the owner's posture decides whether it asks. This replaces the first framing's « the agent is given no tool ».
+
+### Tranche `adestia-bibliotheque-plugin` — AD-plugin-1 to AD-plugin-9
+
+The first tranche builds P-25 without dependencies or programs (AD-45, AD-46, AD-47 pin/lock/boot, AD-49 without rules, AD-51, AD-53, AD-55 its routes, AD-56 its tools). What it decides beyond the framing:
+
+#### AD-plugin-1 — Which form lands, per engine
+A component with several forms lands **one**: on `claude-code` the `.claude-plugin/plugin.json` form, else Agent Plugins `plugin.json`; on `copilot-cli` the `.github/plugin/` form (a marketplace entry with `pluginRoot`, or `.github/plugin/plugin.json`), else Agent Plugins, else `.claude-plugin`, else legacy `plugin.json`; on `codex-cli` the `.codex-plugin/plugin.json` form, else Agent Plugins, else `.claude-plugin`. Missing the preferred one, the first in the scan order of AD-45 (marketplaces, then manifests in the order written there). The chosen form is stored (`form` = the manifest path, catalogue-relative). Two manifests are forms of one component when they declare the same plugin `name` in one catalogue; the members listed are those of the form that lands (AD-45 *Reversed if*: forms whose members differ are logged by the scan, the landing form still wins).
+*Rejected*: always landing the canonical sources (the packaged tree a catalogue generates for an engine is what that engine was tested on).
+
+#### AD-plugin-2 — What a plugin's members and shared files are
+Members of a plugin form: the skills (`skills/<n>/SKILL.md` or the paths the manifest's `skills` lists), the agents (`agents/*.md` or the manifest's `agents`), the rules (listed, not landed: until the tranche `regles` no driver declares a rule zone, so a rule never lands here: reason `codex-no-targeted-rule` on `codex-cli` (text « Codex n'a pas de règle ciblée »), `no-rule-zone` on the others (« Pas de zone de règles sur ce moteur »), which the tranche `regles` replaces by landing them; the server gives the code, the web holds the texts in its locale files). A skill lands **as its whole folder** (scripts and sub-files included: they are files of the skill, AD-50). **Shared files** are the files of the plugin's root that no member owns and that a landed member reaches — a relative markdown link leaving its member, or a `${CLAUDE_PLUGIN_ROOT}/<path>` written anywhere in a member's text files; a path naming a folder copies the folder. Reached transitively (a shared `.md` that links on), never through a symlink, never outside the catalogue. They land in `<workspace>/.adestia/library/<catalogue>/<component>/<origin path relative to the plugin root>`, unmarked (no zone reads that folder; the lock owns them). Files nobody reaches are not copied.
+*Rejected*: copying the whole plugin root (manifests, hooks, CI files would sit in the workspace for nothing).
+
+#### AD-plugin-3 — How links are rewritten
+In every landed text file (`.md`, `.txt`, `.sh`, `.py`, `.js`, `.json`, `.toml`, `.yaml`/`.yml`): (a) a relative markdown link (`[t](../x.md)`, `](./x#a)`) whose target is outside the member's landed folder is rewritten to the relative path, from the landed file, of the landed copy of its target; a link inside the member's own folder is left as is; (b) `${CLAUDE_PLUGIN_ROOT}/<path>` (and `$CLAUDE_PLUGIN_ROOT/<path>`) is replaced by the **workspace-relative** path of the landed copy (`.adestia/library/<catalogue>/<component>/<path>`), because the engines run commands from the workspace root. A link whose target does not exist in the catalogue at the pin is left untouched and listed by the import's answer (`brokenLinks`), never invented. The lock entry says `rewritten: true` when the bytes differ from the origin. The existing rewriting of `materializeItem` (`instruction-catalogue-materialize-links`) is the base and its tests keep passing for a one-member import.
+
+#### AD-plugin-4 — The pin, the lock and boot
+Import: the scan and the landing read the clone **at a commit** (`git rev-parse HEAD` of the clone right after its fetch), stored as `commit` (40 hex). Every landed file — members, skill sub-files, shared files — gets a lock entry `{file (workspace-relative), member, kind, originPath, landedAt, sha256 (after rewriting and marking), rewritten}`. Landing is all or nothing: files are written to their targets only after every target was checked (marker, AD-54); a failure mid-write removes what this import wrote and leaves the store untouched. Boot (`start.ts`, replacing `refreshCataloguesAtBoot`): for each import with a commit, if the clone lacks it, `git fetch --depth 1 origin <sha>`; then `git worktree`-free reading by `git archive`/`git show <sha>:<path>` into memory (the clone's working tree is not moved); each lock file missing, or whose sha256 differs, is rewritten from the pin — a member file in a zone only if it still carries `MANAGED_MARKER` (a file whose marker was removed by hand is left, logged `library: <file> is no longer managed`, the import keeps its entry); a shared file always. The whole boot pass keeps the **20 s ceiling** of today; what is not done by then is left as it is and retried at the next boot. Nothing at boot ever reads the ref's head. An import **without a commit** (*Pin inconnu*, a migrated one without clone) is left as it is at boot: its files are neither re-landed nor repaired (there is no pin to read them from); it is pinned by the first look of the tranche `mises-a-jour` (B-46), and can be removed meanwhile.
+*Rejected*: resetting the clone's working tree to the pin (several imports of one catalogue may hold different pins after an update).
+
+#### AD-plugin-5 — The store at schema 2, and its migration
+`library-store.ts` replaces `instruction-catalogues-store.ts` (the class name may stay as an alias while callers move, it is gone at the end of the tranche). It reads and writes the file of `docs/donnees.md` › What `adestia-bibliotheque` changes, `candidates` written as `{}` (filled by the tranche `mises-a-jour`). Writes are serialised (one promise chain) and atomic (tmp + rename, mode 0600). **Migration** at the first read of a file without `schema`: for each old `imports[]` entry → an import `{catalogue, name: basename of itemPath (without .agent.md / .md), kind, commit: HEAD of D/catalogues/<id> or "", importedAt: file mtime, form: "", mark: "requested", lock, description: "", programs: [], upstream: "present"}`, the lock built from the files under `landedAt` as they are (one entry per file of a skill folder; sha256 of the bytes on disk; `rewritten: false`); a `landedAt` that no longer exists gives an import with an empty lock (its row reads *À jour*, zero files, and can be removed). Every catalogue gets `autoUpdate: false`. The migrated file is written back once at schema 2; the old file is kept beside it as `instruction-catalogues.json.schema1` (one copy, never read again). A file whose `schema` is greater than 2 is refused at boot with a clear log line and left untouched.
+*Rejected*: migrating lazily on each read (two shapes alive in the code).
+
+#### AD-plugin-6 — Codex writes its skills in `.agents/skills`
+`CodexCliDriver.skillsPath()` returns `.agents/skills`; `instructionPaths()` keeps both zones (`.codex/skills` readable, listed under « Les vôtres » if the owner has files there). Adestia's own delivered skills move with it: at boot the sweep removes the managed copies left in `.codex/skills` (marker present) and writes them in `.agents/skills`. `CopilotCliDriver` gains `agentsPath()` → `.github/agents` (its zone already exists). The zone follows Codex's documentation (AD-49, cited in the driver; AD-plugin-9).
+
+#### AD-plugin-7 — The routes' answers and refusals
+Types `LibraryCatalogue`, `LibraryComponent`, `LibraryMember`, `LibraryImport`, `LibraryView` in `packages/schemas`. `GET /api/library` → `{catalogues: [{id, repo, ref, autoUpdate, hasToken, components: n, reachable, reason?}], imports: [LibraryImport + state]}` (no token ever; `reachable` is false when this run's last fetch of the catalogue failed, held in memory, never stored). `GET /api/library/catalogues/:id/components` → `{commit, components: [{name, kind, description, version?, counts, members: [{kind, name, originPath, landing: {path} | {reason}}], imported: bool, nameTaken: [{kind, name, path}]}]}` (fetches the clone like today's item listing, same errors). `GET …/components/:catalogue/:kind/:name` → one component with its import (lock files grouped by member) or 404 when not imported. `PUT …/components/:catalogue/:kind/:name` → 201 `{import, brokenLinks}`; **409** `{error: "name-taken", members: [{kind, name, path}]}` when an owner's file holds a member's name, nothing written; 409 `{error: "already-imported"}`; 404 unknown component. `DELETE …` → 204, every lock file removed (a member file only if still marked), empty folders under `.adestia/library/<catalogue>/<component>` removed; `?dependencies=` is accepted and ignored until the tranche `dependances`. `DELETE /api/instruction-catalogues/:id` → **409** `{error: "in-use", components: [...]}` while an import comes from it. `PATCH /api/instruction-catalogues/:id` `{autoUpdate: bool}` → 200, stored only. Removed (404): `GET/PUT/DELETE …/:id/items/*`, `POST …/:id/refresh`.
+A member without landing on this engine (an agent on `codex-cli`: reason `codex-incompatible`, text « non compatible avec Codex »; a rule: `codex-no-targeted-rule` or `no-rule-zone` as in AD-plugin-2; a name held by an owner's file: `name-taken`) is part of the answer and of the component, never of the lock; a component all of whose members have no landing can still be imported (nothing lands; its row reads *Partiel sur ce moteur*).
+
+#### AD-plugin-8 — The agent's tools of this tranche
+`shell-tools.ts` gains, under the posture `open`/`ask` like the others: `library_catalogues` (list, with `autoUpdate`), `library_components` (`catalogue`), `library_import` (`catalogue`, `kind`, `name`), `library_remove` (`catalogue`, `kind`, `name`), `library_catalogue_add` (`repo`, `ref`, `token?`, `autoUpdate?`), `library_catalogue_remove` (`id`), `library_catalogue_set` (`id`, `autoUpdate`). Each calls the same service as its route and returns its JSON answer or refusal as the tool's text. The later tranches add theirs (tree, check, apply, programs, rename).
+
+#### AD-plugin-9 — The proof on the files, per engine
+No engine runs (owner, 2026-12-18: no real run, no engine credential in a pod). The proof is on the files, for each of `claude-code`, `copilot-cli` and `codex-cli`: a test imports the test catalogue (below) through the route with that driver active and checks that every landed file sits in the zone the driver declares for its kind, and that each zone the drivers write is the one the cited documentation names (AD-49: the page and the date read, written beside the zone's declaration in the driver; a test fails on a written zone without its citation); that every rewritten relative link of a landed file leads to a file that exists, outside every declared zone; on `codex-cli`, that the agent is not landed and carries `codex-incompatible` and the skills are under `.agents/skills`. The route tests of the tranche already prove `claude-code` and `codex-cli` on the disk; this proof adds `copilot-cli` and the citation test. The former measure « does Claude read a root Agent Plugins `plugin.json` » has no object (no engine reads a plugin: Adestia copies). Collisions with the engine's own names are not measured; AD-46 *Reversed if* stays for an owner's instance.
+**The test catalogue** lives in `packages/server/test/fixtures/library/plugin-catalogue/` and is made a git repository by the tests (`git init`, commit; a second commit to advance the ref): one plugin `revue-code` of 20 skills (`skills/revue-01` … `revue-20`, one with a `scripts/check.sh`, one whose `SKILL.md` links `../../shared/guide.md` and runs `${CLAUDE_PLUGIN_ROOT}/scripts/lint.sh`) and one agent `relecteur` (`agents/relecteur.md`), published under two forms — `.claude-plugin/plugin.json` at the plugin root and `.github/plugin/marketplace.json` whose entry has `pluginRoot` pointing to a generated copy — plus a root `CLAUDE.md` (a lone instruction) and a lone rule `rules/style.md` with `paths:`. Skill names are generic and prefixed (`revue-`).
+## Decisions of adestia-desarchiver-conversation
+
+### AD-desarchiver-1 — The archived list is one query parameter on the existing list route; unarchive is the existing archive route
+
+`GET /api/conversations?archived=only` answers `{ conversations }` with the caller's archived
+conversations only, each with `archived: true`, most recent activity first, in the same shape as
+the live list (including the per-request `turn`). Without the parameter, or with any other value,
+the route answers the live list exactly as today. The store gains no method:
+`ConversationStore.list(userId, true)` already reads archived ones, and the route keeps those whose
+`archived` is true. Unarchiving is `POST /api/conversations/:id/archive` with
+`{ "archived": false }`, which exists (404 on an id that is not the caller's) and writes the meta
+line `{"type":"meta","id","archived":false}` that `read` already honours (last word wins); the web
+gets `fetchArchivedConversations` and `unarchiveConversation` (`archiveConversation(fetch, id, false)`) in `chat/conversations.ts`; the helper `unarchiveConversation` is kept and tested, but `ArchivedView.tsx` posts through `requestRaw` — it needs the route's error message, which the helper's boolean drops. The route is the same either way (`archiveConversation` already takes
+the flag). `docs/parcours.md` step 9 said `PATCH … archived: false`; the PATCH route only renames,
+and the text is corrected. *Rejected:* `includeArchived=true` returning live and archived mixed (the
+view would filter on the client a list that can be long, and two lists would carry archived rows
+that the live view must then hide); a new route `/api/conversations/archived` (a second listing
+path with its own identity and `turn` code to keep in step); accepting `archived:false` on the
+PATCH route (two routes for one meta line). *Reversed if:* the archive grows large enough that
+reading every file per request hurts (then the store indexes, the route does not change).
+**Dimensions.** *Data:* none new (`docs/donnees.md` already lists the archived meta line).
+*Security:* the folder comes from the identity, as for every conversation route; the parameter
+selects, it never widens to another user. *Tests:* a route test — archive one of two, the default
+list has one, `?archived=only` has the other with `archived: true`; unarchive then `?archived=only`
+is empty and the default list has both; another user's `?archived=only` is empty.
+
+### AD-desarchiver-2 — Two shell tools, the conversation named by the id the first one returned
+
+The agent gets `find_archived_conversations` and `unarchive_conversation`, two entries of the
+`ShellToolsService` registry (the doctrine of DESIGN.md, « Shell tools »: one registry, every
+surface generated, the introduction's tool table included). Both act on `ctx.userId`, the user of
+the turn, never on a parameter.
+
+- `find_archived_conversations`, one optional parameter `what`: words looked for in the titles,
+  case- and accent-insensitive, every word must appear. It reads `list(ctx.userId, true)`, keeps
+  the archived ones, most recent activity first, and answers at most 30 lines
+  `<id> — "<title>" — last activity <YYYY-MM-DD>`, then `… and N more` when it cut. With nothing
+  archived: « You have no archived conversation. » With `what` matching none: « No archived
+  conversation's title matches "<what>"; N are archived — call again without `what` to see
+  them. »
+- `unarchive_conversation`, one parameter `id`. An id that is not a safe id or reads as nothing in
+  the user's folder: `ShellToolError` « no conversation of yours has the id "<id>" ». A conversation
+  not archived: the answer (not an error) « Conversation "<title>" is not archived; it is already
+  in the list. » Otherwise `archive(ctx.userId, id, false)` and « Conversation "<title>" is back in
+  the list. » The conversation of the turn itself is a target like any other.
+
+The descriptions say what the tools are for (« the user archived a conversation by mistake and
+asks to have it back »), and that `unarchive_conversation` takes an id returned by
+`find_archived_conversations`. The web needs nothing new for the agent's gesture: the turn's end
+already rereads the list (`pump` → `refreshConversations`), and the archived view, when shown,
+rereads too (E-16, « E-16 — the archived conversations »).
+
+This is the doctrine's first tool whose target is not the turn's conversation. The doctrine keeps
+its point — the model never handles an ADDRESS: the user stays implicit, the folder is derived on
+this side, and an id only resolves inside the user's own folder, so an id from elsewhere (another
+user's, invented) is « no conversation of yours ». The id is meaning here, the way a folder path is
+for `folder_settings`. DESIGN.md's paragraph « The target is implicit » gets one sentence saying
+so. *Rejected:* `unarchive_conversation(title)` (titles are not unique — every untitled
+conversation is « Conversation » — so the tool would have to guess or answer a list anyway; two
+calls with the id are explicit); one tool `conversations(action, …)` (one entry doing three
+things, against the registry's one-name-one-gesture); letting the agent edit the JSONL with its
+file tools (the conversations live outside the workspace, and a hand edit is exactly what the
+feature removes). *Reversed if:* an engine proves unable to chain the two calls on the bench's
+real-engine run, then the first tool's answer is reworded, not the pair.
+**Dimensions.** *Security:* per-user by construction (`ctx.userId`), checked by a test with two
+users; ids pass `isSafeId` before any path is built. *Data:* the same meta line as the screen;
+no compaction needed (one line). *i18n:* the tools answer the agent in English, like the other
+shell tools; the agent speaks to the user in their language. *Tests:* `shell-tools.test.ts` — the
+two specs are registered; find lists only archived ones, filters on `what` (accent-insensitive),
+cuts at 30 with « and N more », says the two empty answers; unarchive brings one back (the store
+reads it un-archived with its messages), answers « not archived » and the unknown-id error; a
+second user's id is unknown to the first user's context; `introduction.test.ts` lists both tools.
+
+## Decisions of adestia-chat-arret-attente
+
+Three display defects of the chat, seen by Monsieur on 2026-12-17 on v0.107.1: nothing is lost on the
+server (the desk keeps the held message and dispatches it as the next turn), the screen says the wrong
+thing. Each decision below is the repair of one cause; the server's queue and the stop itself are
+unchanged.
+
+### AD-arret-1 — A turn stream says it is open before its first event
+
+**Decision.** `streamJob` (`packages/server/src/routes/turns.ts`), shared by `POST /api/turn` and
+`GET /api/turn/attach`, writes an SSE comment frame (`: open\n\n`) right after `writeHead`, before
+replaying the job's log. The frame is not an event: it is not in `job.log`, the browser's `SseParser`
+already drops a frame without `data:`, and the reducer never sees it.
+
+**Why.** Measured: Node keeps the response head in memory until the first body write, so a job that has
+emitted nothing yet answers `fetch` only at its first event. The chat lifts its working indicator when the
+attach is answered (`consume` / `adopt`, `packages/web/src/chat/useConversations.ts`), so a chained turn
+(the held message dispatched after the running one settled) and a conversation reopened on a turn that
+has said nothing drew no indicator until the agent's first word or tool. Writing a body byte sends the
+head and the byte at once, through a proxy too (`x-accel-buffering: no` is already set).
+
+*Rejected:* `reply.raw.flushHeaders()` alone (sends the head without a body byte; a buffering proxy or a
+compression layer may still hold it — a comment frame is what SSE servers send for exactly this);
+lifting the indicator in the browser before the attach answers (it cannot know whether a turn follows:
+the 204 "nothing running" answer is the same wait). *Reversed if:* the stream moves off SSE.
+
+### AD-arret-2 — After a stopped result, an engine's error is the stop, not a failure
+
+**Decision.** In the desk's turn loop (`TurnDesk` in `packages/server/src/turns.ts`, the loop over
+`#events` that builds the `TurnOutcome`), once the driver has yielded a `result` whose `stopped` is
+true, a later `error` event or a later throw from the driver is the engine winding down from the stop:
+it is not emitted to the job (so neither the live stream nor a re-attach replays it) and it does not
+become the outcome's `failure` (so the filed message carries `stopped` and no `error`). Before such a
+result, and after a result that is not `stopped`, an error is handled exactly as today.
+
+**Why.** Measured with the real Claude CLI against a fake API: stopped, the engine yields its result
+(`error_during_execution`, `stopped: true`) and then the SDK throws « Claude Code returned an error
+result… ». The desk filed that text as the turn's error (shown under « Turn interrupted. », defect 3), and
+emitted it as a fatal `error` event; the browser then held a turn with an error, not running and with no
+part — `isErrorOnly`, its sign of a refused message — and put back the messages from before the reread,
+losing the held message and the interruption mark (defect 2). Repaired at the desk, it holds for every
+engine and for a test driver that throws after its stopped result, which is how the tests reproduce it.
+
+*Rejected:* swallowing the throw in `ClaudeCodeDriver` only (the next engine to do the same repeats the
+defect, and a desk-level test cannot hold it); hiding the error under « Turn interrupted. » in the
+browser only (the conversation file would keep a false error, and every later read of it — a
+reload, another device — would show it). *Reversed if:* an engine reports, after a stopped result, an
+error the user must see (none known: the stop was asked, and its result is already there).
+
+### AD-arret-3 — A stopped turn is never taken for a refused message
+
+**Decision.** `isErrorOnly` (`useConversations.ts`) is false for a turn whose state is `stopped`: a turn
+the server reported as stopped has been filed, so `settleTurn` takes the reread conversation as it is —
+the held message that became an ordinary message, the stopped answer with its mark. The refused-message
+path (optimistic bubble kept, error line under it) is unchanged for every turn that was not stopped.
+
+**Why.** Belt to AD-arret-2's braces, on the browser's side: the rule « an error and nothing written means
+refused » was right only for turns that never reached the engine; a stop is the user's own act and its
+result is always filed (`recordOutcome` writes a line even for an empty turn). A stream that still
+carries an engine error after a stopped result (a server not yet repaired, a re-attach) must not erase
+the thread. *Reversed if:* a refused turn could ever carry `stopped` (it cannot: a refusal is an HTTP
+answer, before any engine event).
+
+**Dimensions (AD-arret-1 to 3).** *Data:* no migration; a conversation filed before this repair keeps the
+engine error it stored under its interruption mark (history is not rewritten). *Failure:* an engine error
+before any result, or after a normal result, is still filed and shown as today; a stream lost before its
+result is still `lost`. *Observability:* the dropped post-stop error is not shown; the server's own
+logging of a turn is unchanged. *Security, i18n:* none; no new word (« Turn interrupted. » and the working
+indicator already exist in `en` and `fr`). *Engines:* Codex and Copilot are not changed; AD-arret-2 applies
+to them too if they ever error after a stopped result. *Tests:* a test driver that yields its stopped
+result then throws (and one that yields an `error` event instead), held on a signal, never a count of
+ticks; an attach answered before the job's first event.
 
 ### Tranche `adestia-bibliotheque-agent-compagnons` — AD-compagnons-1 to AD-compagnons-5
 

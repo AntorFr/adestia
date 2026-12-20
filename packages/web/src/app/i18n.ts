@@ -198,6 +198,9 @@ const FR: Readonly<Record<string, string>> = {
   'Sign out': 'Se déconnecter',
   'No conversation yet.': 'Aucune conversation.',
   Archive: 'Archiver',
+  'Archived conversations': 'Conversations archivées',
+  Unarchive: 'Désarchiver',
+  'No archived conversation.': 'Aucune conversation archivée.',
   'Extensions refused': 'Extensions refusées',
   'Invalid plugin manifest': 'Manifeste de plugin invalide',
   'Invalid skin manifest': 'Manifeste d’habillage invalide',
@@ -318,6 +321,155 @@ const FR: Readonly<Record<string, string>> = {
     'Ce moteur garde ses instructions ailleurs.',
   'Search instructions': 'Rechercher une instruction',
   'Nothing matches that.': 'Aucun résultat.',
+  // The library: E-11 sorted by origin, E-40, E-41, E-42 (`adestia-bibliotheque`).
+  'What the agent knows, and where it comes from.':
+    'Ce que l’agent sait, et d’où ça vient.',
+  'Manage catalogues…':
+    'Gérer les catalogues…',
+  'Yours':
+    'Les vôtres',
+  'Written by hand or by the agent. Saved exactly as typed.':
+    'Écrites à la main ou par l’agent. Enregistrées telles que saisies.',
+  'You have not written any instruction yet.':
+    'Vous n’avez encore écrit aucune instruction.',
+  'Nothing matches “%q”.':
+    'Rien ne correspond à « %q ».',
+  'Imported components':
+    'Importés',
+  'Came from a catalogue, with what they need. At start, Adestia puts back what is missing.':
+    'Venus d’un catalogue, avec ce dont ils ont besoin. Au démarrage, Adestia remet ce qui manque.',
+  'No component imported. “Import” shows what your catalogues offer.':
+    'Aucun composant importé. « Importer » montre ce que proposent vos catalogues.',
+  'Take out':
+    'Retirer',
+  'Provided by Adestia':
+    'Fournies par Adestia',
+  'Delivered with Adestia and its plugins. Read-only.':
+    'Livrées avec Adestia et ses plugins. En lecture seule.',
+  '%n files the agent reads, nothing to set':
+    '%n fichiers que l’agent lit, sans rien à régler',
+  'Show':
+    'Afficher',
+  'Hide':
+    'Masquer',
+  'Up to date':
+    'À jour',
+  'Partial on this engine':
+    'Partiel sur ce moteur',
+  'Unknown pin':
+    'Pin inconnu',
+  'Rule':
+    'Règle',
+  'Rules':
+    'Règles',
+  '%n rule':
+    '%n règle',
+  '%n rules':
+    '%n règles',
+  'not compatible with Codex':
+    'non compatible avec Codex',
+  'Codex has no targeted rule':
+    'Codex n’a pas de règle ciblée',
+  'No rules zone on this engine':
+    'Pas de zone de règles sur ce moteur',
+  'a file of yours has this name':
+    'un de vos fichiers porte ce nom',
+  'No component imported':
+    'Aucun composant importé',
+  '1 component imported':
+    '1 composant importé',
+  '%n components imported':
+    '%n composants importés',
+  'You already have your own %f, and this catalogue brings one. Rename or remove yours to import.':
+    'Vous avez déjà votre propre %f, et ce catalogue en apporte un. Renommez ou retirez le vôtre pour importer.',
+  'You already have an agent named %n, and this %k brings one of the same name. Two agents cannot share a name: rename yours to import.':
+    'Vous avez déjà un agent nommé %n, et ce %k en apporte un du même nom. Deux agents ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
+  'You already have a skill named %n, and this %k brings one of the same name. Two skills cannot share a name: rename yours to import.':
+    'Vous avez déjà une skill nommée %n, et ce %k en apporte une du même nom. Deux skills ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
+  'You already have a rule named %n, and this %k brings one of the same name. Two rules cannot share a name: rename yours to import.':
+    'Vous avez déjà une règle nommée %n, et ce %k en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
+  'plugin':
+    'plugin',
+  'component':
+    'composant',
+  'Search components':
+    'Rechercher un composant',
+  'All catalogues':
+    'Tous les catalogues',
+  'No component found in this repository.':
+    'Aucun composant trouvé dans ce dépôt.',
+  'No component matches.':
+    'Aucun composant ne correspond.',
+  'No catalogue':
+    'Aucun catalogue',
+  'Add a catalogue':
+    'Ajouter un catalogue',
+  'What it brings':
+    'Ce qu’il apporte',
+  'Back':
+    'Retour',
+  'Imported':
+    'Importé',
+  'Importing…':
+    'Import…',
+  'The import failed: %r. Nothing was put down.':
+    'L’import a échoué : %r. Rien n’a été posé.',
+  'The repositories to look in for components to import.':
+    'Les dépôts où chercher des composants à importer.',
+  'No catalogue declared.':
+    'Aucun catalogue déclaré.',
+  'Access token':
+    'Jeton d’accès',
+  'Optional.':
+    'Facultatif.',
+  'Branch':
+    'Branche',
+  'Install updates by themselves':
+    'Installer les mises à jour d’office',
+  'Otherwise Adestia flags them, and you choose when to install them.':
+    'Sinon Adestia les signale, et vous choisissez quand les installer.',
+  'A repository address is needed, for example github.com/team/catalogue.':
+    'Il faut l’adresse d’un dépôt, par exemple github.com/equipe/catalogue.',
+  'Updates installed by themselves':
+    'Mises à jour installées d’office',
+  'Updates flagged, installed when you choose':
+    'Mises à jour signalées, installées quand vous voulez',
+  'Cannot reach the repository':
+    'Impossible de joindre le dépôt',
+  '1 imported component comes from it':
+    '1 composant importé en vient',
+  '%n imported components come from it':
+    '%n composants importés en viennent',
+  'Imported components come from it: %l. Remove them first.':
+    'Des composants importés en viennent : %l. Retirez-les d’abord.',
+  'This component is no longer imported.':
+    'Ce composant n’est plus importé.',
+  'Back to instructions':
+    'Retour aux instructions',
+  'Imported on %d':
+    'Importé le %d',
+  'Imported before versions were tracked: Adestia does not yet know which state of the repository it comes from. Its files stay as they are.':
+    'Importé avant le suivi des versions : Adestia ne sait pas encore de quel état du dépôt il vient. Ses fichiers restent tels quels.',
+  'What it brings to the agent':
+    'Ce qu’il apporte à l’agent',
+  'This plugin brings nothing this engine can read.':
+    'Ce plugin n’apporte rien que ce moteur sache lire.',
+  'Its text':
+    'Son texte',
+  'It changes with its updates.':
+    'Il change avec ses mises à jour.',
+  'Nothing landed on this engine.':
+    'Rien n’a été posé sur ce moteur.',
+  'Remove %n?':
+    'Retirer %n ?',
+  'The agent loses %c. Your own instructions stay as they are. You can import it again from %k.':
+    'L’agent perd %c. Vos propres instructions restent telles quelles. Vous pourrez le réimporter depuis %k.',
+  'The removal failed: %r.':
+    'Le retrait a échoué : %r.',
+  'Comes from %c. Read-only: it changes with its update.':
+    'Vient de %c. En lecture seule : il change avec sa mise à jour.',
+  'Plugins imported from a catalogue are in Instructions':
+    'Les plugins importés d’un catalogue sont dans Instructions',
   delivered: 'fournie',
   'Delivered with the product and rewritten at every start — shown, not edited.':
     'Fournie avec le produit et réécrite à chaque démarrage — affichée, pas modifiable.',

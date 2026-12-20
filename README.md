@@ -76,6 +76,7 @@ node bench/scenarios/page-suivie.mjs   # the open page follows the agent, B-17 (
 node bench/scenarios/hors-ligne.mjs     # stops and restarts a real bench instance: the offline banner E-32 on E-2, E-4 and E-14 (needs the build; images in $BENCH_OUT)
 BENCH_URL=<printed-url> node bench/scenarios/pages-matrix.mjs bench/scenarios/galerie.mjs   # the block gallery, E-34: Add block, search, empty search, insertion (needs the build and a launcher on `node bench/launch.mjs --engine fake --seed pages --skin alfred --locale en`, the skin and locale `pages-matrix.mjs` plays with `BENCH_URL`, read from `BENCH_SKIN` and `BENCH_LOCALE`, default `alfred` and `en`; images in $BENCH_OUT). Moving a block (B-23) has no scenario: its proof is `packages/web/test/move-block.test.ts` (the operation) and, in a browser, `packages/web/test/ensemble-pages-deplacer-browser.test.ts` (`Alt+↑/↓`, the long press and drag, the phone buttons)
 node bench/scenarios/chat-ajouts.mjs   # the chat's loading, Retry and context-lost line, E-16 (needs the build; seed `chat-ajouts`; about 20 s per skin × language, `BENCH_SKINS` and `BENCH_LOCALES` narrow it, it always plays desk and phone; images in $BENCH_OUT, `bench/shots-chat-ajouts/`)
+BENCH_URL=<printed-url> node bench/scenarios/chat-arret-attente.mjs   # stop with a held message, E-16 (AD-arret-1 to 3): the held message stays, « Turn interrupted. » without an error line, the working indicator at the start of the chained turn (needs the build and a launcher on `node bench/launch.mjs --engine fake --seed chat-arret-attente`; desk and phone, light and dark; images in $BENCH_OUT)
 bench/run.sh bench/scenarios/copy-block.mjs   # the copy box of a reply, E-16 (AD-copie-1): a seeded reply with two copy fences and a sh block, the button then its copied state, light and dark, desk and phone (needs docker and the bench image that `bench/run.sh` builds; without docker, no pictures: `node bench/launch.mjs --engine fake --seed besoin-copie` for the seeded threads without the shots; bench.mjs runs a scenario module in the bench image, see its header)
 BENCH_URL=<printed-url> node bench/scenarios/etat-projet-gabarit.mjs   # B-30: New from template → Project status → Create, then the page filled by its forms (needs the build and a launcher on `node bench/launch.mjs --engine fake --seed etat-projet-gabarit`; desk and phone, light and dark; images in $BENCH_OUT)
 BENCH_URL=<printed-url> node bench/scenarios/reglages-blocs.mjs   # the block settings E-6 on a `figures` block; `saisie-formulaire.mjs` the same way plays the data form E-35 (each runs alone; needs the build and a launcher on `node bench/launch.mjs --engine fake --seed saisie`; desk and phone, light and dark; images in $BENCH_OUT)
@@ -112,6 +113,8 @@ Adestia's own interface.
   rendered as the markdown it is, through the same renderer a page is read
   with, so a workspace path it names opens that page; what you typed stays
   exactly as you typed it.
+  A conversation archived by mistake comes back from the list's foot
+  (**Archived conversations**, one **Unarchive** per row) or by asking the agent.
 - **Folder settings in `.folder.md`**: a folder's title, icon, colour, owning plugin (`app`), attachments switch and replacement page (`page`) live in `<folder>/.folder.md`, front matter only. The server reads it into the page index (`folderSettings`), `PUT /api/folders/settings` and the agent's `folder_settings` tool write it, and the file never shows as a page, a count or a file. `INDEX.md` and `<folder>/<folder>.md` are ordinary pages. The **Folder settings** sheet (E-39, in the header of a folder) sets the name shown, icon, colour, Attachments switch and replacement page without editing a file; the replacement page opens in place of the folder's list, with a **Folder** link back to the classic view (`#/section/<folder>?classic`); see `docs/donnees.md`, *What `adestia-dossiers` changes*.
 - **A + to create**: beside Ask on the home and in the header of a folder, it lists what can be
   created here. That is **New folder** (a name reduced to a slug, then the empty folder, which shows as a tile)
@@ -149,17 +152,19 @@ Adestia's own interface.
   the MCP servers and what each is doing, the plugins the instance found (switch
   one on or off, then restart), the theme, and the instructions you
   gave the agent, edited on a screen rather than in a box.
-- **Instruction catalogues**: declare a git repository of skills, agents or
-  instructions from Instructions › Catalogues, browse what it holds (found by
-  the shape of the files, wherever they sit), and import item by item. An
-  import is a copy in the folder the active engine reads, marked as delivered
-  and read-only, with its repository and ref shown on its card. *Refresh*
-  re-fetches a repository and re-copies what was imported from it (the same
-  happens at boot, within a 20 s ceiling); removing an
-  item removes only its copy, while *Remove catalogue* (on the repository list)
-  forgets the repository and withdraws everything imported from it. A skill's links and special files are never
-  copied, and a repository address or ref starting with `-` is refused. An item whose kind the active engine has no
-  folder for is listed but cannot be imported. The list lives in
+- **Instruction library**: declare a git repository (Instructions › **⋯** ›
+  *Gérer les catalogues…*), browse what it holds with **Importer** (plugins, agents,
+  skills and instructions, found by manifests then by the shape of the files; a plugin
+  published in several forms is one component), and import one in a gesture. Its skills and
+  agent land in the folders the active engine reads, marked as delivered and read-only,
+  every relative link rewritten to a file that exists; the import is pinned to a commit and
+  re-landed at that pin at boot (20 s ceiling), a hand-edited file being repaired.
+  Imports are listed under *Importés*; the component's page lists its members and
+  **Retirer** removes every file it landed. A member the engine has no folder for (an
+  agent on Codex, a rule for now) is listed with its reason and does not land; a name
+  held by one of your own files blocks the import. A catalogue still holding a component
+  cannot be removed, and a repository address or ref starting with `-` is refused. The
+  agent has tools for the same gestures. The list lives in
   `<dataDir>/instruction-catalogues.json`, not in the config file.
 - **Copy boxes in the chat**: when the agent writes a text for you to paste elsewhere (an email, a message), it sets it in a fenced block `copy`; the reply draws a framed box with a copy button (`copy-block` skill, AD-copie-1). Any other code block, and a `copy` block on a page, stays plain code.
 - **Three ways in**: none (local), a trusted proxy header, or any OIDC issuer.

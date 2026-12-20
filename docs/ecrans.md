@@ -65,7 +65,7 @@ each message as "where the reader is" (`screenView`).
 | `#/page/<path>[?store=<id>]` | E-4 Page (an address naming a folder and no page opens the folder route instead: no page stands for its folder, `adestia-dossiers`) (E-7 when `type: collection`, E-29 when `type: meals`, a plugin layout for other claimed types); E-8 when the server refuses |
 | `#/settings` | E-9 Settings mosaic |
 | `#/settings/mcp[/<server>]` | E-10 MCP servers |
-| `#/settings/instructions[/<path>]` | E-11 Instructions, sorted by origin (E-12 is removed by `adestia-bibliotheque`) |
+| `#/settings/instructions[/<path>]` | E-11 Instructions, sorted by origin (E-12 is removed) |
 | `#/settings/components/<catalogue>/<kind>/<name>` | E-40 Component page (E-41 Import and E-42 Catalogues open over E-11) (`adestia-bibliotheque`) |
 | `#/settings/delegations[/<conversation>]` | E-13 Delegations |
 | `#/settings/config` | E-14 Configuration |
@@ -107,7 +107,7 @@ is labelled with the destination. Plugins with sub-screens add their own back (E
 | E-9 | Settings mosaic | `#/settings` | `app/Preferences.tsx`, `Tile.tsx` | Four tiles: MCP servers, Instructions, Configuration, Delegations, with counts; a fifth, Plugins, with "N active of M found" (`adestia-plugins-reglages`); the Instructions tile counts imported components and updates (`adestia-bibliotheque`) | P-8, P-9, P-10, P-13, P-plugins-1, P-25 |
 | E-10 | MCP servers (a server authorised from a component carries « from <component> » linking to E-40, `adestia-bibliotheque`) | `#/settings/mcp[/<name>]` | `app/McpServers.tsx`, `Settings.tsx` (`useMcpServers`), `styles/settings.css` | List servers with health; open one: state, per-person OAuth connect, JSON declaration editor, Save, Remove (opens E-33), add; loading and fetch-failed with Retry (`adestia-ajouts-mcp`) | P-8 |
 | E-11 | Instructions | `#/settings/instructions[/<path>]` | `app/Instructions.tsx`, `app/instructions/`, `styles/tiles.css` | Redone by `adestia-bibliotheque`: **Les vôtres**, **Importés** (components with state pills and dependency trees), **Fournies par Adestia**; **Importer**, the **⋯** menu; open one of yours in a textarea, Save | P-9, P-25 to P-28 |
-| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh; **removed by `adestia-bibliotheque`**, replaced by E-11 (redone), E-41 and E-42 | P-9 |
+| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh; **removed** (`adestia-bibliotheque-plugin`), replaced by E-11 (redone), E-41 and E-42 | P-9 |
 | E-13 | Delegations | `#/settings/delegations[/<id>]` | `app/Delegations.tsx` | Tasks other agents delegated, grouped by caller, with state chips; open one | P-13 |
 | E-14 | Configuration and restart | `#/settings/config` | `app/Configuration.tsx`, `styles/settings-pages.css` | Form of `adestia.config.yaml` from the settings catalogue; read-only notice; Save/Discard; restart bar once a restart-bound value is written | P-10 |
 | E-15 | Cog menu | ⚙ in the canvas header, any screen | `app/SettingsMenu.tsx`, `Settings.tsx` (credential panel), `styles/settings.css` | Agent token state and arming flow, theme (System/Light/Dark), sign out (OIDC), build version | P-1, P-7 |
@@ -138,7 +138,7 @@ is labelled with the destination. Plugins with sub-screens add their own back (E
 | E-32 | Offline banner | above the open screen, whichever it is, while the server does not answer (it pushes the screen down, it does not cover it) | `app/Offline.tsx`, `app/App.tsx` | Say "The server is not responding"; goes away by itself when it answers (`adestia-ajouts`, B-19) | P-16 |
 | E-33 | Remove-server confirmation (for a server « from <component> » it adds one line: « Le composant X l'avait autorisé ; il reste importé, sans ce programme. ») | **Remove** on E-10 | `app/mcp/ConfirmRemove.tsx`, `app/mcp/ServerDetail.tsx`, `app/ui/Sheet.tsx` | Name the server and ask; **Cancel** / **Remove** (`adestia-ajouts`, B-20) | P-16 |
 | E-40 | Component page | `#/settings/components/<catalogue>/<kind>/<name>`; a row of E-11 | `app/library/Component.tsx` (`adestia-bibliotheque`) | What the component brings, dependencies, access (programs, hooks), text, update, **Retirer** with its sheet | P-25, P-27, P-28, P-29 |
-| E-41 | Import sheet | **Importer** on E-11 | `app/library/ImportSheet.tsx`, the shared sheet (`adestia-bibliotheque`) | Browse components, detail, dependency tree, name taken (rename sheet), program consent text, **Importer** | P-25, P-26 |
+| E-41 | Import sheet | **Importer** on E-11 | `app/library/ImportSheet.tsx`, the shared sheet (`adestia-bibliotheque`) | Browse components, detail, name taken (notice, **Importer** disabled; the rename sheet, dependency tree and program consent text come with later tranches), **Importer** | P-25, P-26 |
 | E-42 | Catalogues window | **Gérer les catalogues…** in the **⋯** menu of E-11; **Ajouter ce dépôt comme catalogue** in E-41 | `app/library/Catalogues.tsx`, the shared sheet (`adestia-bibliotheque`) | Add, remove, the automatic-update setting | P-25 |
 
 
@@ -173,12 +173,16 @@ columns are the same except where the instance's configuration decides what exis
 | E-8 | follow the folder link (Home for a root page; this link is never hidden) | same; a 401/403 shows the screen with the lock, the page itself is refused | a mistyped address it gave lands here; so does a page the agent deleted or moved while open (`adestia-ajouts`) | — |
 | E-9 | open tiles | same | — | its delegations are counted |
 | E-10 | add/edit/remove servers, connect | same (connect is per person) | uses the servers; health reported after a turn | — |
-| E-11 (E-12 until `adestia-bibliotheque` removes it) | write (import, refresh: E-12 only, gone with it) | same | may write instruction files | — |
-| E-40, E-41, E-42 | declare catalogues, import, apply, authorise, remove (`adestia-bibliotheque`) | same | has a tool for each of these gestures, receives the landed files | — |
+| E-11 (redone, `adestia-bibliotheque`) | write their own files, **Importer** (opens E-41), **Gérer les catalogues…** (opens E-42) | same | may write instruction files; imports by its tools | — |
+| E-40 | read, **Retirer** (later tranches add apply, authorise, and the refusal when something needs it) | same | removes by its tool | — |
+| E-41 | browse, **Importer** — disabled with its reason when a name is taken | same | lists and imports by its tools | — |
+| E-42 | add, remove (refused with the list while a component comes from it), set the automatic-update setting | same | adds, removes, sets by its tools | — |
+| (all four, offline) | buttons that write are disabled, the E-32 banner says why; reading stays | same | — | — |
+| (all four, 401/403) | **refused**, not hidden: the read shows its message without Retry | same | — | — |
 | E-13 | read | same | runs the delegated turns | creates the rows through inbound MCP `ask_<name>` |
 | E-14 | edit, save, restart — only when the server got a `configPath`; else "does not expose its configuration" (the tile is still shown) | same | — | — |
 | E-15 | arm the token, theme, sign out | same (token is the instance's) | — | — |
-| E-16 | talk, create and archive conversations; **Retry** a failed list or thread; read the context-lost line (not dismissable) | same, own conversations under OIDC (another owner's: denied as today) | answers, renames conversations (`rename_conversation`) | — (its threads are not in this list; they show on E-13 only, `DelegationChannel`); a refused turn (too many running) is explained to the Owner and the User alike |
+| E-16 | talk, create, archive and unarchive conversations (the archived view, `adestia-desarchiver-conversation`); **Retry** a failed list or thread; read the context-lost line (not dismissable) | same, own conversations under OIDC (another owner's: denied as today) | answers, renames conversations (`rename_conversation`), finds and unarchives the user's archived conversations (`find_archived_conversations`, `unarchive_conversation`) | — (its threads are not in this list; they show on E-13 only, `DelegationChannel`; it has no shell tools, so the archived conversations are hidden from it); a refused turn (too many running) is explained to the Owner and the User alike |
 | E-17, E-18 | answer, sign | same | asks permission, holds actions | may hold actions for signature |
 | E-19 | read | same | background trouble from its scheduled turns | — |
 | E-20 | use | same | — | — |
@@ -214,7 +218,7 @@ columns are the same except where the instance's configuration decides what exis
 | E-13 | list by caller, empty (shared empty state), state chips with an icon, open conversation (read-only text, no signature card); loading and fetch-failed with **Retry** for the list and for the open conversation (404 and 401/403 on a conversation have the message, no Retry) | — |
 | E-14 | loading (a spinner row), read error, not exposed (404), read-only, edited/default badges, saving/saved/failed, stale file, restart pending/asking/waiting/blocked/failed, each restart state with an icon; the "Simultaneous turns" field (number, min 1, max 16) in a group of its own, with the "restart needed" mark (same row shape as "Scan period"; the offline banner E-32 and the restart-needed state are independent, both may show) | — |
 | E-15 | token states (stored, none, refused, arming flow, failed) with an icon, theme chosen (three-icon switch), signed in, version | — |
-| E-16 | empty thread, live turn (spinner or skin busy slot, counters), interrupted, error, held message, refused turn (its line now said in `en` and `fr`, kept until the next send or another conversation), tabs/list with labelled state shapes, translated shared empty list ("No conversation yet."), MCP connect prompt, composer busy/stopping/blocked, attachments and upload error | an offline state of its own (the banner E-32 covers it; see "E-16 in `adestia-ajouts-chat`") |
+| E-16 | empty thread, live turn (spinner or skin busy slot, counters — drawn from the start of a chained turn and of a reopened turn that has said nothing yet, AD-arret-1 in `ARCHITECTURE.md`; offline or a reopened turn that stops answering: unchanged, the E-32 banner, and under the fragment the error line the chat already draws for a stream that ended before its result, « the turn ended unexpectedly »), interrupted (the note « Turn interrupted. » / « Tour interrompu. », never with the engine's error text under it, nor taken for a refusal: every held message stays — several, or a long one, alike — and becomes an ordinary message when its turn starts, AD-arret-2/3 in `ARCHITECTURE.md`; the same for the Owner and the User), error, held message, refused turn (its line now said in `en` and `fr`, kept until the next send or another conversation), tabs/list with labelled state shapes, translated shared empty list ("No conversation yet."), MCP connect prompt, composer busy/stopping/blocked, attachments and upload error | an offline state of its own (the banner E-32 covers it; see "E-16 in `adestia-ajouts-chat`") |
 | E-17 | translated question with `triangle-alert`, with/without lasting rule (Always absent without one) | — |
 | E-18 | pending (`pen-line`), signed (`check`), denied (`x`), expired (`clock`), open in a tab; each with text; shared sheet with Escape, focus trap and return, bottom sheet on a phone | — |
 | E-19 | background trouble, refused, degraded, an icon per kind; absent when nothing | — |
@@ -954,7 +958,7 @@ empty/slug-less name does nothing, as a cancelled prompt does today; no new vali
 state. The editor textarea is `.adestia-textarea`; "Save" accent; delivered files keep
 their read-only mark and gain a lock icon.
 
-**E-12 Catalogue pop-in.** `<Sheet>` (Escape, focus trap and return, bottom sheet on a
+**E-12 Catalogue pop-in — removed by `adestia-bibliotheque-plugin`** (`CataloguePopin.tsx` is gone; E-41 and E-42 replace it). What follows is its history. `<Sheet>` (Escape, focus trap and return, bottom sheet on a
 phone); the repository field is a `.adestia-field`; "Import" and "Refresh" are buttons;
 error in the field's error slot, translated.
 
@@ -1019,7 +1023,8 @@ Screens E-16, E-17, E-18 (and the thread of E-13 where it shares `Bubble`), afte
 components of `docs/charte.md` § 4, the icons of § 2, the request helper (AD-11) and
 the type scale. **B-1 binds this section**: words of today stay (a string is changed only by B-14 for the refused turn, and
 by `B-8`'s language rule), no state, control or gesture is added or removed, the
-conversation gestures stay the five of P-2 step 9 (create, archive, open, reorder, close).
+conversation gestures stay the five of P-2 step 9 (create, archive, open, reorder, close) —
+six since `adestia-desarchiver-conversation`, which adds unarchive (« E-16 — the archived conversations »).
 Where `docs/charte.md` says otherwise, this line wins.
 
 **Icons** (`docs/charte.md` § 2). Header: `list`, `plus`, `panel-right-open`;
@@ -1400,7 +1405,7 @@ An error of the write is a line inside the sheet, never a toast.
 **B-copie-1** adds one element to the thread of E-16 (and wherever `Bubble`/`Prose` draw an
 agent's reply): the **copy box**, drawn from a code block whose info string is `copy` and only
 there. It is not a new screen, a state of the list or a new gesture of the conversation: the
-five of P-2 step 9 stay.
+five of P-2 step 9 stay (six since `adestia-desarchiver-conversation`, which adds unarchive).
 
 **Anatomy.** A frame (`.adestia-copybox`) inside the reply: border `--border`, background
 `--surface-sunken` (the same sink as a code block, so it reads as "set apart" in light and dark
@@ -1635,6 +1640,142 @@ As E-37: every signed-in identity may do everything (no owner/user distinction e
 | all | offline | E-32 banner; buttons that write are disabled |
 
 **Phone.** One column; rows wrap kind, source and pill under the name; E-41 and E-42 are full screen (the shared sheet's phone form); a text difference scrolls horizontally inside its block, never the page.
+
+### The tranche `adestia-bibliotheque-plugin` — what it builds of these screens, and with what
+
+It builds E-11 (redone: the three groups, **Importer**, the **⋯** menu with **Gérer les catalogues…**; **Vérifier les mises à jour** is not in its menu, the tranche `adestia-bibliotheque-mises-a-jour` adds it), E-41 (browse, chips, search, detail, « Ce qu'il apporte », the name-taken notice with **Importer** disabled — **Renommer le vôtre…** comes with `adestia-bibliotheque-agent-compagnons` —, **Importer**), E-40 (heading, « Ce qu'il apporte à l'agent », « Son texte », member file page, **Retirer** with the sheet without dependency, « Ce composant n'est plus importé. »), E-42 (add with the switch off, remove, the setting on the row, « Impossible de joindre le dépôt »), the Instructions tile of E-9 (« N composants importés » as its count line) and the line of E-37. Sections that later tranches fill are **absent**, not empty: no « Dépendances », no « Accès », no update card.
+
+**Components** (verdict of the design-system keeper, 2026-12-17; inventory `docs/charte.md` § 4). Existing: `.adestia-chead` (headings), Field (search, form), Button (every action), `.adestia-igroup` (group headings), `.adestia-filecard` (a row of « Les vôtres », an imported component's row with a pill slot and counts, a plugin member on E-40), State pill `.adestia-state` and its kind variant `.adestia-state--kind` (Plugin, Skill, Agent, Instruction, Règle), Loading / ReadFailure / EmptyState, Popover (the **⋯** panel), BackButton, Sheet (E-41, E-42, removal sheet; on a phone it is the charter's bottom sheet `min(88vh, 720px)`, which is what « the shared sheet's phone form » above means), Remove confirmation's foot (Cancel neutral left, Retirer danger right, focus on Cancel), `InstructionEditor` read-only (member and text pages), Segmented (catalogue chips: one choice among « Tous les catalogues » and each catalogue — not Facet chip, a toggle), `.adestia-toggle` in a Setting row (E-42 add form), Notice (name taken, catalogue removal refused; the info variant of the mockup is not used by this tranche), Tile (E-9). New, specified in `docs/charte.md` § 4: **Action menu**, **Disclosure row**, **Pick row**, **Catalogue row**. **Pills of this tranche**: *À jour* = `--done`, *Partiel sur ce moteur* = `--low`, *Pin inconnu* = `--late` (dashed outline); each with its word and an icon (`check`, `circle-slash`, `circle-help`). **Tokens**: the mockup's `--bleu`, `--indigo`, `--emeraude`, `--ardoise` are not written; the component icon tile uses `Tile`'s `--tile-color` with the existing `--adestia-hue-*` (`ardoise` exists among the twelve hues of the Hue picker). **Icons** added to the closed list (`icons.ts`, charter § 2): `package` (a plugin), `bot` (an agent, replacing `users` on these screens), `download` (Importer), `ellipsis` (the menu), `git-branch` (a catalogue's branch).
+
+**What this tranche leaves out of the screens, said so the tester does not look for it.** Absent here: the dependency tree and « N dépendances · K conflits », the removal sheet with three answers, **Renommer le vôtre…**, the section Accès and the program question, the update card, **Voir les changements**, **Vérifier les mises à jour** and « Vérifié il y a … » in the menu, the pills *Mise à jour disponible*, *Mis à jour*, *Disparu en amont*, *Conflit*, and the greyed « dans un autre dépôt » entry of B-53 (tranche `dependances`). The mockup draws them; the captures of this tranche are compared with it **on the parts it builds** (layout of E-11's three groups, the rows, E-41's list and detail, E-40's heading, « Ce qu'il apporte à l'agent », « Son texte », the removal sheet without dependency, E-42), and the states the mockup does not draw (*À jour*, *Pin inconnu*, *Partiel sur ce moteur*, « non compatible avec Codex », « Impossible de joindre le dépôt ») are judged against the texts below.
+
+**Pills of this tranche, and when.** A row of « Importés » carries exactly one pill: *Pin inconnu* when the import has no commit (a migrated import without clone); else *Partiel sur ce moteur* when one of its members has no landing on this engine; else *À jour*. *À jour* says only « landed at its pin, every member in place »; it does not say the catalogue was looked at — the look comes with `adestia-bibliotheque-mises-a-jour`, which adds the other pills and their precedence. The full list of E-11 (B-50) is the union over the tranches.
+
+**Texts and states of this tranche** (French as shown; English beside it in the locale files):
+- E-11 search with no match, in each group: « Rien ne correspond à « <texte> ». » (the mockup's sentence). Group « Fournies par Adestia »: the sentence « Livrées avec Adestia et ses plugins. En lecture seule. » is the owner's drawn text and stays; « without the word plugin » applies to the **rows** (« Todo », never « Plugin Todo ») — the fold reads « N fichiers que l'agent lit, sans rien à régler » with **Afficher** / **Masquer**. The kind « Instruction » (a chip on a row) and the screen « Instructions » (heading) are two words on purpose: the chip is always beside a name. The list's loading, read failure with **Réessayer**, and the open file's states are E-11's rows of the States table above, unchanged; the new groups load with the list (one read, `GET /api/instructions` and `GET /api/library` together: one loading row until both answer; one failing shows its group's failure with **Réessayer**, the other group drawn).
+- Long contents: every name, line, address or path wraps (`overflow-wrap: anywhere`), never truncated; « Ce qu'il apporte » lists all members grouped by kind with the count in the group heading (« Skills · 20 »), no inner scroll — the page scrolls; E-41's list is grouped by catalogue and filtered by the search, no paging; « Importés » shows every row.
+- E-40 loading: the shared loading row under the back button; read failure: ReadFailure with **Réessayer** (404 → « Ce composant n'est plus importé. » with the link « Retour aux instructions »; 401/403 → the message without Retry, as E-11's open file). Removal: **Retirer** opens the sheet « Retirer <nom> ? » — « L'agent perd 1 agent · 20 skills. Vos propres instructions restent telles quelles. Vous pourrez le réimporter depuis <catalogue>. », **Annuler** / **Retirer**; while removing, **Retirer** is busy and the sheet stays; on failure the sheet stays open with the reason in a `--danger-text` line (« Le retrait a échoué : <raison>. ») and nothing is said removed; on success the page shows « Ce composant n'est plus importé. ».
+- E-41: a catalogue whose clone holds nothing importable: « Aucun composant trouvé dans ce dépôt. » with **Gérer les catalogues…**; a search with no result: « Aucun composant ne correspond. »; no catalogue at all: « Aucun catalogue » and **Ajouter un catalogue** (opens E-42); one catalogue failing among several: its group shows its reason and **Réessayer**, the others are listed; importing: **Importer** busy « Import… », on failure the reason under the button (« L'import a échoué : <raison>. Rien n'a été posé. »); after success the row reads « Importé » and the sheet stays open. Name taken (409, or known from the listing's `nameTaken`): the Notice of E-41's text above (« Vous avez déjà un agent nommé X, et ce plugin en apporte un du même nom. Deux agents ne peuvent pas porter le même nom : renommez le vôtre pour importer. », « une skill nommée X … Deux skills … » for a skill), the single wording of the three — the mockup's variant is not used; **Importer** disabled. In this tranche the notice has no button: **Renommer le vôtre…** comes with `adestia-bibliotheque-agent-compagnons`; meanwhile the owner renames his file outside the sheet (asking the agent, or on disk), and the sheet, reopened, offers **Importer**.
+- E-42: loading: the shared loading row in the sheet; read failure: Failure with **Réessayer**; no catalogue: « Aucun catalogue déclaré. » and the form open; the form's labels: « Adresse du dépôt », « Jeton d'accès » (« Facultatif. »), « Branche » (default `main`), switch « Installer les mises à jour d'office » (« Sinon Adestia les signale, et vous choisissez quand les installer. »), **Annuler** / **Ajouter**; a malformed address: « Il faut l'adresse d'un dépôt, par exemple github.com/equipe/catalogue. » under the field; a refusal of the server (option-like value, duplicate) shows its message under the form, the form kept; adding does not fetch the repository (as today, `POST /api/instruction-catalogues` validates the declaration only), so an unreachable repository is accepted and its row is marked at its first failed fetch; removal refused (409): a Notice under the row « Des composants importés en viennent : <liste>. Retirez-les d'abord. »; removal of a catalogue with none: immediate, no sheet (nothing landed comes from it).
+- Offline (all four): E-32 banner; the lists already read stay as they are, not marked stale; every button that writes (Importer, Retirer, Ajouter, the switch, + Skill, + Agent) is disabled, the E-32 banner being the reason (visible on touch as on desk); opening a page or a file not yet read shows its read failure.
+- The agent's gestures (B-52) have no screen of their own: in a conversation they show as tool calls like the other tools of `adestia`, and under the posture `ask` the existing confirmation card (E-17) asks before each one; what they changed shows on E-11 at the next read.
+- The pin (B-46) is not shown on screen in this tranche except as *Pin inconnu*; it is proved by the routes.
+- Read refusals (401/403) on E-41, E-42 and either group of E-11: the read's message without Retry, as E-11's open file; the rest of the screen stays.
+- Empty groups of E-11: « Les vôtres » — « Vous n'avez encore écrit aucune instruction. » with **+ Skill** and **+ Agent**; « Importés » — always « Aucun composant importé. « Importer » montre ce que proposent vos catalogues. » (with or without a catalogue; with none, E-41 opens on « Aucun catalogue »).
+- E-40 « Ce qu'il apporte à l'agent » is never empty: a skill, agent or instruction shows « Son texte »; a plugin whose form lists no member readable here shows « Ce plugin n'apporte rien que ce moteur sache lire. » and each member with its reason.
+- *Pin inconnu* on E-40: the line under the heading « Importé avant le suivi des versions : Adestia ne sait pas encore de quel état du dépôt il vient. Ses fichiers restent tels quels. ». *Partiel sur ce moteur*: the pill is the same on every engine; the reason is on each member, on E-40 and E-41: « non compatible avec Codex » (an agent on `codex-cli`), « Codex n'a pas de règle ciblée » (a rule on `codex-cli`), « Pas de zone de règles sur ce moteur » (a rule on `claude-code` or `copilot-cli` until `adestia-bibliotheque-regles`).
+- « Impossible de joindre le dépôt » on an E-42 row: shown when the **last fetch** of that catalogue in this server's run failed (listing its components in E-41; adding does not fetch) — `GET /api/library` gives `reachable: false` and the reason per catalogue, held in memory, not stored; a later successful fetch clears it. The row keeps **Retirer**.
+- E-9 Instructions tile, its count line: « Aucun composant importé » / « 1 composant importé » / « N composants importés ».
+- « Fournies par Adestia » is never empty on an instance (Adestia always delivers its own skills); were it empty, the group is not drawn. With a search active, an empty group reads « Rien ne correspond à « <texte> ». », never its empty text.
+- Name taken by a lone instruction: « Vous avez déjà votre propre <CLAUDE.md>, et ce catalogue en apporte un. Renommez ou retirez le vôtre pour importer. », **Importer** disabled. A rule never collides in this tranche (it does not land).
+- The member reason codes the server gives (`codex-incompatible`, `codex-no-targeted-rule`, `no-rule-zone`, `name-taken`) are turned into the texts above by the web, never shown raw.
+- E-40 « Ce qu'il apporte à l'agent » keeps the mockup's count line under the heading (« 1 agent · 20 skills ») **and** groups the members by kind with their count (« Skills · 20 »).
+## E-16 — the archived conversations (`adestia-desarchiver-conversation`)
+
+Mockup: `docs/maquettes/archivees-e16.html` (desk and phone, light and dark, and the states).
+Parcours: P-2 step 9 and steps 9a–9b (`docs/parcours.md`). This section adds to E-16 one
+**view** of its conversation list and one **gesture**, unarchive (**B-desarchiver-1**,
+**B-desarchiver-2**): the conversation gestures become six (create, archive, unarchive, open,
+reorder, close). Where "The chat's screens, as built" and "The copy box in E-16" say « the five of
+P-2 step 9 », they describe E-16 before this tranche: from it on, the gestures are these six. Nothing else of E-16 changes: the header,
+its `list` icon, the tab strip, the thread and the composer stay as they are.
+
+**Entry.** The conversation list (`ConversationList`, opened by the header's `list` icon; the
+whole navigation on a phone) ends with one more element, below its rows **and** below its empty
+state (« No conversation yet. » / « Aucune conversation. », unchanged): a ghost button, icon `archive`, label `t('Archived conversations')`, in a footer separated
+from the rows by a hairline (`--border`). It is drawn only when the list has answered (`ready`):
+not beside `Loading`, not beside the list's `Failure`. It carries no count: knowing whether
+anything is archived would cost a read the list does not need.
+
+**The archived view.** Pressing it replaces the list's content, in the same panel, by:
+
+1. a return row: the shared `BackButton` labelled `t('Conversations')`, then the view's name
+   `t('Archived conversations')` as a muted heading (`<h2>` level of the rail, the size of the
+   list's text, `--text-muted`);
+2. the user's archived conversations, from `GET /api/conversations?archived=only`
+   (AD-desarchiver-1), most recent activity first (the order of the live list). A row is the
+   conversation's title on one line (ellipsis when too long, the full title in its `title`
+   attribute), its last activity below in `--text-muted`, small text, formatted by
+   `Intl.DateTimeFormat(locale, { dateStyle: 'medium' })` — the date tells two « Conversation »
+   apart — and, at the row's end, an **Unarchive** button: `.adestia-btn` neutral, small, icon
+   `archive-restore` and the visible label `t('Unarchive')` (an action this view exists for is
+   named in words, not left to an icon). Its accessible name is
+   `` `${t('Unarchive')} — ${title}` ``, like the list's archive button. A row is not a link: the
+   thread of an archived conversation is not read from here; it is read once it is back.
+
+The return row (or Escape while focus is in the view) goes back to the live list, which is
+read again on the way (`refreshConversations`), so a conversation just unarchived is there. The
+view is not remembered: closing the list and opening it again shows the live list.
+
+**Components** (verdict of the design-system guardian, 2026-12-17: 6 existing, 2 new). The foot
+button is `Button` ghost with icon `archive`; the return is `BackButton`; the Unarchive button is
+`Button` neutral `--sm` with icon and label; empty, loading and failure are `EmptyState`,
+`Loading` and `Failure` (with its `circle-alert`, as the mockup draws it); the alert line under a row is the Field's error line `.adestia-field__error`
+with `circle-alert` (as `adestia-attachments__error` in `Composer.tsx`) — no view-specific
+error class, and never colour alone. **New:** the archived row, a variant of the list's row in
+`conversations.css` (« Archived row », `docs/charte.md` § 4), and the icon `archive-restore`, added
+to `icons.ts` and to the closed list of `docs/charte.md` § 2. No new token.
+
+**Unarchive.** Pressing the button sends `POST /api/conversations/:id/archive` with
+`{ "archived": false }` (the route exists, AD-desarchiver-1). While it runs, that button is inert
+(`aria-disabled`, dimmed) and the others stay usable. Answered 2xx: the row leaves the view, and
+the live list is read again in the background, so the conversation is in it with its title, its
+dot and its messages when the user returns; its tab is not opened and the active tab does not
+change. Answered otherwise or not at all: the row stays, the button is usable again, and one line
+under the row, `role="alert"`, `--danger-text`, says the server's `error`, else the locale's
+`request failed (%n)` sentence (a cut server: the offline banner E-32 explains, as everywhere); the
+line goes at the next press of that button or when the view is left. 404 (archived from another
+device and deleted since, or another owner's id): the row leaves too, without a line — there is
+nothing left to bring back.
+
+**States.**
+
+| State | Draws |
+|---|---|
+| loading (the archived list has not answered) | the shared `Loading` row under the return row; no rows beside it |
+| failed (network or 5xx) | the shared `Failure` (`circle-alert`, then the server's `error`, else `request failed (%n)` / « la requête a échoué (%n) », then **Retry** / **Réessayer** with `rotate-ccw`); Retry draws `Loading` and reads the archived list again (the Retry rule of § Target states). The component is the reference, not the mockup's vignette |
+| offline (server not answering) when the view opens | `Loading`, then the `Failure` above when the request fails — no timer of its own, the same request helper and the same sentence as the live list's Failure when the server is cut (AD-29); the banner E-32 says why (it is E-32's, drawn above the rail on a phone); Retry works once the server is back |
+| offline after the view was shown | the rows stay as they were, not marked stale (the rule of the live list: a reread that fails after the list was shown changes nothing); E-32 says the server is cut; an Unarchive pressed then fails with its alert line |
+| denied (401/403) | nothing of its own: the shell's sign-in/denied handling, as for the list |
+| empty | the shared `EmptyState`, icon `archive`, text `t('No archived conversation.')` |
+| normal | the rows, as above |
+| reread while rows are shown (back to the list; a turn's end with the view open) | no `Loading`, no blank: the rows on screen stay until the answer, then are replaced by it at once (the live list on the way back, the archived rows at a turn's end); a failed reread changes nothing |
+| extreme: a title of 200 characters | one line, ellipsis, full title in the `title` attribute; the button never shrinks |
+| extreme: an untitled conversation | the store's default title « Conversation », as the live list shows it; the date tells several apart |
+| extreme: a hundred archived conversations | the view scrolls inside the rail like the list; no paging |
+| unarchiving | that row's button inert and dimmed |
+| unarchive failed | the row, its button usable again, the alert line under it |
+| agent turn ending while the view is shown | the archived list is read again (as the live list is at every turn end), so a conversation the agent brought back leaves the view |
+
+**Roles.** The Owner and the User see the same view; each sees only their own archived
+conversations. Another person's archived conversations are **hidden**, not refused: they are not
+in the view, and nothing says they exist (the server derives the folder from the identity, as for
+every conversation route). An Unarchive on an id that is not the caller's (forged, or deleted
+since) answers 404, and the row leaves without a line, as above. A **calling agent** (E-13) has
+no shell tools: a delegated turn is built without them (`delegations.ts`), so it can neither list
+nor unarchive anyone's conversations, and a scheduled turn (no conversation) has none either. The agent does not draw anything here: its two tools
+(P-2 step 9b) write the same meta line, and the turn's end refreshes what is shown.
+
+**Words** (`t()` keys, French value): `Archived conversations` → « Conversations archivées »,
+`Unarchive` → « Désarchiver », `No archived conversation.` → « Aucune conversation archivée. ».
+`Conversations`, `Loading…`, `Retry` and `request failed (%n)` exist.
+
+**Phone.** Same panel, full width; the return row and the rows keep 44 px targets (the rule of
+the list's buttons on a phone); the Unarchive label stays visible — at 390 px the title takes the
+remaining width and truncates before the button does. **Desk.** The rail's width; same layout.
+
+**Extreme content** is in the table above. A
+conversation archived while its turn runs: it is listed like the others (the dot is not drawn in
+this view; the turn finishes on the server as today).
+
+Given a conversation archived from the list, When the user opens **Archived conversations**,
+Then it is listed with its title and date. When the user presses **Unarchive** on it, Then the
+row leaves the view, and back on the list the conversation is there, and opening it shows its
+messages. Given no archived conversation, Then the view says « No archived conversation. ». Given
+the archived list fails, Then Failure and Retry are drawn and Retry reads it again. Given the
+unarchive answers 500, Then the row stays with the alert line and the button works again. Given
+the agent unarchives a conversation while the view is open, Then at the turn's end the row
+leaves the view. Given two users, Then neither sees the other's archived conversations.
 
 ### The tranche `adestia-bibliotheque-agent-compagnons` — E-41's name taken, the rename sheet, a member held elsewhere
 

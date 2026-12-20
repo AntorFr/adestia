@@ -12,9 +12,14 @@ export function registerConversations(
   app: FastifyInstance,
   { conversations, desk }: { readonly conversations: ConversationStore; readonly desk: TurnDesk },
 ): void {
-  app.get('/api/conversations', async (request) => {
+  app.get<{ Querystring: { archived?: unknown } }>('/api/conversations', async (request) => {
     const userId = identityOf(request).userId
-    const list = await conversations.list(userId)
+    // `?archived=only` is the way back to what was put away; any other value
+    // keeps the living list, so an unknown flag never changes what is shown.
+    const list =
+      request.query.archived === 'only'
+        ? (await conversations.list(userId, true)).filter((meta) => meta.archived)
+        : await conversations.list(userId)
     return {
       // `turn` is computed against the desk per request, never stored: a
       // status dot that survived a crash in a file would show a turn nobody

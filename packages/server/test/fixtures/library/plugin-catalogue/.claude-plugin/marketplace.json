@@ -1,0 +1,7 @@
+{
+  "name": "catalogue-test",
+  "plugins": [
+    { "name": "revue-code", "source": "./plugins/revue-code", "description": "Vingt points de relecture de code et un relecteur" },
+    { "name": "ailleurs", "source": { "source": "github", "repo": "exemple/ailleurs" } }
+  ]
+}
