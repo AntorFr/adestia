@@ -136,7 +136,7 @@ export interface ResolvedComponent {
 }
 
 /** A marketplace entry that lives in another repository (AD-52, AD-dependances-6): offered, never followed. */
-export interface ElsewhereEntry {
+interface ElsewhereEntry {
   readonly name: string
   readonly description: string
   /** `github.com/<owner>/<repo>`: the address E-42 accepts. */
@@ -214,7 +214,7 @@ function rootOfManifest(path: string): string {
  * `https://github.com/equipe/outils.git` and `git@github.com:equipe/outils` both read
  * `github.com/equipe/outils`. Used on both sides of « déjà dans vos catalogues ».
  */
-export function normalizeAddress(raw: string): string {
+function normalizeAddress(raw: string): string {
   let value = raw.trim()
   const scp = /^[\w.-]+@([^:/\s]+):(.+)$/.exec(value)
   if (scp) value = `${scp[1]}/${scp[2]}`
