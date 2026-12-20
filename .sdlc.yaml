@@ -40,7 +40,9 @@ tests:
   # line, as `socle_liste` prints it. An empty list plays nothing: zero test cases, exit 0. It installs itself for now:
   # at the proof (`attester`, socle level of an epic's feature) the chain does not play `installation:` before
   # `jouer:` yet (homelab-sdlc-core D-67, decided 20/12: the chain will install); drop `npm ci &&` once it does.
-  jouer: npm ci && scripts/jouer.sh {fichiers}
+  # BENCH_FULL_SWEEP=1 plays the 2 x capture sweep of bench-besoin B-3 when that file is in the list, as
+  # scripts/suite-attestee.sh does: the chain reads a skipped test as red (a partial suite is not the suite).
+  jouer: npm ci && BENCH_FULL_SWEEP=1 scripts/jouer.sh {fichiers}
   # Brings a test name back to its file (AD-fichiers-1, AD-fichiers-2): {tests} are names as resultats.xml carries them
   # (`<classname> > <name>` or bare), the same arguments as `rejouer:`. Prints `name<TAB>path` per file the suite plays
   # (one line each, sorted, when several hold the title), nothing for a name that comes down to no file (`etape > vitest`);
