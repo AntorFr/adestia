@@ -53,7 +53,7 @@ Stable identifiers: `B-n` needs, `P-n` journeys, `E-n` screens, `AD-n` decisions
 | `docs/adr/0529-ad-fichiers-2-name-to-file-runner-by-runner.md` | AD-fichiers-2: how a name comes down to its file, runner by runner |
 | `docs/adr/0530-ad-fichiers-3-declared-with-its-tooling.md` | AD-fichiers-3: `tests.fichiers` is declared with its tooling |
 | `docs/adr/0531-ad-rapport-etapes-1-tool-step-is-no-case.md` | AD-rapport-etapes-1: a test tool's step is no case of the report |
-| `docs/adr/0532-ad-rouge-31-1-every-runner-plays-the-full-sweep.md` | AD-rouge-31-1: every runner that plays vitest sets the suite's environment, `BENCH_FULL_SWEEP=1` included |
+| `docs/adr/0532-ad-rouge-31-1-every-runner-plays-the-full-sweep.md` | AD-rouge-31-1: every runner that plays screen tests in vitest sets the suite's environment, `BENCH_FULL_SWEEP=1` included |
 
 ## Needs
 
@@ -159,11 +159,12 @@ Four levels play the same test names and write one JUnit report, `resultats.xml`
 - **Replay.** `scripts/rejouer.sh "<name>"…` replays only named tests, each with its whole file,
   and fails on a name that matches no test; `etape > typecheck` and `etape > lint` replay a step
   (AD-niveaux-4, AD-preuve-5). It assumes `tests.installation` (`npm ci`) is done.
-- **One environment for vitest.** Every runner that plays vitest — `suite-attestee.sh`, `jouer.sh`,
-  `rejouer.sh`, `suite-ecrans.sh` — sets the suite's variables on it, `BENCH_FULL_SWEEP=1
+- **One environment for vitest.** Every runner that plays screen tests in vitest — `suite-attestee.sh`,
+  `jouer.sh`, `rejouer.sh`, `suite-ecrans.sh` — sets the suite's variables on it, `BENCH_FULL_SWEEP=1
   ADESTIA_PATIENCE=4`: the full capture sweep of B-3 is played, never skipped, at every level that
   reaches `bench-besoin.test.ts`; a vitest guard of `packages/server/test/` names the runner and the variable it
-  lacks (AD-rouge-31-1). A developer's `npx vitest run` leaves the sweep out.
+  lacks (AD-rouge-31-1). `suite-locale.sh`, which plays no screen-test file, sets only `ADESTIA_PATIENCE`,
+  and a developer's `npx vitest run` leaves the sweep out.
 - **The declaration.** `.sdlc.yaml` `tests:` holds `commande`, `rapport`, `format`, `delai`,
   `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `socle_liste`
   and `jouer`. `outillage` lists the scripts that decide and play a level; the chain reads them from
