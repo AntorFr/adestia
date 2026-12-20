@@ -150,10 +150,10 @@ export interface LibraryOwnerFile {
  * owner's file alone, `arrive` a catalogue offers it (a preview, or what a pass
  * is about to install), `missing` nothing can be placed.
  */
-export type LibraryTreeState = 'present' | 'conflict' | 'yours' | 'arrive' | 'missing'
+type LibraryTreeState = 'present' | 'conflict' | 'yours' | 'arrive' | 'missing'
 
 /** Which declared link a node comes from. */
-export type LibraryLinkVia = 'dependencies' | 'skills' | 'agent'
+type LibraryLinkVia = 'dependencies' | 'skills' | 'agent'
 
 export interface LibraryTreeNode {
   /** The kind of the link: `plugin` (`dependencies`), `skill` (`skills:`), `agent` (`agent:`). */
@@ -184,7 +184,7 @@ export interface LibraryPass {
   readonly missing: readonly (LibraryPassLink & { readonly reason: string })[]
 }
 
-export interface LibraryPassLink {
+interface LibraryPassLink {
   readonly kind: 'plugin' | 'skill' | 'agent'
   readonly name: string
   /** The component whose link it is. */

@@ -9,8 +9,8 @@
 
 import { splitFrontmatter } from './frontmatter.js'
 
-export type LinkKind = 'plugin' | 'skill' | 'agent'
-export type LinkVia = 'dependencies' | 'skills' | 'agent'
+type LinkKind = 'plugin' | 'skill' | 'agent'
+type LinkVia = 'dependencies' | 'skills' | 'agent'
 
 export interface DeclaredLink {
   readonly kind: LinkKind

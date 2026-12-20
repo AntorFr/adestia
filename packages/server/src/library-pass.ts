@@ -33,7 +33,7 @@ const exec = promisify(execFile)
 const GIT_TIMEOUT_MS = 60_000
 const FULL_SHA = /^[0-9a-f]{40}$/
 /** AD-dependances-3: what one pass installs at most; the rest waits for the next. */
-export const MAX_INSTALLS = 50
+const MAX_INSTALLS = 50
 
 export interface PassEnv {
   readonly workspaceRoot: string
@@ -42,7 +42,7 @@ export interface PassEnv {
   readonly log: (message: string) => void
 }
 
-export interface PassTransaction {
+interface PassTransaction {
   read(): Promise<LibraryStoreFile>
   write(store: LibraryStoreFile): Promise<void>
 }
@@ -474,7 +474,7 @@ interface Reach {
  * The closure, through resolved links, from `roots` (and, when asked, from the
  * owner's files, whose links keep what they name but never install it).
  */
-export async function reach(world: World, roots: readonly LibraryImport[], withOwner: boolean): Promise<Reach> {
+async function reach(world: World, roots: readonly LibraryImport[], withOwner: boolean): Promise<Reach> {
   const reached = new Set<string>()
   const queue: LibraryImport[] = []
   const arrivals = new Map<string, Arrival>()
