@@ -54,8 +54,8 @@ export class LibraryTooLarge extends Error {
   }
 }
 
-export const MAX_COMPANION_FILES = 1000
-export const MAX_COMPANION_BYTES = 50 * 1024 * 1024
+const MAX_COMPANION_FILES = 1000
+const MAX_COMPANION_BYTES = 50 * 1024 * 1024
 
 /** Key of a member in a `held` map. */
 export const memberKey = (kind: string, name: string): string => `${kind}\0${name}`
