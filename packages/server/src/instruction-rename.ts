@@ -30,14 +30,14 @@ export interface InstructionRenameContext {
   readonly imported?: () => Promise<ReadonlySet<string>>
 }
 
-export interface Mention {
+interface Mention {
   readonly path: string
   readonly line: number
   readonly excerpt: string
 }
 
 /** The same rule as the creation sheet (`slug` of the web client): lower case, ASCII, dashes. */
-export function slugOf(name: string): string {
+function slugOf(name: string): string {
   return name
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
