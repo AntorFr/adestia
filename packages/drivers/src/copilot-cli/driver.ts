@@ -168,6 +168,22 @@ export class CopilotDriver implements Driver {
   }
 
   /**
+   * Source of each skill or agent zone written (AD-49): the engine's page and
+   * the date it was read. Only written zones cite.
+   */
+  zoneSources(): readonly { readonly path: string; readonly page: string; readonly read: string }[] {
+    return [
+      { path: '.github/skills', page: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills', read: '2026-12-18' },
+      { path: '.github/agents', page: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents', read: '2026-12-18' },
+    ]
+  }
+
+  /** Custom agents: `.github/agents/<name>.agent.md` (AD-49), a zone that already existed. */
+  agentsPath(): string {
+    return '.github/agents'
+  }
+
+  /**
    * This CLI takes `--add-dir`, so a store — or an attachment inbox — mounted
    * outside the working directory is declared rather than refused read by
    * read. Without it the agent sees a bare "Permission denied" on a path the

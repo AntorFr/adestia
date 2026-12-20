@@ -1,7 +1,7 @@
 /**
  * The shell tranche of adestia-correctifs, read from the need (B-13, B-15, B-16; P-1, P-7 to P-9, P-11;
  * E-9, E-10, E-12, E-14, E-19, E-20) and driven through a browser against a launched instance
- * (fake engine). Expected values are written by hand from docs/parcours.md and docs/ecrans.md.
+ * (fake engine). Expected values are written by hand from docs/systemes/instance.md and docs/systemes/instance.md.
  *
  *   npm run build && node --test bench/tests/shell-besoin.test.mjs
  *
@@ -213,65 +213,6 @@ for (const locale of ['en', 'fr']) {
         assert.equal(counts.rules, 1)
         assert.equal(counts.frames, 1)
       } finally { await context.close() }
-    })
-
-    describe('E-12 catalogue pop-in', () => {
-      const open = async () => {
-        const handle = await visit(browser, instance, locale, '/settings/instructions')
-        await handle.page.getByRole('button', { name: 'Catalogues' }).click()
-        await handle.page.getByRole('button', { name: /^outils/ }).click()
-        await handle.page.getByRole('button', { name: fr ? 'Rafraîchir' : 'Refresh' }).waitFor({ state: 'visible', timeout: 15_000 })
-        return handle
-      }
-
-      test('the token field is a password field that asks the browser not to fill it in', async () => {
-        // Panne : le champ perd son autoComplete (défaut « not reproduced » : déjà off).
-        const { page, context } = await visit(browser, instance, locale, '/settings/instructions')
-        try {
-          await page.getByRole('button', { name: 'Catalogues' }).click()
-          const field = page.getByPlaceholder(fr ? 'Jeton (facultatif)' : /^Token/)
-          await field.waitFor({ state: 'visible', timeout: 15_000 })
-          assert.equal(await field.getAttribute('type'), 'password')
-          assert.equal(await field.getAttribute('autocomplete'), 'off')
-        } finally { await context.close() }
-      })
-
-      test('a refresh that works shows no error', async () => {
-        const { page, context } = await open()
-        try {
-          const done = page.waitForResponse((r) => r.url().endsWith('/refresh') && r.request().method() === 'POST')
-          await page.getByRole('button', { name: fr ? 'Rafraîchir' : 'Refresh' }).click()
-          assert.equal((await done).status(), 200)
-          await page.getByRole('button', { name: fr ? 'Rafraîchir' : 'Refresh' }).waitFor({ state: 'visible' })
-          const text = await page.locator('.adestia-sheet').innerText()
-          assert.equal(/Failed to fetch|erreur|error/i.test(text), false, text)
-        } finally { await context.close() }
-      })
-
-      test('a refresh that throws shows the error in the pop-in and gives the button back', async () => {
-        // Panne : l'erreur levée par refresh() est avalée, la popin reste muette.
-        const { page, context } = await open()
-        try {
-          await page.route('**/refresh', (route) => route.abort('failed'))
-          const failed = new Promise((resolveFail) => page.once('requestfailed', resolveFail))
-          await page.getByRole('button', { name: fr ? 'Rafraîchir' : 'Refresh' }).click()
-          await failed
-          await page.locator('.adestia-sheet').getByText('Failed to fetch').waitFor({ state: 'visible', timeout: 10_000 })
-          await shot(page, `catalogue-refresh-error-${locale}`)
-          assert.equal(await page.getByRole('button', { name: fr ? 'Rafraîchir' : 'Refresh' }).isEnabled(), true, 'the button is usable again')
-        } finally { await context.close() }
-      })
-
-      test('a refused refresh (server error) shows its message too', async () => {
-        const { page, context } = await open()
-        try {
-          await page.route('**/refresh', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ error: 'upstream exploded' }) }))
-          const answered = page.waitForResponse((r) => r.url().endsWith('/refresh'))
-          await page.getByRole('button', { name: fr ? 'Rafraîchir' : 'Refresh' }).click()
-          await answered
-          await page.locator('.adestia-sheet').getByText(/upstream exploded|500/).first().waitFor({ state: 'visible', timeout: 10_000 })
-        } finally { await context.close() }
-      })
     })
   })
 

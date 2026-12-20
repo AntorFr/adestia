@@ -61,7 +61,7 @@ interface FetchedSources {
  * `/proc/<pid>/environ` is not, and a credential in a command line also lands
  * in every process listing anybody runs to debug the container.
  */
-function gitEnv(token?: string): NodeJS.ProcessEnv {
+export function gitEnv(token?: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
   if (token === undefined) return env
   const basic = Buffer.from(`x-access-token:${token}`).toString('base64')

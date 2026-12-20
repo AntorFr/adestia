@@ -2,8 +2,8 @@
  * adestia-correctifs-chat, the need seen from outside: B-14 (P-2 step 4: a refused turn is
  * explained), B-13 (the chat's register: `📎` text, delegations' signatures, CSS leftovers,
  * `upload failed`, the composer's focus), B-15 (the CHANGELOG says it), B-16 (four skins, `en` and
- * `fr`, both themes, desk and phone). Every expectation is a literal written from docs/parcours.md,
- * docs/ecrans.md and the feature's exit criterion; the engine is the scripted one (bench/seed).
+ * `fr`, both themes, desk and phone). Every expectation is a literal written from docs/systemes/outillage.md,
+ * docs/systemes/outillage.md and the feature's exit criterion; the engine is the scripted one (bench/seed).
  *
  *   npm run build && node --test bench/tests/chat-correctifs-besoin.test.mjs
  */

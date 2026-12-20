@@ -1,5 +1,5 @@
 /**
- * The fake engine's scripts that produce the chat states of docs/ecrans.md
+ * The fake engine's scripts that produce the chat states of docs/systemes/chat.md
  * (E-16 to E-18). Each is keyed by the message that triggers it, so a check or
  * a sweep asks for a state by typing its word. Deterministic: the same words
  * give the same events.

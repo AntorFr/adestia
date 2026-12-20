@@ -1,0 +1,48 @@
+/** A row of E-41: one button that opens the detail, and beside it the action (a button cannot sit inside a button). */
+
+import type { ReactNode } from 'react'
+
+import { Icon } from '../Icon.js'
+import { Button } from '../ui/index.js'
+import { KIND_ICON, KIND_WORD, countsLine, type Offer } from './model.js'
+
+export interface PickRowProps {
+  readonly offer: Offer
+  readonly busy: boolean
+  readonly offline: boolean
+  readonly onOpen: () => void
+  readonly onImport: () => void
+  readonly t: (key: string) => string
+  /** Under the row: what failed. */
+  readonly children?: ReactNode
+}
+
+export function PickRow({ offer, busy, offline, onOpen, onImport, t, children }: PickRowProps) {
+  const counts = offer.kind === 'instruction' ? '' : countsLine(offer.counts, t)
+  const meta = [t(KIND_WORD[offer.kind] ?? offer.kind), counts].filter((part) => part !== '').join(' · ')
+  return (
+    <li className="adestia-pick">
+      <button type="button" className="adestia-pick__open" onClick={onOpen}>
+        <Icon name={KIND_ICON[offer.kind] ?? 'package'} />
+        <span className="adestia-pick__text">
+          <span className="adestia-pick__name">{offer.name}</span>
+          {offer.description !== '' && <span className="adestia-pick__line">{offer.description}</span>}
+          <span className="adestia-pick__meta">{meta}</span>
+        </span>
+      </button>
+      <span className="adestia-pick__action">
+        {offer.imported ? (
+          <span className="adestia-pick__done">
+            <Icon name="check" />
+            {t('Imported')}
+          </span>
+        ) : (
+          <Button variant="accent" small icon="download" busy={busy} disabled={offline || busy || offer.nameTaken.length > 0} onClick={onImport}>
+            {busy ? t('Importing…') : t('Import')}
+          </Button>
+        )}
+      </span>
+      {children}
+    </li>
+  )
+}

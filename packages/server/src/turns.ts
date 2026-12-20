@@ -506,6 +506,9 @@ export class TurnDesk {
 
     try {
       for await (const event of this.#events(spec, job.signal)) {
+        // An engine that has already reported its stop may still complain
+        // while it drains: that is the stop's echo, not a failed turn.
+        if (event.type === 'error' && stopped) continue
         if (event.type === 'signature-request') {
           // Dropped before the browser sees it, not hidden after: an origin
           // the operator did not name is a link in a tool result, nothing
@@ -559,8 +562,11 @@ export class TurnDesk {
         }
       }
     } catch (error) {
-      failure = (error as Error).message
-      job.emit({ type: 'error', message: failure, fatal: true })
+      // Thrown after a stopped result: the same echo, neither emitted nor kept.
+      if (!stopped) {
+        failure = (error as Error).message
+        job.emit({ type: 'error', message: failure, fatal: true })
+      }
     }
 
     return {

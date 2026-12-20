@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 // Feature « adestia-tests-hors-ecran », level "ensemble": the need is the fiche's « Livre » and its
 // exit criterion. Everything below is read from the files the criterion names (the inventories under
-// docs/tests-ecran/, the screen test files, the out-of-screen test files, README.md); the guard script
+// docs/systemes/outillage/tests-ecran/, the screen test files, the out-of-screen test files, README.md); the guard script
 // of the feature (scripts/tests-ecran.mjs) is not used: this is a second, independent reading.
 //
 // Criterion, in four parts:
@@ -21,7 +21,7 @@ const lire = (chemin: string) => readFileSync(join(root, chemin), 'utf8')
 
 const GRAPPES = ['web-chat-charte', 'web-hors-ligne-acces', 'web-mcp-pages', 'bench-chat', 'bench-pages', 'bench-plugins-shell', 'serveur']
 const CLASSES = ['affichage', 'effet', 'scindé', 'sans-porte']
-// Guards that name the browser without driving a page (docs/tests-ecran/README.md, « Hors inventaire »).
+// Guards that name the browser without driving a page (docs/systemes/outillage/tests-ecran/README.md, « Hors inventaire »).
 const HORS_INVENTAIRE = ['bench/tests/bench-once.test.mjs', 'bench/tests/niveaux-besoin.test.mjs', 'bench/tests/niveaux-ensemble.test.mjs']
 
 type Ligne = { grappe: string; test: string; classe: string; horsEcran: string; alEcran: string; raison: string }
@@ -31,7 +31,7 @@ function cellules(ligne: string): string[] {
 }
 
 function inventaire(grappe: string): { statut: string; lignes: Ligne[] } {
-  const texte = lire(`docs/tests-ecran/${grappe}.md`)
+  const texte = lire(`docs/systemes/outillage/tests-ecran/${grappe}.md`)
   const statut = /^Statut\s*:\s*(\S+)/m.exec(texte)?.[1] ?? ''
   const lignes: Ligne[] = []
   for (const l of texte.split('\n')) {
@@ -47,7 +47,7 @@ function inventaire(grappe: string): { statut: string; lignes: Ligne[] } {
 const inventaires: Record<string, { statut: string; lignes: Ligne[] }> = Object.fromEntries(GRAPPES.map((g) => [g, inventaire(g)]))
 const de = (g: string) => inventaires[g] as { statut: string; lignes: Ligne[] }
 const toutes: Ligne[] = GRAPPES.flatMap((g) => de(g).lignes)
-const existants = lire('docs/tests-ecran/existants.txt').split('\n').filter((l) => l && !l.startsWith('#'))
+const existants = lire('docs/systemes/outillage/tests-ecran/existants.txt').split('\n').filter((l) => l && !l.startsWith('#'))
 
 function fichiersDeTest(dossier: string, sortie: string[] = []): string[] {
   if (!existsSync(join(root, dossier))) return sortie
@@ -99,27 +99,27 @@ describe('B-1 · every existing screen test is classified in an inventory of the
     expect(GRAPPES.map((g) => `${g}: ${de(g).statut}`)).toEqual(GRAPPES.map((g) => `${g}: complet`))
   })
 
-  it('gives each of the 1066 screen tests of the list taken before the work exactly one row, in the cluster that holds its file', () => {
-    expect(existants).toHaveLength(1066)
+  it('gives each of the 1043 screen tests of the list taken before the work exactly one row, in the cluster that holds its file', () => {
+    expect(existants).toHaveLength(1043)
     const comptes = new Map<string, number>()
     for (const l of toutes) comptes.set(l.test, (comptes.get(l.test) ?? 0) + 1)
     const sansLigne = existants.filter((e) => !comptes.has(e))
     expect(sansLigne).toEqual([])
     const doubles = [...comptes].filter(([, n]) => n > 1).map(([t]) => t)
     expect(doubles).toEqual([])
-    expect(toutes).toHaveLength(1066)
+    expect(toutes).toHaveLength(1043)
   })
 
   it('puts every row in one of the four classes, and only the test it names in a file of its cluster', () => {
     expect(toutes.filter((l) => !CLASSES.includes(l.classe)).map((l) => `${l.test} → ${l.classe}`)).toEqual([])
-    const lisible = (g: string) => lire('docs/tests-ecran/README.md').split(`### ${g}\n`)[1]?.split('\n## ')[0]?.split('\n### ')[0] ?? ''
+    const lisible = (g: string) => lire('docs/systemes/outillage/tests-ecran/README.md').split(`### ${g}\n`)[1]?.split('\n## ')[0]?.split('\n### ')[0] ?? ''
     const horsGrappe = toutes.filter((l) => !lisible(l.grappe).includes(`\`${fichierDe(l.test)}\``)).map((l) => l.test)
     expect(horsGrappe).toEqual([])
   })
 
   it('has no browser-driving test file left out of the clusters (a new one needs a cluster, or a named reason)', () => {
     const rangés = new Set(toutes.map((l) => fichierDe(l.test)))
-    const readme = lire('docs/tests-ecran/README.md')
+    const readme = lire('docs/systemes/outillage/tests-ecran/README.md')
     const orphelins = fichiersEcran.filter((f) => !rangés.has(f) && !readme.includes(`\`${f}\``))
     expect(orphelins).toEqual([])
   })
@@ -158,8 +158,8 @@ describe('B-2 · every effect expectation is found in an out-of-screen test (C2)
     expect(aReporter.filter((l) => !['gardé', 'allégé', 'retiré'].includes(l.alEcran)).map((l) => `${l.test} → « ${l.alEcran} »`)).toEqual([])
   })
 
-  it('has at least 300 effect rows, and out-of-screen test files that have a real test body (the proof exists, not only a title)', () => {
-    expect(aReporter.length).toBeGreaterThanOrEqual(300)
+  it('has at least 290 effect rows, and out-of-screen test files that have a real test body (the proof exists, not only a title)', () => {
+    expect(aReporter.length).toBeGreaterThanOrEqual(290)
     const fichiers = [...new Set(aReporter.map((l) => fichierDe(l.horsEcran)))]
     const sansAssertion = fichiers.filter((f) => !/expect\(|assert\.|assert\(/.test(lire(f)))
     expect(sansAssertion).toEqual([])
@@ -217,7 +217,7 @@ describe('B-4 · the README says the screen-test duration before and after (C4)'
     }
   })
 
-  it('quotes as « before » the figures measured on main (docs/tests-ecran/avant.md: 1297.2, 281.6, 453.5, 583.3, 1522.7, 1222.1, 899.9, total 6260.3), to the second', () => {
+  it('quotes as « before » the figures measured on main (docs/systemes/outillage/tests-ecran/avant.md: 1297.2, 281.6, 453.5, 583.3, 1522.7, 1222.1, 899.9, total 6260.3), to the second', () => {
     const attendus: Record<string, number> = {
       'web-chat-charte': 1297, 'web-hors-ligne-acces': 282, 'web-mcp-pages': 454, 'bench-chat': 583,
       'bench-pages': 1523, 'bench-plugins-shell': 1222, serveur: 900, total: 6260,

@@ -14,10 +14,12 @@ export interface InstructionEditorProps {
   readonly onEdit: (text: string) => void
   readonly onSave: () => void
   readonly t: (key: string) => string
+  /** A file the library landed: read-only, and this is why (« Vient de X. »). */
+  readonly landedNote?: string
 }
 
-export function InstructionEditor({ open, shown, text, dirty, save, onEdit, onSave, t }: InstructionEditorProps) {
-  const managed = shown?.managed === true
+export function InstructionEditor({ open, shown, text, dirty, save, onEdit, onSave, t, landedNote }: InstructionEditorProps) {
+  const managed = shown?.managed === true || landedNote !== undefined
   const name = shown ? title(shown) : label(open)
   return (
     <section className="adestia-instructions">
@@ -46,7 +48,7 @@ export function InstructionEditor({ open, shown, text, dirty, save, onEdit, onSa
       {managed && (
         <p className="adestia-instructions__delivered">
           <Icon name="lock" />
-          {t('Delivered with the product and rewritten at every start — shown, not edited.')}
+          {landedNote ?? t('Delivered with the product and rewritten at every start — shown, not edited.')}
         </p>
       )}
 

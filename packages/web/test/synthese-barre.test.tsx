@@ -7,7 +7,7 @@ import type { IndexEntry } from '../src/app/sections.js'
 import { SyntheseLayout } from '../src/app/Synthese.js'
 import { forgetViews } from '../src/app/synthese.js'
 
-// The screen spec (docs/ecrans.md E-synthese-1): the page title heads the bar, warnings are
+// The screen spec (docs/systemes/pages/ecrans.md E-synthese-1): the page title heads the bar, warnings are
 // the charter's Notice, and the "Filter on a column" select is the drawn adestia-select.
 const ENTRIES: IndexEntry[] = [
   { path: 'p/a.md', title: 'Alpha', fields: { type: 'project-management', 'project-status': 'Red' } },

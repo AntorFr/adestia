@@ -4,9 +4,9 @@
 //
 // Chaque cas vit dans un clone jetable du depot (aucun node_modules : c'est l'extraction sans installation) sur lequel
 // on pose UN commit au-dessus de {base}, puis on lance la commande de .sdlc.yaml. Les attendus sont ecrits en dur
-// depuis les regles de docs (ARCHITECTURE AD-niveaux-2) : un fichier d'une page touche les ecrans de cette page, un
+// depuis les regles de docs (docs/adr/0510-ad-niveaux-2-file-touches-screens-by-import.md) : un fichier d'une page touche les ecrans de cette page, un
 // fichier partage de App.tsx touche tous les ecrans, un changement serveur ou de doc n'en touche aucun.
-// Ecran E-n : voir docs/ecrans.md.
+// Ecran E-n : voir docs/systemes/outillage.md.
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
@@ -105,7 +105,7 @@ test('un changement serveur seul ne touche aucun ecran : seuls les tests hors ca
 })
 
 test('un changement de doc seul rend une sortie vide, code 0', () => {
-  const base = changer({ 'docs/ecrans.md': '\n<!-- touche -->\n', 'CHANGELOG.md': '\n<!-- touche -->\n' })
+  const base = changer({ 'docs/systemes/pages/ecrans.md': '\n<!-- touche -->\n', 'CHANGELOG.md': '\n<!-- touche -->\n' })
   const { code, out, lignes } = lancer(base)
   assert.equal(code, 0)
   assert.deepEqual(lignes, [], `sortie non vide : ${JSON.stringify(out)}`)
@@ -140,7 +140,7 @@ test('sans node_modules : la commande sort 0, sur les memes lignes qu\'avec l\'a
 })
 
 test('les avertissements vont sur stderr, jamais sur stdout', () => {
-  const base = changer({ 'docs/ecrans.md': '\n<!-- touche -->\n' })
+  const base = changer({ 'docs/systemes/pages/ecrans.md': '\n<!-- touche -->\n' })
   const { out } = lancer(base)
   assert.ok(!/warning|avertissement/i.test(out), out)
 })

@@ -7,7 +7,7 @@
  * Playwright and Chromium come from the environment (`/usr/lib/node_modules` or `npm root -g`).
  * `BESOIN_SKINS=alfred,dobby` and `BESOIN_LOCALES=fr` narrow the matrix; pictures land in
  * `bench/shots-besoin/` (ignored by git). Every expected word below is written by hand from
- * docs/ecrans.md and docs/parcours.md (B-9: « Exact words of the names given to backs and exits »).
+ * docs/systemes/socle.md and docs/systemes/socle.md (B-9: « Exact words of the names given to backs and exits »).
  */
 import { spawn } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -28,7 +28,7 @@ const { chromium } = loadPlaywright()
 const SKINS = (process.env.BESOIN_SKINS ?? 'alfred,dobby,nestor,skippy').split(',')
 const LOCALES = (process.env.BESOIN_LOCALES ?? 'en,fr').split(',')
 
-/** What the plugin writes on its backs and exits, by locale (docs/ecrans.md § Backs). */
+/** What the plugin writes on its backs and exits, by locale (docs/systemes/plugins/ecrans.md § Backs). */
 const WORDS = {
   en: { todo: 'Todo', journals: 'Journals', bench: 'Leave the bench mode', walk: 'Leave walking mode', close: 'Close', clear: 'Clear', cancel: 'Cancel' },
   fr: { todo: 'Todo', journals: 'Journaux', bench: 'Quitter le mode atelier', walk: 'Quitter le mode balade', close: 'Fermer', clear: 'Effacer', cancel: 'Annuler' },

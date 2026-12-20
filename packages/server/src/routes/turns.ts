@@ -321,6 +321,11 @@ export function registerTurns(app: FastifyInstance, deps: TurnsDependencies): vo
       'x-accel-buffering': 'no',
     })
 
+    // A comment frame answers before the turn's first event, so the client
+    // sees the response open even when the engine has said nothing yet. It is
+    // written here, not logged: a replay never carries it.
+    reply.raw.write(': open\n\n')
+
     // Snapshot and subscribe in the SAME tick: events are emitted from the
     // driver's async loop, so nothing can land between the two.
     for (const event of job.log) reply.raw.write(sseFrame(event))

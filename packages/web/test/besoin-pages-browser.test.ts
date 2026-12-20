@@ -2,7 +2,7 @@
  * The pages tranche seen from its need (adestia-correctifs-pages: B-13, B-15, B-16; P-4 to P-6,
  * P-12 for CRLF; E-2 to E-8, E-23), through a driven browser on the bench instance
  * (`bench/launch.mjs --seed besoin-pages`, scripted engine). Expectations come from the fiche,
- * docs/parcours.md and docs/ecrans.md, never from the components.
+ * docs/systemes/plugins.md and docs/systemes/plugins/ecrans.md, never from the components.
  *
  * Playwright and Chromium come from the environment (`npm root -g`). Without them the whole file
  * is skipped — a skipped browser suite is not a seen screen. Needs `npm run build` first.

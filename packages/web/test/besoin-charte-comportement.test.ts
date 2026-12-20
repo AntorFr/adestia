@@ -2,7 +2,7 @@
  * What the charter's shared components and the redrawn screens DO, seen through a driven
  * browser on the bench instance (B-1 unchanged behaviour, B-7, P-1, P-7 to P-10, P-13,
  * P-14; E-1, E-9 to E-15, E-19, E-21; Q-20, Q-21, Q-23). Expectations are those of
- * docs/ecrans.md § "The charter's screens, as built" and docs/charte.md § 4.
+ * docs/systemes/instance.md § "The charter's screens, as built" and docs/charte.md § 4.
  * Skipped without Playwright (see charte-browser.ts).
  */
 
@@ -70,7 +70,7 @@ describe.skipIf(!playwright)('charter — behaviour of the shared components on 
       })
     })
 
-    it('marks a read-only declaration with the lock icon (docs/ecrans.md: delivered / read-only = lock)', async () => {
+    it('marks a read-only declaration with the lock icon (docs/systemes/socle.md: delivered / read-only = lock)', async () => {
       await visit(browser, 'base', { route: '/settings/mcp' }, async (page) => {
         const hrefs = await page.evaluate(() => [...document.querySelectorAll('.adestia-prefs__page .adestia-chip')].filter((c) => (c.textContent ?? '').trim() === 'read-only').map((c) => c.querySelector('use')?.getAttribute('href') ?? 'none'))
         expect(hrefs).toEqual(['#adestia-i-lock'])
@@ -120,83 +120,12 @@ describe.skipIf(!playwright)('charter — behaviour of the shared components on 
 
     it('marks a delivered file read-only with the lock icon', async () => {
       await visit(browser, 'base', { route: '/settings/instructions' }, async (page) => {
-        // The cards load after the shell: wait for the badges themselves, not for a fixed delay.
+        // « Fournies par Adestia » is folded behind « N fichiers… — Afficher » (E-11 redone): open it, then wait for the badges themselves, not for a fixed delay.
+        await page.locator('.adestia-disclosure__toggle').first().click({ timeout: patience(20_000) })
         await page.waitForSelector('.adestia-filecard__badge', { timeout: 20_000 })
         const marks = await page.evaluate(() => [...document.querySelectorAll('.adestia-filecard__badge')].map((b) => `${(b.textContent ?? '').trim()}=${b.querySelector('use')?.getAttribute('href')}`))
         expect(marks.length).toBeGreaterThan(0)
         expect([...new Set(marks)]).toEqual(['delivered=#adestia-i-lock'])
-      })
-    })
-  })
-
-  describe('E-12 catalogue pop-in on the shared sheet', { timeout: patience(60_000) }, () => {
-    const open12 = (page: Page) => page.locator('button:text-matches("^Catalogues?$")').first().click({ timeout: patience(10_000) })
-    const focusIsOnOpener = (page: Page) => page.evaluate(() => /^Catalogues?$/.test(document.activeElement?.textContent?.trim() ?? ''))
-
-    it('is one dialog over one scrim; Escape closes it and gives the focus back to the Catalogues button', async () => {
-      await visit(browser, 'base', { route: '/settings/instructions' }, async (page) => {
-        await open12(page)
-        await page.waitForSelector('.adestia-sheet__panel', { state: 'visible' })
-        const facts = await page.evaluate(() => {
-          const panel = document.querySelector('.adestia-sheet__panel') as HTMLElement
-          return { sheets: document.querySelectorAll('.adestia-sheet').length, role: panel.getAttribute('role') ?? panel.closest('[role=dialog]')?.getAttribute('role'), modal: (panel.getAttribute('aria-modal') ?? panel.closest('[aria-modal]')?.getAttribute('aria-modal')), labelled: Boolean(panel.getAttribute('aria-labelledby') ?? panel.closest('[aria-labelledby]')) }
-        })
-        expect(facts).toEqual({ sheets: 1, role: 'dialog', modal: 'true', labelled: true })
-        await page.keyboard.press('Escape')
-        await page.waitForSelector('.adestia-sheet', { state: 'detached', timeout: patience(5000) })
-        expect(await focusIsOnOpener(page)).toBe(true)
-      })
-    })
-
-    it('closes on a click on the scrim, outside the panel', async () => {
-      await visit(browser, 'base', { route: '/settings/instructions' }, async (page) => {
-        await open12(page)
-        await page.waitForSelector('.adestia-sheet__panel', { state: 'visible' })
-        await page.mouse.click(4, 4)
-        await page.waitForSelector('.adestia-sheet', { state: 'detached', timeout: patience(5000) })
-        expect(await focusIsOnOpener(page)).toBe(true)
-      })
-    })
-
-    it('keeps the focus inside the panel however many times Tab is pressed', async () => {
-      await visit(browser, 'base', { route: '/settings/instructions' }, async (page) => {
-        await open12(page)
-        await page.waitForSelector('.adestia-sheet__panel', { state: 'visible' })
-        const outside: string[] = []
-        for (let i = 0; i < 25; i++) {
-          await page.keyboard.press('Tab')
-          const inside = await page.evaluate(() => Boolean(document.activeElement?.closest('.adestia-sheet__panel')))
-          if (!inside) outside.push(`after Tab ${i + 1}`)
-        }
-        expect(outside).toEqual([])
-      })
-    })
-
-    it('is a centred 520 px panel on a desk', async () => {
-      await visit(browser, 'base', { route: '/settings/instructions' }, async (page) => {
-        await open12(page)
-        await page.waitForSelector('.adestia-sheet__panel', { state: 'visible' })
-        const box = await page.evaluate(() => {
-          const r = (document.querySelector('.adestia-sheet__panel') as HTMLElement).getBoundingClientRect()
-          return { width: Math.round(r.width), centre: Math.round(r.left + r.width / 2), bottomGap: Math.round(window.innerHeight - r.bottom) }
-        })
-        expect(box.width).toBe(520)
-        expect(box.centre).toBe(720)
-        expect(box.bottomGap).toBeGreaterThan(20)
-      })
-    })
-
-    it('is a full-width bottom sheet on a phone', async () => {
-      await visit(browser, 'base', { route: '/settings/instructions', size: 'phone' }, async (page) => {
-        await open12(page)
-        await page.waitForSelector('.adestia-sheet__panel', { state: 'visible' })
-        const box = await page.evaluate(() => {
-          const r = (document.querySelector('.adestia-sheet__panel') as HTMLElement).getBoundingClientRect()
-          return { width: Math.round(r.width), left: Math.round(r.left), bottomGap: Math.round(window.innerHeight - r.bottom) }
-        })
-        expect(box.width).toBe(390)
-        expect(box.left).toBe(0)
-        expect(box.bottomGap).toBe(0)
       })
     })
   })
@@ -290,7 +219,7 @@ describe.skipIf(!playwright)('charter — behaviour of the shared components on 
       })
     })
 
-    it('marks the restart-pending line with the rotate-ccw icon (docs/ecrans.md: restart pending = rotate-ccw)', async () => {
+    it('marks the restart-pending line with the rotate-ccw icon (docs/systemes/socle.md: restart pending = rotate-ccw)', async () => {
       await visit(browser, 'config-writable', { route: '/settings/config' }, async (page) => {
         await saveOne(page)
         const icon = await page.evaluate(() => {

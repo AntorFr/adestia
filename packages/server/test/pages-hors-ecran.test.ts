@@ -3,7 +3,7 @@
  * through a browser and that the server does: what an editor save leaves on disk, what an
  * agent's write does to a save and to a read, and the events that tell a shell the page moved.
  * Each test goes through the route; the screen tests keep what is drawn.
- * See docs/tests-ecran/bench-pages.md.
+ * See docs/systemes/outillage/tests-ecran/bench-pages.md.
  */
 import { mkdir, readFile, rename, stat, unlink, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

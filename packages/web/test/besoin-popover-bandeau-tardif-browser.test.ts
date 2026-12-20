@@ -3,7 +3,7 @@
  * (`bench/launch.mjs --seed besoin-pages`): the block settings popover "stays below the canvas
  * header and the bands above the page, and inside the viewport" — also when a band shows up
  * AFTER the panel opened (the pages index, which feeds the stray-`app:` band, answers late).
- * Expectations come from docs/parcours.md and docs/ecrans.md, never from the component.
+ * Expectations come from docs/systemes/socle.md and docs/systemes/socle.md, never from the component.
  *
  * Playwright and Chromium come from the environment; without them the file is skipped.
  * `PAGES_SHOTS=<dir>` writes one capture per state (keep it outside the tracked tree).

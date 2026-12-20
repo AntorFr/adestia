@@ -1,5 +1,5 @@
 /**
- * Feature `adestia-plugins-reglages`, the effects at their door (no browser), written from docs/parcours.md
+ * Feature `adestia-plugins-reglages`, the effects at their door (no browser), written from docs/systemes/plugins.md
  * (B-plugins-1, B-plugins-2, B-plugins-4, P-plugins-1) and the contracts of ARCHITECTURE.md (AD-plugins-1, AD-plugins-2):
  * `GET /api/plugins` and `PUT /api/plugins/:id` with `{ active, revision? }`, over the real app, the real discovery and
  * a real `adestia.config.yaml` in a temporary folder. Every expectation is written by hand from the need.

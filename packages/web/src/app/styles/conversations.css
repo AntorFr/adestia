@@ -78,6 +78,73 @@
   background: var(--surface-sunken);
 }
 
+/* The rows sit in a list inside the panel; the foot and the archived view share it. */
+.adestia-conversations__rows { list-style: none; margin: 0; padding: 0; }
+
+.adestia-conversations__foot {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--border);
+}
+
+/* Archived view (E-16): the return row, then "Archived row"s. */
+.adestia-conversations__back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-2);
+}
+
+.adestia-conversations__view {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Archived row: title and date on the left, the Unarchive button never shrinks. */
+.adestia-conversations .adestia-conversations__arow {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+}
+
+.adestia-conversations__ar {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--text-sm);
+}
+
+.adestia-conversations__ar-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adestia-conversations__ar-date {
+  font-size: var(--text-xs, 12px);
+  color: var(--text-muted);
+}
+
+.adestia-conversations__arow > .adestia-btn { flex: none; }
+
+.adestia-conversations__arow > .adestia-btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.adestia-conversations__ar-error { flex-basis: 100%; margin: 0; }
+
+@media (max-width: 720px) {
+  .adestia-conversations__foot .adestia-btn,
+  .adestia-conversations__back .adestia-btn,
+  .adestia-conversations__arow > .adestia-btn { min-height: 44px; }
+}
+
 /* Delegations (settings page) ---------------------------------------------- */
 
 /*

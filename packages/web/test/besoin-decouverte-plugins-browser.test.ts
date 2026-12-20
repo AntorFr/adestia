@@ -2,7 +2,7 @@
  * Feature `adestia-decouverte-plugins` seen from its need only (B-34, P-21 step 4, E-36 Folder field, E-37 plugin
  * buttons), through a driven browser on the bench instance (`--seed besoin-decouverte-plugins`: the REAL `journal`,
  * `todo` and `project-management` plugins, nothing else). Expectations are literals written by hand from the fiche
- * (critere de sortie), docs/parcours.md (P-21 step 4) and docs/ecrans.md, never read back from the components.
+ * (critere de sortie), docs/systemes/pages.md (P-21 step 4) and docs/systemes/pages/ecrans.md, never read back from the components.
  * The effect at its door (what the loader refuses, what a disabled plugin offers) is in
  * packages/server/test/besoin-decouverte-plugins-ensemble.test.ts; here the nominal of each gesture and what the user sees.
  *

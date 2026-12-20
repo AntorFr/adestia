@@ -219,8 +219,8 @@ describe('useRequest', () => {
   })
 })
 
-describe('"Loading and failure" of docs/ecrans.md', () => {
-  const doc = readFileSync(here('../../../docs/ecrans.md'), 'utf8')
+describe('"Loading and failure" of docs/systemes/socle.md', () => {
+  const doc = readFileSync(here('../../../docs/systemes/socle.md'), 'utf8')
   const start = doc.indexOf('### Loading and failure')
   const section = doc.slice(start, doc.indexOf('\n## ', start))
   // The classes named in code spans of the section's first two paragraphs.

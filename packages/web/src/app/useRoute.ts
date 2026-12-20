@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { routeMatches } from '../plugins/contract.js'
 import type { LoadedPlugin } from '../plugins/loader.js'
-import { addressOf, decodePath, folderRoute, pageAddress } from './owners.js'
+import { addressOf, decodePath, folderRoute, ownerOf, pageAddress, routeForPath } from './owners.js'
 import { isPrefsPage, type PrefsPage } from './Preferences.js'
 import type { FolderSettingsMap, IndexEntry } from './sections.js'
 
@@ -25,6 +25,8 @@ export function useRoute({
   /** Called on every navigation, before the new screen renders. */
   readonly onChange: () => void
 }) {
+  /** Owners whose `ready()` has settled: the redirect below may then read the whole ladder. */
+  const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set())
   const [route, setRoute] = useState(() => location.hash.replace(/^#/, ''))
   // Read through a ref by the one-time listener below, so the latest
   // callback is called without re-subscribing on every render.
@@ -170,9 +172,35 @@ export function useRoute({
     // `folderRoute` always answers, so the address is replaced only when it
     // differs — which also turns a folder named as a page (`/page/<folder>`)
     // into the folder's route.
+    //
+    // An owner whose listing is still in flight cannot answer `routeFor` yet,
+    // and the ladder would fall to the chosen page or the shelf under it. So
+    // while it is pending, only its own screen may redirect; the rest waits
+    // for `ready()` and the effect runs again.
+    const owner = ownerOf(loaded, section, folderSettings)
+    const ready = owner?.view?.ready
+    if (owner && ready && !settled.has(owner.id)) {
+      const early = routeForPath(loaded, section, folderSettings)
+      if (early) {
+        if (early !== route) location.replace(`#${early}`)
+        return
+      }
+      let live = true
+      const done = () => {
+        if (live) setSettled((held) => new Set(held).add(owner.id))
+      }
+      try {
+        Promise.resolve(ready.call(owner.view)).then(done, done)
+      } catch {
+        done()
+      }
+      return () => {
+        live = false
+      }
+    }
     const where = folderRoute(loaded, section, pages, folderSettings)
     if (where !== route) location.replace(`#${where}`)
-  }, [section, route, classic, loaded, pages, folderSettings])
+  }, [section, route, classic, loaded, pages, folderSettings, settled])
 
   /**
    * The addresses settings used to have, handed over rather than kept.
