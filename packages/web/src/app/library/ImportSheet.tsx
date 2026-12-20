@@ -15,8 +15,9 @@ import { jsonInit, requestJson } from '../request.js'
 import { Button, EmptyState, Loading, Notice, Segmented, Sheet } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
 import { MemberList } from './MemberList.js'
-import { KIND_ICON, KIND_WORD, componentUrl, countsLine, fold, type Offer } from './model.js'
+import { KIND_ICON, KIND_WORD, componentUrl, countsLine, firstBlock, fold, holderOf, renamePath, type Offer } from './model.js'
 import { PickRow } from './PickRow.js'
+import { RenameSheet } from './RenameSheet.js'
 import { useListings, useOverview } from './useLibrary.js'
 
 export interface ImportSheetProps {
@@ -37,6 +38,14 @@ interface Opened {
 }
 
 const ALL = '*'
+
+/** « <holder> apporte déjà <n>, dans une autre version : retirez <holder> d'abord. » */
+function heldNotice(offer: Offer, t: (key: string) => string): string {
+  const blocked = offer.blocked
+  if (blocked?.reason !== 'member-conflict') return ''
+  const holder = holderOf(blocked.holder).name
+  return t('%h already brings %n, in another version: remove %h first.').replace(/%h/g, holder).replace('%n', blocked.member.name)
+}
 
 /** « Vous avez déjà un agent nommé X, … » — one wording for the three kinds. */
 export function takenNotice(offer: Offer, t: (key: string) => string): string {
@@ -67,12 +76,17 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
   const [query, setQuery] = useState('')
   const [opened, setOpened] = useState<Opened | undefined>()
   const [busy, setBusy] = useState<string | undefined>()
+  const [renaming, setRenaming] = useState<Opened | undefined>()
+  /** The name the owner's file now has, by component: the notice is gone before the listing says so. */
+  const [renamed, setRenamed] = useState<Readonly<Record<string, string>>>({})
   const [failed, setFailed] = useState<{ readonly key: string; readonly reason: string } | undefined>()
 
   // A sheet reopened starts at its list, not where it was left.
   useEffect(() => {
     if (open) return
     setOpened(undefined)
+    setRenaming(undefined)
+    setRenamed({})
     setQuery('')
     setChip(ALL)
     setFailed(undefined)
@@ -203,9 +217,18 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
 
   const failedText = (reason: string) => t('The import failed: %r. Nothing was put down.').replace('%r', reason)
 
+  /** An agent or a skill of the owner's can be renamed here; any other file is renamed outside the sheet. */
+  const renamable = (offer: Offer): boolean => {
+    const taken = offer.nameTaken[0]
+    return taken !== undefined && offer.kind !== 'instruction' && (taken.kind === 'agent' || taken.kind === 'skill')
+  }
+
+  /** The one block shown; a name the owner has just renamed away no longer blocks. */
+  const blockOf = (key: string, offer: Offer) => firstBlock(renamed[key] === undefined ? offer : { ...offer, nameTaken: [] })
+
   function detail(catalogue: string, offer: Offer) {
     const key = keyOf(catalogue, offer)
-    const taken = offer.nameTaken.length > 0
+    const block = blockOf(key, offer)
     const counts = offer.kind === 'instruction' ? '' : countsLine(offer.counts, t)
     return (
       <div className="adestia-import__detail">
@@ -219,7 +242,35 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
           </div>
         </header>
         {offer.description !== '' && <p className="adestia-import__about">{offer.description}</p>}
-        {taken && <Notice text={takenNotice(offer, t)} />}
+        {block === 'too-large' && <Notice text={t('This component reaches too many files (over 1,000 or over 50 MB): it cannot be imported.')} />}
+        {block === 'member-conflict' && offer.blocked?.reason === 'member-conflict' && (
+          <Notice
+            text={heldNotice(offer, t)}
+            actions={
+              <a href={holderOf(offer.blocked.holder).href} onClick={onClose}>
+                {t('Open %h').replace('%h', holderOf(offer.blocked.holder).name)}
+              </a>
+            }
+          />
+        )}
+        {block === 'name-taken' && (
+          <Notice
+            text={takenNotice(offer, t)}
+            actions={
+              renamable(offer) ? (
+                <Button small disabled={offline} onClick={() => setRenaming({ catalogue, offer })}>
+                  {t('Rename yours…')}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+        {renamed[key] !== undefined && (
+          <p className="adestia-import__renamed" role="status">
+            <Icon name="check" />
+            {t('Yours is now called %n.').replace('%n', renamed[key] ?? '')}
+          </p>
+        )}
         {offer.kind !== 'instruction' && offer.members.length > 0 && (
           <section className="adestia-import__section">
             <h4 className="adestia-igroup__title">{t('What it brings')}</h4>
@@ -232,10 +283,21 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     )
   }
 
+  const blockedNow =
+    opened && current
+      ? blockOf(keyOf(opened.catalogue, current), current) !== undefined
+      : false
+  const hintTaken = opened && current && renamed[keyOf(opened.catalogue, current)] === undefined && firstBlock(current) === 'name-taken' && renamable(current) ? current.nameTaken[0] : undefined
+
   const footer =
     opened && current ? (
       <div className="adestia-import__foot">
         <Button onClick={() => setOpened(undefined)}>{t('Back')}</Button>
+        {hintTaken !== undefined && (
+          <span className="adestia-import__hint">
+            {t(hintTaken.kind === 'agent' ? 'Rename your agent %n first.' : 'Rename your skill %n first.').replace('%n', hintTaken.name)}
+          </span>
+        )}
         {current.imported ? (
           <span className="adestia-pick__done">
             <Icon name="check" />
@@ -246,7 +308,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
             variant="accent"
             icon="download"
             busy={busy === keyOf(opened.catalogue, current)}
-            disabled={offline || busy !== undefined || current.nameTaken.length > 0}
+            disabled={offline || busy !== undefined || blockedNow}
             onClick={() => void doImport(opened.catalogue, current)}
           >
             {busy === keyOf(opened.catalogue, current) ? t('Importing…') : t('Import')}
@@ -258,6 +320,22 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
   return (
     <Sheet open={open} title={t('Import')} onClose={onClose} className="adestia-import" footer={footer} t={t}>
       {body()}
+      {renaming && renamable(renaming.offer) && (
+        <RenameSheet
+          kind={renaming.offer.nameTaken[0]?.kind === 'skill' ? 'skill' : 'agent'}
+          name={renaming.offer.nameTaken[0]?.name ?? ''}
+          path={renamePath(renaming.offer.nameTaken[0] ?? { kind: 'agent', path: '' })}
+          fetchImpl={fetchImpl}
+          offline={offline}
+          t={t}
+          onCancel={() => setRenaming(undefined)}
+          onRenamed={(name) => {
+            setRenamed((before) => ({ ...before, [keyOf(renaming.catalogue, renaming.offer)]: name }))
+            reload(renaming.catalogue)
+            setRenaming(undefined)
+          }}
+        />
+      )}
     </Sheet>
   )
 }
