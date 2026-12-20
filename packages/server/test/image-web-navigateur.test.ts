@@ -96,11 +96,10 @@ describe('Dockerfile — web browser', () => {
     expect(note).toMatch(/memory/)
   })
 
-  it('nothing is invented: unmeasured in ARCHITECTURE and CHANGELOG, SANS_SANDBOX false', () => {
+  it('nothing is invented: unmeasured in AD-web-6 and CHANGELOG, SANS_SANDBOX false', () => {
     // red if a figure replaces the "non mesuré" line, or the flag flips without a measurement
-    const arch = read('ARCHITECTURE.md')
-    const sec = arch.slice(arch.indexOf('### AD-web-6'), arch.indexOf('### AD-web-7'))
-    expect(sec).toMatch(/Not measured — to be measured on the image of the delivery tag/)
+    const sec = read('docs/adr/0313-ad-web-6-no-sandbox-only-if-measured.md')
+    expect(sec).toMatch(/Not measured: the sandbox is to be measured on the image of a delivery tag/)
     expect(read('CHANGELOG.md')).toMatch(/non mesuré — à mesurer sur l'image du tag de livraison/)
     expect(read('plugins/web/mcp/relais.mjs')).toMatch(/export const SANS_SANDBOX = false/)
   })

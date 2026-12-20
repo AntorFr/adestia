@@ -1,5 +1,5 @@
 /**
- * adestia-coller-tableau seen from its need — B-paste-1 (docs/parcours.md), P-2 step 7, screen E-16
+ * adestia-coller-tableau seen from its need — B-paste-1 (docs/systemes/chat.md), P-2 step 7, screen E-16
  * (the composer of the chat rail): a paste whose clipboard carries text or HTML beside an image
  * (what a spreadsheet puts there) attaches nothing and inserts the text at the cursor; a table
  * (HTML <table>, or tab-separated text on two lines or more) goes in as a Markdown table whose

@@ -2,7 +2,7 @@
  * What the chat screens of bench/tests/chat-*.test.mjs used to prove through a browser and that
  * the server does: the turn limit, the held message, the stop, the archive. Each test goes
  * through the route (`app.inject`) with a scripted engine; the screen tests keep what is drawn.
- * See docs/tests-ecran/bench-chat.md.
+ * See docs/systemes/outillage/tests-ecran/bench-chat.md.
  */
 import { spawnSync } from 'node:child_process'
 import { writeFile } from 'node:fs/promises'

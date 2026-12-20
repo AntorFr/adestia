@@ -133,7 +133,7 @@ describe('every restart state carries an icon', () => {
   })
 })
 
-describe('the restart line names its state with the icon docs/ecrans.md fixes', () => {
+describe('the restart line names its state with the icon docs/systemes/socle.md fixes', () => {
   const href = (c: HTMLElement) => c.querySelector('.adestia-config__restart-line svg use')?.getAttribute('href') ?? ''
   it('pending is rotate-ccw, not refresh-cw', async () => {
     const { container } = await owedRestart(restartFetch({ status: 202, body: {} }))

@@ -1,8 +1,8 @@
 /**
  * The charter tranche seen from its need (B-6, B-7, B-8, B-10; P-1, P-7..P-10, P-13, P-14;
  * E-1, E-9..E-15, E-19, E-21), through a driven browser on the bench instance
- * (`bench/launch.mjs`, scripted engine). Expectations come from docs/parcours.md,
- * docs/ecrans.md and docs/charte.md, never from the components.
+ * (`bench/launch.mjs`, scripted engine). Expectations come from docs/systemes/instance.md,
+ * docs/systemes/instance.md and docs/charte.md, never from the components.
  *
  * Playwright and Chromium come from the environment (`npm root -g`), never from the
  * repository. Without them the whole file is skipped — say so in the report, a skipped

@@ -6,7 +6,7 @@
  * Browser on `bench/launch.mjs --seed verify-formulaires` (scripted engine, `project-management` enabled, the
  * pages copied from the hand-written files of `fixtures/verify-formulaires/`). Every expected file is one of
  * those files, written by hand from the line format (`- Label: value — caption`, `- Phase: start → due`,
- * `- Label: value`, a pipe table); every expected word comes from docs/ecrans.md, docs/parcours.md and the
+ * `- Label: value`, a pipe table); every expected word comes from docs/systemes/pages/ecrans.md, docs/systemes/pages.md and the
  * fiche's exit criterion. Playwright and Chromium come from the environment; without them the file is skipped.
  * Needs `npm run build`. `VERIFY_SHOTS=<dir>` writes one capture per scenario.
  */
@@ -482,7 +482,7 @@ describe.skipIf(!playwright)('blocs finis, réglages lisibles, données en formu
       await context.close()
     }, 90_000)
 
-    // docs/ecrans.md, E-35: "Raw shows the lines the form would write" — the `Writes:` line says `- `, so does the file.
+    // docs/systemes/pages/ecrans.md, E-35: "Raw shows the lines the form would write" — the `Writes:` line says `- `, so does the file.
     it('raw_montre_les_lignes_telles_que_le_formulaire_les_ecrit', async () => {
       const { context, page, w } = await visit(en, 'f-brut-texte')
       await startEditing(page, w)
@@ -512,7 +512,7 @@ describe.skipIf(!playwright)('blocs finis, réglages lisibles, données en formu
       await context.close()
     }, 60_000)
 
-    // Bord: an empty Raw is a block with no row (docs/ecrans.md, states of E-35).
+    // Bord: an empty Raw is a block with no row (docs/systemes/pages/ecrans.md, states of E-35).
     it('raw_vide_est_valide_et_donne_un_bloc_sans_ligne', async () => {
       const { context, page, w } = await visit(en, 'f-vide')
       await startEditing(page, w)

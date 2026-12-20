@@ -3,7 +3,7 @@
  * removing a catalogue by its route leaves the other one, persists across a restart, withdraws the
  * copies imported from it (and only those), takes the withdrawn items out of the instructions
  * list, and starts a re-declared address with nothing imported. The pop-in, its row and its
- * wording stay on screen. See docs/tests-ecran/serveur.md.
+ * wording stay on screen. See docs/systemes/outillage/tests-ecran/serveur.md.
  *
  * A real instance over HTTP and real git repositories; no engine binary, no credential.
  */

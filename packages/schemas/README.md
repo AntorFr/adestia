@@ -1,7 +1,7 @@
 # @antorfr/adestia-schemas
 
 **The single source of truth for every extension contract.** Three consumers,
-one definition (DESIGN.md principle 8):
+one definition (docs/systemes/socle.md principle 8):
 
 1. the **loader** validates manifests against it at startup,
 2. the **authoring skills** (`plugin-author`, `skin-author`) teach it,

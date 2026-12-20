@@ -63,7 +63,7 @@ would be an asymmetric optimization, not the cross-driver answer.
 
 The SDK's CLI inherited the machine user's own config: user-level MCP
 servers (unrelated to this spike) connected during the runs. In production
-the driver already owns env/home, and DESIGN.md documents that the CLI's own
+the driver already owns env/home, and the design document documents that the CLI's own
 MCP config applies on top — but a spike run on a workstation is not a clean
 room, and the summaries show those extra servers in `mcp_servers`.
 

@@ -1,10 +1,10 @@
-// Black-box tests of B-2 and B-3 (docs/parcours.md, P-15), written from the
+// Black-box tests of B-2 and B-3 (docs/systemes/outillage.md, P-15), written from the
 // need and not from the implementation: a developer launches Adestia on the
 // fake engine with one command and no docker, and captures every screen in
 // light and dark, desk and phone, for a chosen skin. Everything here goes
 // through the commands a developer types (`node bench/launch.mjs`,
 // `node bench/sweep.mjs`) as child processes; the expected values are literals
-// taken from the need (docs/parcours.md B-2, B-3; docs/ecrans.md E-1..E-31).
+// taken from the need (docs/systemes/outillage.md B-2, B-3; docs/systemes/outillage.md E-1..E-31).
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'

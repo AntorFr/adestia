@@ -39,7 +39,7 @@ which stops it and removes its data. Browse the URL, or drive it by API
 - **Seeds**: `bench/seed/<name>.mjs` default-exports
   `async ({ workspace, dataDir, base, port, onClose }) => configYaml`. It writes
   pages, threads and plugin data the way the product stores them
-  (`docs/donnees.md`) and returns the instance configuration as YAML; the
+  (`docs/systemes/socle/donnees.md`) and returns the instance configuration as YAML; the
   launcher sets port, directories, locale and skin over it. Optional exports:
   `scripts` (fake-engine answers), `engine` (what the fake engine reports: MCP
   health, the credential `armed|absent|invalid`), `config` (`{ file:
@@ -173,7 +173,7 @@ node bench/sweep.mjs [--skin <id>] [--locale en|fr] [--out <dir>] [--only E-4,E-
 One command, no docker: Playwright and its Chromium come from the environment
 (`npm root -g`, never from the repository). For each seed the screens need
 (`base`, `config-writable`, `oidc`, `plugins`) it starts the launcher on the
-scripted engine, then captures each screen of `docs/ecrans.md` (E-1 to E-31) in
+scripted engine, then captures each screen of `docs/systemes/plugins/ecrans.md` (E-1 to E-31) in
 `light` and `dark`, at 1440×900 and at a 390×844 touch viewport:
 31 × 2 × 2 = 124 files in `<out>/<skin>/<E-n>-<name>-<theme>-<desk|phone>.png`
 (`<skin>` is `default` without `--skin`; `--out` defaults to `bench/shots-sweep`,

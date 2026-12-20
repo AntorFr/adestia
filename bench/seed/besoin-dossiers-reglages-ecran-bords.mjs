@@ -1,6 +1,6 @@
 /**
  * `adestia-dossiers-reglages-ecran`, the edges of its need (B-39, B-40; P-23; E-39, E-4): the seed
- * `besoin-dossiers-reglages-ecran` plus two folders written by hand from docs/parcours.md (P-23) and docs/ecrans.md (E-39).
+ * `besoin-dossiers-reglages-ecran` plus two folders written by hand from docs/systemes/pages.md (P-23) and docs/systemes/pages/ecrans.md (E-39).
  *
  *   verrou   `.folder.md` with `page: note.md`, a page, directory mode 555   → read-only folder whose replacement page opens
  *   retrait  one page, and `chemin.txt` holding the path of the pages store    → a test withdraws the right to write while the sheet is open

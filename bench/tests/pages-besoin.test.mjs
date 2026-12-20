@@ -9,7 +9,7 @@
  * Playwright and Chromium come from the environment (`/usr/lib/node_modules` or `npm root -g`).
  * `BESOIN_SKINS=alfred,dobby` and `BESOIN_LOCALES=fr` narrow the matrix; pictures land in
  * `bench/shots-besoin/` (ignored by git). Every expected word below is written by hand from
- * docs/parcours.md and docs/ecrans.md, never from what the screen printed. Content the tests need
+ * docs/systemes/pages.md and docs/systemes/pages/ecrans.md, never from what the screen printed. Content the tests need
  * beyond the seed (a page with six siblings, a conflict) is written into the instance's workspace the
  * way the agent writes it: a file on disk.
  */
@@ -32,7 +32,7 @@ const { chromium } = loadPlaywright()
 const SKINS = (process.env.BESOIN_SKINS ?? 'alfred,dobby,nestor,skippy').split(',')
 const LOCALES = (process.env.BESOIN_LOCALES ?? 'en,fr').split(',')
 
-/** Words the need names (docs/parcours.md P-4, P-6, P-11; docs/ecrans.md), by locale. */
+/** Words the need names (docs/systemes/pages.md P-4, P-6, P-11; docs/systemes/pages/ecrans.md), by locale. */
 const W = {
   en: { home: 'Home', loading: 'Loading…', highlights: 'Highlights', refreshPrompt: 'Refresh my highlights', notActive: 'That app is not active on this instance.', conflict: 'The agent changed this page. Reload to see its version.', noPage: 'There is no page at this address.' },
   fr: { home: 'Accueil', loading: 'Chargement…', highlights: 'À la une', refreshPrompt: 'Rafraîchis ma une', notActive: null, conflict: null, noPage: null },
@@ -77,7 +77,7 @@ const segments = (line) => line
   .filter((part) => part.length > 2)
 const FRENCH_MARK = /[àâçéèêëîïôûùüœ]|\b(le|la|les|des|du|une|pour|avec|vous|dans|sans|sur|aucun|aucune|rien|ligne)\b/i
 const ENGLISH_MARK = /\b(the|of|and|with|for|your|you|will|has|have|is|are|be|not|this|that|there|no|nothing|none|yet|ignored|attribute|loading|empty|add|leave|close|cancel|clear|remove|open|show|hide|retry|reload|refresh|dismiss|restore|search|ask|new|home|back|settings|edit|done|saved|saving|delete|move|block|line|fresh|brief|folder|above|address|matches)\b/i
-/** Block names, icons and frontmatter keys are the product's vocabulary and the author's data (docs/ecrans.md: « block names and `ico` remain data »). */
+/** Block names, icons and frontmatter keys are the product's vocabulary and the author's data (docs/systemes/pages/ecrans.md: « block names and `ico` remain data »). */
 const DATA_WORDS = /^(callout|row|gallery|content|figures|bloc-table|table|list|app|bench-noview|code|image|math|type|title|ico|frame|w|fiche|index|collection|projet|voyage|chantier|archive)$/i
 
 async function words(page, scope) {
@@ -131,7 +131,7 @@ async function nativeControls(page, scope) {
   }, scope)
 }
 
-/** Characters the product used as icons before the sprite (docs/ecrans.md Q-11, Q-14). */
+/** Characters the product used as icons before the sprite (docs/systemes/pages/ecrans.md Q-11, Q-14). */
 const GLYPHS = /[‹›✎⚙↺▥▤✕✓✗×⠿▸▾▴★☆⌕⋮＋↑■◆]/u
 async function glyphControls(page, scope) {
   return page.evaluate(({ sel, src }) => {
