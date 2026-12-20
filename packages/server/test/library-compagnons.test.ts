@@ -3,11 +3,9 @@
  * (task « pose »). The catalogue is fixtures/library/agent-catalogue made a git
  * repository; the oversized ones are generated here. Expected values are written out.
  */
-import { execFile } from 'node:child_process'
 import { cp, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -15,7 +13,6 @@ import { type StartedInstance, start } from '../src/start.js'
 import { git } from './support/git.js'
 import { cleanTmp, tmpDir } from './support/tmp.js'
 
-const run = promisify(execFile)
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/library/agent-catalogue')
 const exists = (path: string) => stat(path).then(() => true, () => false)
 const BASE = '/api/library/components/catalogue-test'
