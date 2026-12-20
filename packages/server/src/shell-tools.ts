@@ -39,6 +39,7 @@ import type { ConversationStore } from './conversations.js'
 import { folderSettingsOf, writeFolderSettings } from './folder-settings.js'
 import { parseFrontmatter } from './frontmatter.js'
 import type { Answer } from './library-catalogues.js'
+import { renameInstruction, type InstructionRenameContext } from './instruction-rename.js'
 import type { LibraryService } from './library-service.js'
 import { titleOf } from './pages.js'
 import { listAll, type Store } from './stores.js'
@@ -152,6 +153,12 @@ interface ShellToolsOptions {
    * same service as its routes. Absent, they are not registered.
    */
   readonly library?: LibraryService
+  /**
+   * The owner's instruction zones, for `instruction_rename` (AD-compagnons-5):
+   * read at each call because the active engine decides the zones. Absent, the
+   * tool is not registered.
+   */
+  readonly instructions?: () => InstructionRenameContext
   /** Orders the answer the way the page list is ordered. */
   readonly locale?: string | undefined
   readonly log?: (message: string) => void
@@ -372,6 +379,7 @@ export class ShellToolsService {
     })
 
     if (options.library) this.#registerLibraryTools(options.library)
+    if (options.instructions) this.#registerInstructionTools(options.instructions)
   }
 
   /**
@@ -474,6 +482,27 @@ export class ShellToolsService {
         return library.setCatalogue(args['id'] ?? '', { autoUpdate: flag(args['autoUpdate']) })
       },
     )
+  }
+
+  /** `instruction_rename` (AD-compagnons-5): the route's rename, its answer carrying the mentions. */
+  #registerInstructionTools(context: () => InstructionRenameContext): void {
+    this.#register({
+      spec: {
+        name: 'instruction_rename',
+        description:
+          'Rename one of the owner\'s own agents or skills: the file (for a skill, its folder) and its `name`. Other files are never rewritten; the answer lists those that still name the old one (`mentions`, `total`) so you can tell the owner. Refused when the name is taken or the file is delivered by the product.',
+        params: [
+          { name: 'path', description: 'The workspace path of the agent file or of the skill\'s SKILL.md, as the instructions list gives it.' },
+          { name: 'name', description: 'The new name; it is turned into a slug.' },
+        ],
+      },
+      handler: async (_ctx, args) => {
+        const outcome = await renameInstruction(context(), args['path'] ?? '', args['name'])
+        const body = outcome.body === undefined ? '' : JSON.stringify(outcome.body)
+        if (outcome.status >= 400) throw new ShellToolError(`refused (${outcome.status}): ${body}`)
+        return body
+      },
+    })
   }
 
   /** `folder_settings`: the route's rules, through the module that owns them. */

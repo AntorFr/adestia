@@ -20,6 +20,7 @@ import { buildDriver } from './drivers.js'
 import { inboxDir } from './attachments.js'
 import { ConfigError, parseConfig, type AdestiaConfig } from './config.js'
 import { ConversationStore } from './conversations.js'
+import type { InstructionRenameContext } from './instruction-rename.js'
 import { ShellToolsService } from './shell-tools.js'
 import { Clock, scheduleStatePath } from './clock.js'
 import {
@@ -320,6 +321,7 @@ async function startShellTools(
   dataDir: string,
   stores: readonly Store[],
   library: LibraryService,
+  instructions: () => InstructionRenameContext,
   log: BootLog,
 ) {
   // The instance's own tools: one registry, hosted in-process by a driver
@@ -333,6 +335,7 @@ async function startShellTools(
     // browser's index can never disagree about what memory contains.
     stores,
     library,
+    instructions,
     ...(config.locale ? { locale: config.locale } : {}),
     log,
   })
@@ -669,7 +672,18 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
     engine: () => engineOf(driver, config.driver.id),
     log,
   })
-  const shellTools = await startShellTools(config, dataDir, stores, library, log)
+  const shellTools = await startShellTools(
+    config,
+    dataDir,
+    stores,
+    library,
+    () => ({
+      workspaceRoot,
+      zones: instructionZones(driver),
+      imported: async () => lockedPaths(await library.store.read(), workspaceRoot),
+    }),
+    log,
+  )
   await checkPermissions(config, driver, log)
   const secrets = await restoreCredentials(config, driver, dataDir, log)
 
