@@ -30,6 +30,7 @@ exports[`the route table > lists every route of a fully-equipped instance, the c
   "GET /api/library/catalogues/:id/components",
   "GET /api/library/components/:catalogue/:kind/:name",
   "PUT /api/library/components/:catalogue/:kind/:name",
+  "PUT /api/library/components/:catalogue/:kind/:name/programs",
   "DELETE /api/library/components/:catalogue/:kind/:name",
   "GET /api/mcp/status",
   "GET /api/mcp/servers",
