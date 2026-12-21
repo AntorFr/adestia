@@ -170,3 +170,14 @@
   font-weight: 500;
   letter-spacing: 0;
 }
+
+/* adestia-bibliotheque-agent-compagnons: the hint, the rename line and « partagé avec ». */
+.adestia-import__hint { flex: 1 1 auto; min-width: 0; color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.adestia-import__renamed { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.adestia-import__renamed .adestia-icon { flex: none; color: var(--success-text, var(--text)); }
+.adestia-rename__none, .adestia-rename__failed { margin: var(--space-2) 0 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.adestia-rename__failed { color: var(--danger-text); }
+.adestia-shared { display: inline-block; margin: 0 0 0 var(--space-3); color: var(--text-muted); font-size: var(--text-xs); }
+.adestia-shared a { display: inline-flex; align-items: center; min-height: 24px; color: var(--text); text-decoration: underline; overflow-wrap: anywhere; }
+.adestia-nameprompt .adestia-notice { margin: var(--space-3) 0 0; }
+.adestia-filecard__name--path { font-family: var(--font-mono, monospace); font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }

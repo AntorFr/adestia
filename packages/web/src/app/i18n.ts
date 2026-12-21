@@ -392,6 +392,30 @@ const FR: Readonly<Record<string, string>> = {
     'plugin',
   'component':
     'composant',
+  'Rename yours…': 'Renommer le vôtre…',
+  'Rename your agent %n': 'Renommer votre agent %n',
+  'Rename your skill %n': 'Renommer votre skill %n',
+  'Rename your agent %n first.': 'Renommez d’abord votre agent %n.',
+  'Rename your skill %n first.': 'Renommez d’abord votre skill %n.',
+  'New name': 'Nouveau nom',
+  'for example: %n-pages': 'par exemple : %n-pages',
+  'A name is required.': 'Il faut un nom.',
+  'This name is already taken.': 'Ce nom est déjà pris.',
+  'Could not read your files.': 'Impossible de lire vos fichiers.',
+  'None of your other files names it.': 'Aucun de vos autres fichiers ne le nomme.',
+  'names it': 'le nomme',
+  'name it': 'le nomment',
+  'and %n others': 'et %n autres',
+  'After the rename, this text will mean the imported agent.': 'Après le renommage, ce texte désignera l’agent importé.',
+  'After the rename, this text will mean the imported skill.': 'Après le renommage, ce texte désignera la skill importée.',
+  'Change the name there if it is yours you mean.': 'Changez-y le nom si c’est le vôtre que vous visez.',
+  'Yours is now called %n.': 'Le vôtre s’appelle maintenant %n.',
+  '%h already brings %n, in another version: remove %h first.': '%h apporte déjà %n, dans une autre version : retirez %h d’abord.',
+  'Open %h': 'Ouvrir %h',
+  'This component reaches too many files (over 1,000 or over 50 MB): it cannot be imported.': 'Ce composant atteint trop de fichiers (plus de 1 000 ou plus de 50 Mo) : il n’est pas importable.',
+  'Companion files': 'Fichiers compagnons',
+  'shared with': 'partagé avec',
+  'Companion file of %c. Read-only: it changes with its update.': 'Fichier compagnon de %c. En lecture seule : il change avec sa mise à jour.',
   'Search components':
     'Rechercher un composant',
   'All catalogues':
@@ -406,6 +430,8 @@ const FR: Readonly<Record<string, string>> = {
     'Ajouter un catalogue',
   'What it brings':
     'Ce qu’il apporte',
+  'Before importing':
+    'Avant d’importer',
   'Back':
     'Retour',
   'Imported':

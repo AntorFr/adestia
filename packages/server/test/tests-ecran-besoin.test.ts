@@ -102,6 +102,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
       'bench/tests/planif-interrupteur-besoin.test.mjs',
       'packages/server/test/besoin-dossiers-pieces-jointes-ecran-ensemble.test.ts',
       'packages/web/test/besoin-bibliotheque-browser.test.ts',
+      'packages/web/test/besoin-bibliotheque-compagnons-browser.test.ts',
       'packages/web/test/besoin-chat-arret-attente-browser.test.ts',
       'packages/web/test/besoin-coller-tableau-browser.test.ts',
       'packages/web/test/besoin-creer-dossier-browser.test.ts',
