@@ -162,14 +162,14 @@ Adestia's own interface.
   **Retirer** removes every file it landed. A member the engine has no folder for (an
   agent on Codex, a rule for now) is listed with its reason and does not land; a name
   held by one of your own files blocks the import: **Renommer le vôtre…** renames your agent or skill (the files that mention it are quoted, never rewritten), then **Importer** goes through. An agent comes with its companions, the files its markdown links reach (up to 1 000 files or 50 MB), landed under `.adestia/library/` with the links rewritten; two components bringing the same skill share it when the bytes are equal. A catalogue still holding a component
-  cannot be removed, and a repository address or ref starting with `-` is refused. The
+  cannot be removed, and a repository address or ref starting with `-` is refused.
   An import brings what it needs: a plugin's `dependencies`, an agent's `skills:` and a skill's `agent:`
   that a declared catalogue offers are installed too, marked *auto* (the tree — Arrive, Déjà là, Conflit,
   À vous, Introuvable — shows before **Importer**, and under *Importés* as « N dépendances »); a name held by
   one of your own files is never overwritten. **Retirer** asks « Retirer X ? »: its dependencies leave with
   it or stay, and a component that something still names is refused (« X s'en sert »). A marketplace entry
   in another repository is greyed, with **Ajouter ce dépôt comme catalogue**.
-  agent has tools for the same gestures. The list lives in
+  The agent has tools for the same gestures. The list lives in
   `<dataDir>/instruction-catalogues.json`, not in the config file.
 - **Copy boxes in the chat**: when the agent writes a text for you to paste elsewhere (an email, a message), it sets it in a fenced block `copy`; the reply draws a framed box with a copy button (`copy-block` skill, AD-copie-1). Any other code block, and a `copy` block on a page, stays plain code.
 - **Three ways in**: none (local), a trusted proxy header, or any OIDC issuer.
