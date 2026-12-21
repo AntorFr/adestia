@@ -41,6 +41,25 @@ export interface Overview {
 /** A member of a component; the origin path may be absent on a reading. */
 export type Member = Omit<LibraryMember, 'originPath'> & { readonly originPath?: string }
 
+/** A program a component declares, as the wire shows it (never its `env` or `headers`). */
+export interface Program {
+  readonly server: string
+  readonly transport: 'stdio' | 'http'
+  readonly command?: string
+  readonly args?: readonly string[]
+  readonly url?: string
+  readonly authorised?: boolean
+  /** The reason the declaration cannot be read; such a program can never be authorised. */
+  readonly invalid?: string
+}
+
+/** A hook a component declares: said, never installed. */
+export interface Hook {
+  readonly event: string
+  readonly matcher?: string
+  readonly command: string
+}
+
 /** A component of a catalogue, as E-41 lists it. */
 export interface Offer {
   readonly name: string
@@ -50,6 +69,8 @@ export interface Offer {
   readonly counts: Readonly<Record<string, number>>
   readonly members: readonly Member[]
   readonly imported: boolean
+  readonly programs?: readonly Program[]
+  readonly hooks?: readonly Hook[]
   readonly nameTaken: readonly { readonly kind: string; readonly name: string; readonly path: string }[]
   /** Why it cannot be imported, known before the gesture (AD-compagnons-4). */
   readonly blocked?: LibraryBlocked
@@ -85,6 +106,8 @@ export interface ComponentDetail {
   readonly state: 'current' | 'pin-unknown'
   readonly members: readonly { readonly kind: string; readonly name: string; readonly files: readonly LockEntry[] }[]
   readonly notLanded: readonly Member[]
+  readonly programs?: readonly Program[]
+  readonly hooks?: readonly Hook[]
 }
 
 export const KIND_ICON: Readonly<Record<string, IconName>> = {
@@ -205,3 +228,7 @@ export const fold = (value: string): string =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+
+/** What a program runs, as one line: the command and its arguments, or the address. */
+export const commandLine = (program: Program): string =>
+  program.transport === 'http' ? (program.url ?? '') : [program.command ?? '', ...(program.args ?? [])].filter((part) => part !== '').join(' ')

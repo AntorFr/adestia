@@ -24,7 +24,11 @@ import type {
   LibraryImport,
   LibraryLockEntry,
   LibraryMember,
+  LibraryProgramDeclaration,
 } from '@antorfr/adestia-schemas'
+
+import { readMcpServer } from './config.js'
+import type { McpStore } from './mcp-store.js'
 
 import { findComponent, openTree, scanLibrary, type CatalogueTree, type Engine, type ResolvedComponent } from './library.js'
 import {
@@ -37,12 +41,15 @@ import {
 } from './library-catalogues.js'
 import {
   landComponent,
+  landProgramFiles,
   LibraryNameTaken,
   LibraryTooLarge,
   memberKey,
   plan,
+  planProgram,
   relandMembers,
   removeImport,
+  removeProgramFiles,
   repairImport,
   takenMembers,
 } from './library-land.js'
@@ -66,6 +73,27 @@ interface LibraryServiceOptions {
   /** Read at each call: the active engine. */
   readonly engine: () => Engine
   readonly log?: (message: string) => void
+  /**
+   * What authorising a program needs (AD-programmes-2): the shell's MCP layer, the
+   * only writer of `mcp-servers.json`, and who holds a name in the layers above it
+   * (the operator's config, an active plugin).
+   */
+  readonly mcp?: {
+    readonly store: McpStore
+    readonly held: (name: string) => { readonly source: 'config' | 'plugin'; readonly owner?: string } | undefined
+  }
+}
+
+/** One program as the wire shows it: never its `env` or `headers`. */
+interface LibraryProgramView {
+  readonly server: string
+  readonly transport: 'stdio' | 'http'
+  readonly command?: string
+  readonly args?: readonly string[]
+  readonly url?: string
+  readonly origin?: string
+  readonly authorised?: boolean
+  readonly invalid?: string
 }
 
 type Synced = { readonly commit: string } | { readonly failure: string }
@@ -80,6 +108,7 @@ export class LibraryService {
   readonly #dataDir: string
   readonly #engine: () => Engine
   readonly #log: (message: string) => void
+  readonly #mcp: LibraryServiceOptions['mcp']
   /** This run's last fetch of each catalogue; never stored. */
   readonly #reach = new Map<string, { reachable: boolean; reason?: string }>()
   readonly #chains = new Map<string, Promise<unknown>>()
@@ -92,6 +121,7 @@ export class LibraryService {
     this.#dataDir = options.dataDir
     this.#engine = options.engine
     this.#log = options.log ?? (() => undefined)
+    this.#mcp = options.mcp
   }
 
   cloneDir(id: string): string {
@@ -389,6 +419,8 @@ export class LibraryService {
         ...(component.version !== undefined ? { version: component.version } : {}),
         counts: countsOf(component.members),
         members,
+        programs: programViews(component.programs),
+        hooks: component.hooks,
         imported,
         nameTaken: taken.map((entry) => ({ kind: entry.kind, name: entry.name, path: entry.file })),
         ...(blocked !== undefined ? { blocked } : {}),
@@ -435,6 +467,10 @@ export class LibraryService {
       state: imported.commit === '' ? 'pin-unknown' : 'current',
       members: [...grouped.values()],
       notLanded,
+      programs: scanned
+        ? programViews(scanned.programs, imported)
+        : imported.programs.map((program) => ({ server: program.server, transport: 'stdio' as const, authorised: true })),
+      hooks: scanned?.hooks ?? [],
     })
   }
 
@@ -460,7 +496,12 @@ export class LibraryService {
   // ── the gestures ─────────────────────────────────────────────────────────
 
   /** `PUT …/components/:catalogue/:kind/:name`: one gesture lands the component and pins it. */
-  async import(catalogueId: string, kind: string, name: string): Promise<Answer> {
+  async import(
+    catalogueId: string,
+    kind: string,
+    name: string,
+    options: { readonly programs?: readonly string[]; readonly mark?: 'requested' | 'auto' } = {},
+  ): Promise<Answer> {
     const catalogue = await this.#catalogue(catalogueId)
     if (!catalogue) return answer(404, { error: 'no such catalogue' })
     if (!KINDS.has(kind)) return answer(404, { error: 'no such component in this catalogue' })
@@ -470,7 +511,7 @@ export class LibraryService {
     if ('failure' in synced) return answer(502, { error: synced.failure })
 
     const tree = await openTree(this.cloneDir(catalogueId), synced.commit)
-    const scan = await scanLibrary({ tree, catalogue: catalogueId, engine: this.#engine() })
+    const scan = await scanLibrary({ tree, catalogue: catalogueId, engine: this.#engine(), log: this.#log })
     const resolved = findComponent(scan, kind as LibraryComponentKind, name)
     if (!resolved) return answer(404, { error: 'no such component in this catalogue' })
 
@@ -482,7 +523,14 @@ export class LibraryService {
 
     let landed
     try {
-      landed = await landComponent({ workspaceRoot: this.#workspaceRoot, tree, catalogue: catalogueId, resolved, held })
+      landed = await landComponent({
+        workspaceRoot: this.#workspaceRoot,
+        tree,
+        catalogue: catalogueId,
+        resolved,
+        held,
+        ...(options.mark !== undefined ? { mark: options.mark } : {}),
+      })
     } catch (error) {
       if (error instanceof LibraryTooLarge) return answer(422, { error: 'too-large', files: error.files, bytes: error.bytes })
       if (error instanceof LibraryNameTaken) {
@@ -510,7 +558,152 @@ export class LibraryService {
       await removeImport(this.#workspaceRoot, landed.import)
       return answer(409, { error: 'already-imported' })
     }
-    return answer(201, { import: landed.import, brokenLinks: landed.brokenLinks })
+
+    // A program is authorised only by a person's gesture, never by the pass (AD-programmes-3).
+    const wanted = options.mark === 'auto' ? [] : [...new Set(options.programs ?? [])]
+    if (options.programs === undefined || wanted.length === 0) {
+      return answer(201, { import: landed.import, brokenLinks: landed.brokenLinks, ...(options.programs !== undefined ? { programs: [] } : {}) })
+    }
+    const outcomes: { server: string; refusal?: string }[] = []
+    for (const server of wanted) {
+      const done = await this.#serial(importKey(catalogueId, kind, name), () => this.#authorise(catalogueId, kind, name, server))
+      outcomes.push(done.status === 200 ? { server } : { server, refusal: refusalOf(done) })
+    }
+    const after = (await this.#importOf(catalogueId, kind, name)) ?? landed.import
+    return answer(201, { import: after, brokenLinks: landed.brokenLinks, programs: outcomes })
+  }
+
+  /** `PUT …/programs`: authorise or withdraw one program of an imported component. */
+  setProgram(catalogue: string, kind: string, name: string, server: string, authorised: boolean): Promise<Answer> {
+    return this.#serial(importKey(catalogue, kind, name), () =>
+      authorised ? this.#authorise(catalogue, kind, name, server) : this.#withdraw(catalogue, kind, name, server),
+    )
+  }
+
+  /** The component at the import's pin, or why it cannot be read. */
+  async #atPin(imported: LibraryImport): Promise<{ tree: CatalogueTree; resolved: ResolvedComponent } | Answer> {
+    const declared = await this.#catalogue(imported.catalogue)
+    if (!declared || !FULL_SHA.test(imported.commit) || !(await this.#hasCommit(declared, imported.commit))) {
+      return answer(409, { error: 'pin-unreadable' })
+    }
+    const tree = await openTree(this.cloneDir(imported.catalogue), imported.commit)
+    const scan = await scanLibrary({ tree, catalogue: imported.catalogue, engine: this.#engine(), log: this.#log })
+    const resolved = findComponent(scan, imported.kind, imported.name)
+    return resolved ? { tree, resolved } : answer(409, { error: 'not-at-pin' })
+  }
+
+  async #authorise(catalogue: string, kind: string, name: string, server: string): Promise<Answer> {
+    const mcp = this.#mcp
+    if (!mcp) return answer(501, { error: 'this instance has no MCP store' })
+    const imported = await this.#importOf(catalogue, kind, name)
+    if (!imported) return answer(404, { error: 'this component is not imported' })
+    const at = await this.#atPin(imported)
+    if ('status' in at) return at
+    const { tree, resolved } = at
+    const program = resolved.component.programs.find((candidate) => candidate.server === server)
+    if (!program) return answer(404, { error: 'no such program' })
+    if (program.invalid !== undefined) return answer(422, { error: 'invalid', server, message: program.invalid })
+    if (imported.programs.some((entry) => entry.server === server)) {
+      return answer(200, { programs: programViews(resolved.component.programs, imported) })
+    }
+
+    const stored = await mcp.store.list()
+    const heldAbove = mcp.held(server)
+    const heldBelow = stored.find((entry) => entry.name === server)
+    if (heldAbove || heldBelow) {
+      const owner = heldAbove?.owner ?? (heldBelow?.fromComponent ? `${heldBelow.fromComponent.catalogue}/${heldBelow.fromComponent.kind}/${heldBelow.fromComponent.name}` : undefined)
+      return answer(409, {
+        error: 'server-name-taken',
+        server,
+        holder: { source: heldAbove?.source ?? 'ui', ...(owner !== undefined ? { owner } : {}) },
+      })
+    }
+
+    const plan = planProgram(tree, catalogue, resolved, program)
+    const issues: string[] = []
+    const entry = readMcpServer({ name: server, ...plan.config, fromComponent: { catalogue, kind, name } }, server, issues)
+    if (!entry) return answer(422, { error: 'invalid', server, message: issues[0] ?? 'that is not a server' })
+
+    const files = await landProgramFiles(this.#workspaceRoot, tree, server, plan)
+    const takeBack = async (): Promise<void> => {
+      await mcp.store
+        .list()
+        .then((list) => mcp.store.save(list.filter((other) => !(other.name === server && other.fromComponent?.name === name))))
+        .catch(() => undefined)
+      await files.undo()
+    }
+    try {
+      await mcp.store.save([...stored, entry])
+    } catch (error) {
+      await files.undo()
+      throw error
+    }
+    try {
+      const outcome = await this.store.update((current) => {
+        const target = current.imports.find((item) => item.catalogue === catalogue && item.kind === kind && item.name === name)
+        if (!target || target.programs.some((item) => item.server === server)) return { store: current, result: undefined }
+        const lock = [...target.lock]
+        for (const added of files.lock) {
+          if (!lock.some((held) => held.file === added.file && held.member === added.member && held.kind === added.kind)) lock.push(added)
+        }
+        const next: LibraryImport = { ...target, lock, programs: [...target.programs, { server, sha256: program.sha256 }] }
+        return { store: { ...current, imports: current.imports.map((item) => (item === target ? next : item)) }, result: next }
+      })
+      if (!outcome) {
+        // The import went, or another gesture authorised it first: what this one wrote is its own to take back.
+        await takeBack()
+        return answer(409, { error: 'changed-meanwhile' })
+      }
+      return answer(200, { programs: programViews(resolved.component.programs, outcome) })
+    } catch (error) {
+      await takeBack()
+      throw error
+    }
+  }
+
+  async #withdraw(catalogue: string, kind: string, name: string, server: string): Promise<Answer> {
+    const imported = await this.#importOf(catalogue, kind, name)
+    if (!imported) return answer(404, { error: 'this component is not imported' })
+    const at = await this.#atPin(imported)
+    const declared = 'status' in at ? undefined : at.resolved.component.programs
+    const known = imported.programs.some((entry) => entry.server === server) || declared?.some((program) => program.server === server)
+    if (known !== true) return answer(404, { error: 'no such program' })
+
+    let dropped: readonly LibraryLockEntry[] = []
+    let remaining: readonly LibraryLockEntry[] = []
+    const after = await this.store.update((current) => {
+      const target = current.imports.find((item) => item.catalogue === catalogue && item.kind === kind && item.name === name)
+      if (!target) return { store: current, result: undefined }
+      dropped = target.lock.filter((entry) => entry.kind === 'program-file' && entry.member === server)
+      remaining = target.lock.filter((entry) => !dropped.includes(entry))
+      const next: LibraryImport = {
+        ...target,
+        lock: remaining as LibraryImport['lock'],
+        programs: target.programs.filter((item) => item.server !== server),
+      }
+      return { store: { ...current, imports: current.imports.map((item) => (item === target ? next : item)) }, result: next }
+    })
+    if (!after) return answer(404, { error: 'this component is not imported' })
+
+    // The server only while it still carries this import's mark: an edited one is the owner's.
+    if (this.#mcp) {
+      const stored = await this.#mcp.store.list()
+      const mine = stored.find(
+        (entry) =>
+          entry.name === server &&
+          entry.fromComponent?.catalogue === catalogue &&
+          entry.fromComponent.kind === kind &&
+          entry.fromComponent.name === name,
+      )
+      if (mine) await this.#mcp.store.save(stored.filter((entry) => entry !== mine))
+    }
+    await removeProgramFiles(this.#workspaceRoot, dropped, remaining)
+    return answer(200, { programs: declared ? programViews(declared, after) : [] })
+  }
+
+  /** E-10: the owner edited or removed a server a component's program had written. */
+  async releaseProgram(from: { catalogue: string; kind: string; name: string }, server: string): Promise<void> {
+    await this.store.releaseProgram(from, server)
   }
 
   /**
@@ -565,7 +758,9 @@ export class LibraryService {
     if (!removed) return answer(404, { error: 'this component is not imported' })
     // The store first: a crash between the two leaves files nobody lists, not a
     // list that boot would put back.
-    await removeImport(this.#workspaceRoot, removed, spared)
+    await this.#serial(importKey(catalogue, kind, name), () =>
+      removeImport(this.#workspaceRoot, removed, spared, this.#mcp?.store),
+    )
     for (const [holder, members] of transfers) {
       try {
         await this.#takeOver(holder, members)
@@ -684,6 +879,49 @@ export class LibraryService {
     for (const file of done.unknown) this.#log(`library: ${file} is not part of ${entry.name} at its pin on this engine, left as it is`)
     if (done.repaired.length > 0) this.#log(`library: ${done.repaired.length} file(s) of ${entry.name} put back from its pin`)
   }
+}
+
+/**
+ * Who holds a server name above the shell's own layer: the operator's config, or an
+ * active plugin (config first, as the merge of `outboundServersOf` does).
+ */
+export function heldAbove(
+  config: { readonly mcpServers: readonly { readonly name: string }[] },
+  plugins: readonly { readonly active: boolean; readonly manifest: { readonly id: string; readonly mcpServers?: readonly { readonly name: string }[] | undefined } }[],
+): (name: string) => { readonly source: 'config' | 'plugin'; readonly owner?: string } | undefined {
+  return (name) => {
+    if (config.mcpServers.some((server) => server.name === name)) return { source: 'config' }
+    const plugin = plugins.find((candidate) => candidate.active && (candidate.manifest.mcpServers ?? []).some((server) => server.name === name))
+    return plugin ? { source: 'plugin', owner: plugin.manifest.id } : undefined
+  }
+}
+
+const importKey = (catalogue: string, kind: string, name: string): string => `import\0${catalogue}/${kind}/${name}`
+
+/** The refusal word of an authorisation that did not succeed, for an import's answer. */
+function refusalOf(done: Answer): string {
+  const error = (done.body as { error?: unknown } | undefined)?.error
+  return typeof error === 'string' ? error : 'failed'
+}
+
+/** The wire's reading of a component's programs; `authorised` only once an import says so. */
+function programViews(
+  programs: readonly LibraryProgramDeclaration[],
+  imported?: Pick<LibraryImport, 'programs'>,
+): LibraryProgramView[] {
+  return programs.map((program) => {
+    const { command, url, args } = program.declaration
+    return {
+      server: program.server,
+      transport: program.transport,
+      ...(typeof command === 'string' ? { command } : {}),
+      ...(Array.isArray(args) ? { args: args.filter((item): item is string => typeof item === 'string') } : {}),
+      ...(typeof url === 'string' ? { url } : {}),
+      origin: program.origin,
+      ...(imported ? { authorised: imported.programs.some((entry) => entry.server === program.server) } : {}),
+      ...(program.invalid !== undefined ? { invalid: program.invalid } : {}),
+    }
+  })
 }
 
 function countsOf(members: readonly LibraryMember[]): Record<string, number> {

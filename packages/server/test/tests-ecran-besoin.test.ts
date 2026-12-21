@@ -93,7 +93,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
     const horsInventaire = nomment.filter((f) => !classes.has(f))
     // the declared exceptions: files that name the browser without driving a screen (a guard of the
     // suite; two tests of scripts/niveaux.mjs that only carry it in a fixture string; the screen tests
-    // born after the inventory (epic/adestia-pages, feature adestia-coller-tableau), listed in docs/systemes/outillage/tests-ecran/README.md and still to classify)
+    // born after the inventory (epic/adestia-pages, features adestia-coller-tableau and adestia-bibliotheque-programmes), listed in docs/systemes/outillage/tests-ecran/README.md and still to classify)
     expect(horsInventaire).toEqual([
       'bench/tests/bench-once.test.mjs',
       'bench/tests/folders-migration-ensemble.test.mjs',
@@ -118,6 +118,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
       'packages/web/test/besoin-nouvelle-page-browser.test.ts',
       'packages/web/test/besoin-pages-structure-browser.test.ts',
       'packages/web/test/besoin-popover-bandeau-tardif-browser.test.ts',
+      'packages/web/test/besoin-programmes-ecrans-ensemble.test.ts',
       'packages/web/test/besoin-renommer-browser.test.ts',
       'packages/web/test/besoin-rouge-23-spinner-config.test.ts',
       'packages/web/test/besoin-rouge-25-menu-rouage-browser.test.ts',

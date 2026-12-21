@@ -98,6 +98,8 @@ export interface McpServerView {
    * failure the layered merge exists to make visible.
    */
   readonly shadowed?: boolean
+  /** The imported component whose program this server is, until the owner edits or removes it. */
+  readonly fromComponent?: { readonly catalogue: string; readonly kind: string; readonly name: string }
 }
 
 /**
