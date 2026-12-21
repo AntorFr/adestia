@@ -522,9 +522,9 @@ export class ShellToolsService {
       spec: {
         name: 'instruction_rename',
         description:
-          'Rename one of the owner\'s own agents or skills: the file (for a skill, its folder) and its `name`. Other files are never rewritten; the answer lists those that still name the old one (`mentions`, `total`) so you can tell the owner. Refused when the name is taken or the file is delivered by the product.',
+          'Rename one of the owner\'s own agents, skills or rules: the file (for a skill, its folder; for an agent or a skill, its `name` too; a rule keeps every byte) . Other files are never rewritten; the answer lists those that still name the old one (`mentions`, `total`) so you can tell the owner. Refused when the name is taken or the file is delivered by the product.',
         params: [
-          { name: 'path', description: 'The workspace path of the agent file or of the skill\'s SKILL.md, as the instructions list gives it.' },
+          { name: 'path', description: 'The workspace path of the agent or rule file, or of the skill\'s SKILL.md, as the instructions list gives it.' },
           { name: 'name', description: 'The new name; it is turned into a slug.' },
         ],
       },

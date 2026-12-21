@@ -15,7 +15,7 @@ import { jsonInit, requestJson } from '../request.js'
 import { Button, EmptyState, Loading, Notice, Segmented, Sheet } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
 import { MemberList } from './MemberList.js'
-import { KIND_ICON, KIND_WORD, componentUrl, countsLine, firstBlock, fold, holderOf, renamePath, type Offer } from './model.js'
+import { KIND_ICON, KIND_WORD, componentUrl, countsLine, firstBlock, fold, holderOf, renamePath, shownKind, type Offer } from './model.js'
 import { PickRow } from './PickRow.js'
 import { BeforeImport } from './Programs.js'
 import { RenameSheet } from './RenameSheet.js'
@@ -52,6 +52,9 @@ function heldNotice(offer: Offer, t: (key: string) => string): string {
 export function takenNotice(offer: Offer, t: (key: string) => string): string {
   const taken = offer.nameTaken[0]
   if (taken === undefined) return ''
+  if (offer.kind === 'instruction' && taken.kind === 'rule') {
+    return t('You already have a rule named %n, and this one has the same name. Two rules cannot share a name: rename yours to import.').replace('%n', taken.name)
+  }
   if (offer.kind === 'instruction' || (taken.kind !== 'skill' && taken.kind !== 'agent' && taken.kind !== 'rule')) {
     const file = taken.path.split('/').at(-1) ?? taken.path
     return t('You already have your own %f, and this catalogue brings one. Rename or remove yours to import.').replace('%f', file)
@@ -234,7 +237,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
   /** An agent or a skill of the owner's can be renamed here; any other file is renamed outside the sheet. */
   const renamable = (offer: Offer): boolean => {
     const taken = offer.nameTaken[0]
-    return taken !== undefined && offer.kind !== 'instruction' && (taken.kind === 'agent' || taken.kind === 'skill')
+    return taken !== undefined && (taken.kind === 'rule' || (offer.kind !== 'instruction' && (taken.kind === 'agent' || taken.kind === 'skill')))
   }
 
   /** The one block shown; a name the owner has just renamed away no longer blocks. */
@@ -247,11 +250,11 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     return (
       <div className="adestia-import__detail">
         <header className="adestia-import__dhead">
-          <Icon name={KIND_ICON[offer.kind] ?? 'package'} />
+          <Icon name={KIND_ICON[shownKind(offer.kind, offer.members)] ?? 'package'} />
           <div>
             <h3 className="adestia-import__dname">{offer.name}</h3>
             <p className="adestia-import__dmeta">
-              {[t(KIND_WORD[offer.kind] ?? offer.kind), catalogue, offer.version ? `v${offer.version}` : ''].filter(Boolean).join(' · ')}
+              {[t(KIND_WORD[shownKind(offer.kind, offer.members)] ?? offer.kind), catalogue, offer.version ? `v${offer.version}` : ''].filter(Boolean).join(' · ')}
             </p>
           </div>
         </header>
@@ -259,7 +262,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
         {renamed[key] !== undefined && (
           <p className="adestia-import__renamed" role="status">
             <Icon name="check" />
-            {t('Yours is now called %n.').replace('%n', renamed[key] ?? '')}
+            {t(offer.nameTaken[0]?.kind === 'rule' ? 'Yours (a rule) is now called %n.' : 'Yours is now called %n.').replace('%n', renamed[key] ?? '')}
           </p>
         )}
         {offer.kind !== 'instruction' && offer.members.length > 0 && (
@@ -338,7 +341,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
         <Button onClick={() => setOpened(undefined)}>{t('Back')}</Button>
         {hintTaken !== undefined && (
           <span className="adestia-import__hint">
-            {t(hintTaken.kind === 'agent' ? 'Rename your agent %n first.' : 'Rename your skill %n first.').replace('%n', hintTaken.name)}
+            {t(hintTaken.kind === 'agent' ? 'Rename your agent %n first.' : hintTaken.kind === 'rule' ? 'Rename your rule %n first.' : 'Rename your skill %n first.').replace('%n', hintTaken.name)}
           </span>
         )}
         {current.imported ? (
@@ -365,7 +368,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
       {body()}
       {renaming && renamable(renaming.offer) && (
         <RenameSheet
-          kind={renaming.offer.nameTaken[0]?.kind === 'skill' ? 'skill' : 'agent'}
+          kind={renaming.offer.nameTaken[0]?.kind === 'skill' ? 'skill' : renaming.offer.nameTaken[0]?.kind === 'rule' ? 'rule' : 'agent'}
           name={renaming.offer.nameTaken[0]?.name ?? ''}
           path={renamePath(renaming.offer.nameTaken[0] ?? { kind: 'agent', path: '' })}
           fetchImpl={fetchImpl}

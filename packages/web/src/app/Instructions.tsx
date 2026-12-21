@@ -176,7 +176,7 @@ export function Instructions({
         onCatalogues={() => setManaging(true)}
         t={t}
       />
-      {naming && <NamePrompt question={t(NEW[naming.holds].ask)} onName={create} onCancel={() => setNaming(undefined)} t={t} />}
+      {naming && <NamePrompt question={t(NEW[naming.holds === 'rule' ? 'instruction' : naming.holds].ask)} onName={create} onCancel={() => setNaming(undefined)} t={t} />}
       <ImportSheet
         open={importing}
         onClose={() => setImporting(false)}

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import { Icon } from '../Icon.js'
 import { Button } from '../ui/index.js'
-import { KIND_ICON, KIND_WORD, countsLine, firstBlock, type Offer } from './model.js'
+import { KIND_ICON, KIND_WORD, countsLine, firstBlock, shownKind, type Offer } from './model.js'
 
 export interface PickRowProps {
   readonly offer: Offer
@@ -18,12 +18,13 @@ export interface PickRowProps {
 }
 
 export function PickRow({ offer, busy, offline, onOpen, onImport, t, children }: PickRowProps) {
+  const kind = shownKind(offer.kind, offer.members)
   const counts = offer.kind === 'instruction' ? '' : countsLine(offer.counts, t)
-  const meta = [t(KIND_WORD[offer.kind] ?? offer.kind), counts].filter((part) => part !== '').join(' · ')
+  const meta = [t(KIND_WORD[kind] ?? kind), counts].filter((part) => part !== '').join(' · ')
   return (
     <li className="adestia-pick">
       <button type="button" className="adestia-pick__open" onClick={onOpen}>
-        <Icon name={KIND_ICON[offer.kind] ?? 'package'} />
+        <Icon name={KIND_ICON[kind] ?? 'package'} />
         <span className="adestia-pick__text">
           <span className="adestia-pick__name">{offer.name}</span>
           {offer.description !== '' && <span className="adestia-pick__line">{offer.description}</span>}

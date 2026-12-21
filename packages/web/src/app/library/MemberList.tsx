@@ -20,7 +20,7 @@ export function MemberList({ members, t }: { readonly members: readonly Member[]
               const reason = member.landing !== undefined && 'reason' in member.landing ? member.landing.reason : undefined
               return (
                 <li key={`${member.kind}/${member.name}`} className={reason ? 'adestia-member adestia-member--muted' : 'adestia-member'}>
-                  <Icon name={KIND_ICON[member.kind] ?? 'file-text'} />
+                  <Icon name={reason ? 'circle-slash' : (KIND_ICON[member.kind] ?? 'file-text')} />
                   <span className="adestia-member__name">{member.name}</span>
                   {reason !== undefined && <span className="adestia-member__reason">{reasonText(reason, t)}</span>}
                 </li>

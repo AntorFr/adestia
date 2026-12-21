@@ -17,7 +17,7 @@ interface Mention {
 
 export interface RenameSheetProps {
   /** What the owner's file is. */
-  readonly kind: 'agent' | 'skill'
+  readonly kind: 'agent' | 'skill' | 'rule'
   readonly name: string
   /** The path the instruction routes take (a skill: its `SKILL.md`). */
   readonly path: string
@@ -33,14 +33,14 @@ const SHOWN = 20
 const route = (path: string, tail: string) =>
   `/api/instructions/${path.split('/').map(encodeURIComponent).join('/')}/${tail}`
 
-function Mentions({ kind, found, t }: { readonly kind: 'agent' | 'skill'; readonly found: { readonly mentions: readonly Mention[]; readonly total: number }; readonly t: (key: string) => string }) {
+function Mentions({ kind, found, t }: { readonly kind: 'agent' | 'skill' | 'rule'; readonly found: { readonly mentions: readonly Mention[]; readonly total: number }; readonly t: (key: string) => string }) {
   const first = found.mentions[0]
   if (first === undefined) return <p className="adestia-rename__none">{t('None of your other files names it.')}</p>
   const files = found.mentions.slice(0, SHOWN).map((mention) => mention.path)
   const more = found.total - files.length
   const list = more > 0 ? `${files.join(', ')} ${t('and %n others').replace('%n', String(more))}` : files.join(', ')
   const verb = found.total === 1 ? t('names it') : t('name it')
-  const after = t(kind === 'agent' ? 'After the rename, this text will mean the imported agent.' : 'After the rename, this text will mean the imported skill.')
+  const after = t(kind === 'agent' ? 'After the rename, this text will mean the imported agent.' : kind === 'rule' ? 'After the rename, this text will mean the imported rule.' : 'After the rename, this text will mean the imported skill.')
   return (
     <Notice
       text={`${list} ${verb} : « ${first.excerpt} » ${after} ${t('Change the name there if it is yours you mean.')}`}
@@ -74,7 +74,7 @@ export function RenameSheet({ kind, name, path, onRenamed, onCancel, fetchImpl =
 
   return (
     <NameSheet
-      title={t(kind === 'agent' ? 'Rename your agent %n' : 'Rename your skill %n').replace('%n', name)}
+      title={t(kind === 'agent' ? 'Rename your agent %n' : kind === 'rule' ? 'Rename your rule %n' : 'Rename your skill %n').replace('%n', name)}
       question={t('New name')}
       placeholder={t('for example: %n-pages').replace('%n', name)}
       submitLabel={t('Rename')}

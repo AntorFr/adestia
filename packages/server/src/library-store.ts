@@ -62,7 +62,7 @@ function readCatalogue(raw: unknown): LibraryCatalogue | undefined {
 
 function readLock(raw: unknown): LibraryLockEntry | undefined {
   if (!isObject(raw)) return undefined
-  const { file, member, kind, originPath, landedAt, sha256, rewritten, heldBy } = raw
+  const { file, member, kind, originPath, landedAt, sha256, rewritten, heldBy, transform } = raw
   if (typeof file !== 'string' || file === '') return undefined
   if (typeof member !== 'string' || typeof originPath !== 'string') return undefined
   if (typeof kind !== 'string' || !MEMBER_KINDS.has(kind)) return undefined
@@ -75,6 +75,7 @@ function readLock(raw: unknown): LibraryLockEntry | undefined {
     landedAt,
     sha256,
     rewritten: rewritten === true,
+    ...(transform === 'paths-to-applyTo' || transform === 'applyTo-to-paths' ? { transform } : {}),
     ...(typeof heldBy === 'string' && heldBy !== '' ? { heldBy } : {}),
   }
 }

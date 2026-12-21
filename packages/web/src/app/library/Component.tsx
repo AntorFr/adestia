@@ -23,10 +23,12 @@ import {
   countsLine,
   holderOf,
   landedCounts,
+  landingNote,
   parseItem,
   pillOf,
   reasonText,
   shortDate,
+  shownKind,
   type ComponentDetail,
   type Program,
 } from './model.js'
@@ -66,6 +68,19 @@ function SharedWith({ files, t }: { readonly files: readonly { readonly heldBy?:
   return (
     <span className="adestia-shared">
       {t('shared with')} <a href={href}>{name}</a>
+    </span>
+  )
+}
+
+/** Where a member landed: its path in mono, and « · applyTo écrit depuis paths » when the key was renamed. */
+function LandingLine({ files, t }: { readonly files: readonly { readonly file: string; readonly transform?: 'paths-to-applyTo' | 'applyTo-to-paths' | undefined }[]; readonly t: (key: string) => string }) {
+  const first = files[0]
+  if (first === undefined) return null
+  const note = landingNote(first, t)
+  return (
+    <span className="adestia-landing">
+      <span className="adestia-landing__path">{first.file}</span>
+      {note !== '' && <span className="adestia-landing__note">{` · ${note}`}</span>}
     </span>
   )
 }
@@ -116,7 +131,9 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   }
 
   const row = detail.import
-  const counts = detail.kind === 'instruction' ? '' : countsLine(detail.kind === 'skill' || detail.kind === 'agent' ? { [detail.kind]: 1 } : landedCounts(row.lock), t)
+  const memberLike: { kind: string; originPath?: string | undefined }[] = detail.members.flatMap((member) => member.files.slice(0, 1).map((entry) => ({ kind: member.kind, originPath: entry.originPath })))
+  const kind = shownKind(detail.kind, [...memberLike, ...detail.notLanded])
+  const counts = detail.kind === 'instruction' ? '' : countsLine(detail.kind === 'skill' || detail.kind === 'agent' ? { [detail.kind]: 1 } : kind === 'rule' ? {} : landedCounts(row.lock), t)
   const members = detail.members.filter((member) => member.kind === 'skill' || member.kind === 'agent' || member.kind === 'rule')
   const companions = row.lock.filter((entry) => entry.kind === 'companion')
   const readable = members.length + detail.notLanded.length
@@ -142,16 +159,16 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   return (
     <section
       className="adestia-instructions adestia-component"
-      style={{ '--tile-color': `var(--adestia-hue-${KIND_HUE[detail.kind] ?? 'ardoise'}, var(--accent))` } as Record<string, string>}
+      style={{ '--tile-color': `var(--adestia-hue-${KIND_HUE[kind] ?? 'ardoise'}, var(--accent))` } as Record<string, string>}
     >
       <header className="adestia-chead">
         <span className="adestia-chead__icon" aria-hidden="true">
-          <Icon name={KIND_ICON[detail.kind] ?? 'package'} />
+          <Icon name={KIND_ICON[kind] ?? 'package'} />
         </span>
         <div>
           <h1 className="adestia-chead__title">{detail.name}</h1>
           <p className="adestia-chead__lede adestia-component__meta">
-            <KindChip kind={detail.kind} t={t} />
+            <KindChip kind={kind} t={t} />
             <span>{detail.catalogue}</span>
             {detail.version ? <span>v{detail.version}</span> : null}
             {row.importedAt !== '' && <span>{t('Imported on %d').replace('%d', shortDate(row.importedAt, locale))}</span>}
@@ -192,6 +209,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
                                   <Icon name={KIND_ICON[member.kind] ?? 'file-text'} />
                                   <span className="adestia-filecard__name">{member.name}</span>
                                 </span>
+                                <LandingLine files={member.files} t={t} />
                               </button>
                               <SharedWith files={member.files} t={t} />
                             </li>
@@ -207,9 +225,19 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
           </>
         ) : (
           <>
-            <h3 className="adestia-component__sub">{t('Its text')}</h3>
-            <p className="adestia-component__note">{t('It changes with its updates.')}</p>
-            {text !== undefined ? <Text file={text} fetchImpl={fetchImpl} t={t} /> : <p className="adestia-component__nothing">{t('Nothing landed on this engine.')}</p>}
+            {kind === 'rule' && text !== undefined && <LandingLine files={detail.members.flatMap((member) => member.files)} t={t} />}
+            {kind === 'rule' && text === undefined && detail.notLanded.length > 0 ? (
+              <p className="adestia-member adestia-member--muted">
+                <Icon name="circle-slash" />
+                {t('Codex has no targeted rule: this rule is not put down.')}
+              </p>
+            ) : (
+              <>
+                <h3 className="adestia-component__sub">{t('Its text')}</h3>
+                <p className="adestia-component__note">{t('It changes with its updates.')}</p>
+              </>
+            )}
+            {text !== undefined ? <Text file={text} fetchImpl={fetchImpl} t={t} /> : kind === 'rule' && detail.notLanded.length > 0 ? null : <p className="adestia-component__nothing">{t('Nothing landed on this engine.')}</p>}
             {detail.kind === 'agent' && companions.length > 0 && (
               <Disclosure
                 summary={`${t('Companion files')} · ${companions.length}`}
@@ -231,7 +259,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
                 </ul>
               </Disclosure>
             )}
-            {detail.notLanded.length > 0 && (
+            {detail.notLanded.length > 0 && !(kind === 'rule' && text === undefined) && (
               <ul className="adestia-members__list">
                 {detail.notLanded.map((member) => (
                   <li key={`${member.kind}/${member.name}`} className="adestia-member adestia-member--muted">

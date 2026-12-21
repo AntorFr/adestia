@@ -213,3 +213,7 @@
 .adestia-shared a { display: inline-flex; align-items: center; min-height: 24px; color: var(--text); text-decoration: underline; overflow-wrap: anywhere; }
 .adestia-nameprompt .adestia-notice { margin: var(--space-3) 0 0; }
 .adestia-filecard__name--path { font-family: var(--font-mono, monospace); font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }
+
+/* The landing line of a member (E-40): where the file went, or why none did. */
+.adestia-landing { display: block; margin-top: var(--space-1); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.adestia-landing__note { font-family: inherit; }
