@@ -16,6 +16,7 @@ import { Button, EmptyState, Loading, Notice, Segmented, Sheet } from '../ui/ind
 import { ReadFailure } from '../ui/ReadFailure.js'
 import { ElsewhereRow } from './ElsewhereRow.js'
 import { MemberList } from './MemberList.js'
+import { OfferTree } from './OfferTree.js'
 import { KIND_ICON, KIND_WORD, componentUrl, countsLine, fold, normalizeAddress, type Elsewhere, type Offer } from './model.js'
 import { PickRow } from './PickRow.js'
 import { useListings, useOverview } from './useLibrary.js'
@@ -70,6 +71,8 @@ export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepositor
   const [query, setQuery] = useState('')
   const [opened, setOpened] = useState<Opened | undefined>()
   const [busy, setBusy] = useState<string | undefined>()
+  // « Importé, avec n dépendances. », under the button of the component just imported.
+  const [done, setDone] = useState<{ readonly key: string; readonly n: number } | undefined>()
   const [failed, setFailed] = useState<{ readonly key: string; readonly reason: string } | undefined>()
 
   // A sheet reopened starts at its list, not where it was left.
@@ -79,6 +82,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepositor
     setQuery('')
     setChip(ALL)
     setFailed(undefined)
+    setDone(undefined)
   }, [open])
 
   const keyOf = (catalogue: string, offer: Offer) => `${catalogue}/${offer.kind}/${offer.name}`
@@ -87,9 +91,11 @@ export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepositor
     const key = keyOf(catalogue, offer)
     setBusy(key)
     setFailed(undefined)
-    const result = await requestJson<{ error?: string }>(fetchImpl, componentUrl(catalogue, offer.kind, offer.name), jsonInit('PUT'), t)
+    setDone(undefined)
+    const result = await requestJson<{ pass?: { installed?: readonly unknown[] } }>(fetchImpl, componentUrl(catalogue, offer.kind, offer.name), jsonInit('PUT'), t)
     setBusy(undefined)
     if (result.ok) {
+      setDone({ key, n: result.data?.pass?.installed?.length ?? 0 })
       reload(catalogue)
       onChanged()
       return
@@ -236,6 +242,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepositor
         </header>
         {offer.description !== '' && <p className="adestia-import__about">{offer.description}</p>}
         {taken && <Notice text={takenNotice(offer, t)} />}
+        <OfferTree key={`${key}/${offer.imported}`} catalogue={catalogue} kind={offer.kind} name={offer.name} imports={overview.data?.imports ?? []} fetchImpl={fetchImpl} t={t} />
         {offer.kind !== 'instruction' && offer.members.length > 0 && (
           <section className="adestia-import__section">
             <h4 className="adestia-igroup__title">{t('What it brings')}</h4>
@@ -255,7 +262,9 @@ export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepositor
         {current.imported ? (
           <span className="adestia-pick__done">
             <Icon name="check" />
-            {t('Imported')}
+            {done?.key === keyOf(opened.catalogue, current) && done.n > 0
+              ? (done.n === 1 ? t('Imported, with 1 dependency.') : t('Imported, with %n dependencies.').replace('%n', String(done.n)))
+              : t('Imported')}
           </span>
         ) : (
           <Button

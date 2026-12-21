@@ -172,6 +172,7 @@ export function Instructions({
         offline={offline}
         onOpen={onOpen}
         onOpenComponent={onOpenComponent}
+        fetchImpl={fetchImpl}
         onStart={(path, kind) => start(path, kind)}
         onCreate={(place, holds) => setNaming({ place, holds })}
         onImport={() => setImporting(true)}
