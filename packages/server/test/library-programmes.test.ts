@@ -327,7 +327,7 @@ describe('E-10 gets the server back', () => {
 
   it('removeImport called directly releases the carried servers, and only this import’s', async () => {
     const mcp = new McpStore(data)
-    const mine = { catalogue: 'c', kind: 'plugin', name: 'p' }
+    const mine = { catalogue: 'c', kind: 'plugin' as const, name: 'p' }
     await mcp.save([
       { name: 'a', command: 'x', fromComponent: mine } as any,
       { name: 'b', command: 'x', fromComponent: { ...mine, name: 'other' } } as any,
