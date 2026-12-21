@@ -6,7 +6,7 @@ export interface DisclosureProps {
   /** « N fichiers que l'agent lit, sans rien à régler ». */
   readonly summary: string
   /** « Afficher » / « Masquer ». */
-  readonly action: string
+  readonly action?: string
   readonly open: boolean
   readonly onToggle: () => void
   readonly children: ReactNode
@@ -30,7 +30,7 @@ export function Disclosure({ summary, action, open, onToggle, children }: Disclo
       >
         <Icon name="chevron-right" />
         <span className="adestia-disclosure__count">{summary}</span>
-        <span>— {action}</span>
+        {action !== undefined && <span>— {action}</span>}
       </button>
       <div id={id} className="adestia-disclosure__children" hidden={!open}>
         {open ? children : null}

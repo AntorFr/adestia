@@ -77,6 +77,7 @@ export function ServerList({
                       },
                     ]
                   : []),
+                ...(view.fromComponent ? [{ text: t('from %c').replace('%c', view.fromComponent.name), icon: 'package' as const }] : []),
                 ...(view.editable ? [] : [{ text: t('read-only'), icon: 'lock' as const }]),
               ]}
               onOpen={() => onOpen(view.name)}

@@ -170,3 +170,35 @@
   font-weight: 500;
   letter-spacing: 0;
 }
+
+/* ── Programs and hooks (E-41 « Avant d'importer », E-40 « Accès ») ───────── */
+.adestia-setting-row--boxed {
+  padding: var(--space-3);
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  background: var(--surface);
+  align-items: flex-start;
+}
+.adestia-setting-row__text { flex: 1 1 auto; }
+.adestia-setting-row__extra { min-width: 0; }
+.adestia-programs__card { margin-top: var(--space-2); }
+.adestia-programs__row { margin-top: var(--space-2); }
+.adestia-programs__failed { margin-top: var(--space-1); overflow-wrap: anywhere; }
+.adestia-programs__link { display: inline-block; margin-top: var(--space-2); }
+.adestia-command {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--surface-soft);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.adestia-hooks { list-style: none; margin: var(--space-2) 0 0; padding: 0; }
+.adestia-hooks__line { color: var(--text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
+.adestia-confirm__from { margin-top: var(--space-2); }
+.adestia-mcp__from { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+@media (max-width: 820px) { .adestia-setting-row--boxed { gap: var(--space-3); } }

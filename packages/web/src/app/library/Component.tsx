@@ -27,9 +27,11 @@ import {
   reasonText,
   shortDate,
   type ComponentDetail,
+  type Program,
 } from './model.js'
 import { MemberList } from './MemberList.js'
 import { KindChip, Pill } from './Pill.js'
+import { Access } from './Programs.js'
 
 export interface ComponentProps {
   /** `<catalogue>/<kind>/<name>`, and `/<file>` for a member's page. */
@@ -75,6 +77,8 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const [removing, setRemoving] = useState(false)
   const [failure, setFailure] = useState<string | undefined>()
   const [gone, setGone] = useState(false)
+  // The programs as the last authorisation left them; the read's own until one happens.
+  const [held, setHeld] = useState<readonly Program[] | undefined>()
 
   if (!address || gone) return <Gone t={t} />
   if (read.status === 'loading') return <Loading t={t} />
@@ -102,6 +106,10 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const members = detail.members.filter((member) => member.kind === 'skill' || member.kind === 'agent' || member.kind === 'rule')
   const readable = members.length + detail.notLanded.length
   const text = mainFile(detail.members.flatMap((member) => (detail.kind === 'plugin' ? [] : member.files)))
+
+  // « , et l'accès à suivi-tickets »: what the removal also takes, said before it happens.
+  const authorised = (held ?? detail.programs ?? []).filter((program) => program.authorised === true).map((program) => program.server)
+  const accessWords = authorised.length > 0 ? t(', and access to %s').replace('%s', authorised.join(', ')) : ''
 
   async function remove() {
     setRemoving(true)
@@ -200,6 +208,8 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
         )}
       </section>
 
+      <Access detail={detail} programs={held ?? detail.programs ?? []} onPrograms={setHeld} fetchImpl={fetchImpl} offline={offline} t={t} />
+
       <footer className="adestia-component__foot">
         <Button variant="danger" icon="trash-2" disabled={offline} onClick={() => { setFailure(undefined); setAsking(true) }}>
           {t('Take out')}
@@ -221,7 +231,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
       >
         <p className="adestia-confirm__body">
           {t('The agent loses %c. Your own instructions stay as they are. You can import it again from %k.')
-            .replace('%c', counts !== '' ? counts : detail.name)
+            .replace('%c', (counts !== '' ? counts : detail.name) + accessWords)
             .replace('%k', detail.catalogue)}
         </p>
         {failure !== undefined && (

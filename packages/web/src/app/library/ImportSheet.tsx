@@ -17,6 +17,7 @@ import { ReadFailure } from '../ui/ReadFailure.js'
 import { MemberList } from './MemberList.js'
 import { KIND_ICON, KIND_WORD, componentUrl, countsLine, fold, type Offer } from './model.js'
 import { PickRow } from './PickRow.js'
+import { BeforeImport } from './Programs.js'
 import { useListings, useOverview } from './useLibrary.js'
 
 export interface ImportSheetProps {
@@ -68,6 +69,9 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
   const [opened, setOpened] = useState<Opened | undefined>()
   const [busy, setBusy] = useState<string | undefined>()
   const [failed, setFailed] = useState<{ readonly key: string; readonly reason: string } | undefined>()
+  // The switches of « Avant d'importer » (off by default), and the programs the server refused after an import.
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
+  const [refused, setRefused] = useState<readonly string[]>([])
 
   // A sheet reopened starts at its list, not where it was left.
   useEffect(() => {
@@ -76,6 +80,8 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     setQuery('')
     setChip(ALL)
     setFailed(undefined)
+    setChosen(new Set())
+    setRefused([])
   }, [open])
 
   const keyOf = (catalogue: string, offer: Offer) => `${catalogue}/${offer.kind}/${offer.name}`
@@ -84,9 +90,17 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     const key = keyOf(catalogue, offer)
     setBusy(key)
     setFailed(undefined)
-    const result = await requestJson<{ error?: string }>(fetchImpl, componentUrl(catalogue, offer.kind, offer.name), jsonInit('PUT'), t)
+    // Only the opened offer has switches: a row imported from the list asks nothing.
+    const programs = opened && opened.catalogue === catalogue && opened.offer.name === offer.name && opened.offer.kind === offer.kind ? [...chosen] : []
+    const result = await requestJson<{ programs?: readonly { readonly server: string; readonly refusal?: string }[] }>(
+      fetchImpl,
+      componentUrl(catalogue, offer.kind, offer.name),
+      programs.length > 0 ? jsonInit('PUT', { programs }) : jsonInit('PUT'),
+      t,
+    )
     setBusy(undefined)
     if (result.ok) {
+      setRefused((result.data.programs ?? []).filter((entry) => entry.refusal !== undefined).map((entry) => entry.server))
       reload(catalogue)
       onChanged()
       return
@@ -227,7 +241,30 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
             <MemberList members={offer.members} t={t} />
           </section>
         )}
+        {!offer.imported && (
+          <BeforeImport
+            kind={offer.kind}
+            programs={offer.programs ?? []}
+            hooks={offer.hooks ?? []}
+            chosen={chosen}
+            onChoose={(server, on) =>
+              setChosen((held) => {
+                const next = new Set(held)
+                if (on) next.add(server)
+                else next.delete(server)
+                return next
+              })
+            }
+            disabled={offline || busy !== undefined}
+            t={t}
+          />
+        )}
         {failed?.key === key && <p className="adestia-import__failed" role="alert">{failedText(failed.reason)}</p>}
+        {refused.map((server) => (
+          <p key={server} className="adestia-import__failed" role="alert">
+            {t('Imported without the program %s: a server of that name already exists among your MCP servers.').replace('%s', server)}
+          </p>
+        ))}
       </div>
     )
   }
