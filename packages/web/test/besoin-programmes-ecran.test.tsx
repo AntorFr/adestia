@@ -30,7 +30,8 @@ function server(routes: Record<string, Reply | (() => Reply)>) {
   const impl = vi.fn(async (input: unknown, init?: { method?: string; body?: string }) => {
     const key = `${init?.method ?? 'GET'} ${String(input)}`
     calls.push({ key, ...(init?.body !== undefined ? { body: JSON.parse(init.body) } : {}) })
-    const route = routes[key]
+    // The removal sheet reads what leaves with the component (dependencies tranche): nothing here.
+    const route = routes[key] ?? (key.startsWith('GET ') && key.endsWith('/removal') ? ok({ remove: { leaving: [], staying: [] }, keep: { kept: [] }, blockedBy: [] }) : undefined)
     if (route === undefined) return { ok: false, status: 404, json: async () => ({ error: 'unrouted' }) } as unknown as Response
     const { status, body } = typeof route === 'function' ? route() : route
     return { ok: status >= 200 && status < 300, status, json: async () => body } as unknown as Response
@@ -278,7 +279,7 @@ describe('retrait', () => {
   const asked = async (programs: unknown[]) => {
     const s = server({ [DETAIL_URL]: ok(DETAIL(programs, { hooks: [] })), [PROGRAMS_URL]: ok({ programs: [{ ...PROGRAM, authorised: true }] }) })
     render(<Component item="outils/plugin/suivi" fetchImpl={s.impl} t={fr} />)
-    fireEvent.click(await screen.findByRole('button', { name: /^Retirer$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Retirer suivi$/ }))
     return screen.findByRole('dialog')
   }
 
@@ -305,7 +306,7 @@ describe('retrait', () => {
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Autoriser' }))
     await screen.findByText(/^Autorisé/)
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: /^Retirer$/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Retirer suivi$/ }))
     expect((await screen.findByRole('dialog')).textContent).toContain('et l’accès à suivi-tickets')
   })
 })
