@@ -229,3 +229,8 @@ button.adestia-tree__row:hover, button.adestia-tree__row:focus-visible { backgro
 .adestia-shared a { display: inline-flex; align-items: center; min-height: 24px; color: var(--text); text-decoration: underline; overflow-wrap: anywhere; }
 .adestia-nameprompt .adestia-notice { margin: var(--space-3) 0 0; }
 .adestia-filecard__name--path { font-family: var(--font-mono, monospace); font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }
+
+/* An imported card with its dependency row under it: the card's `height: 100%` would be the whole cell and push the
+   row out below the cell, over the next group. The cell is a column; the card takes what the row leaves. */
+.adestia-filecards__imported { display: flex; flex-direction: column; min-width: 0; }
+.adestia-filecards__imported > .adestia-filecard { flex: 1 1 auto; height: auto; }

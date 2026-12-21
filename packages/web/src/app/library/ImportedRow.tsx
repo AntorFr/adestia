@@ -39,7 +39,7 @@ export function ImportedRow({ row, onOpen, tree, t }: ImportedRowProps) {
     .filter((part) => part !== '')
     .join(' · ')
   return (
-    <li>
+    <li className="adestia-filecards__imported">
       <button type="button" className="adestia-filecard adestia-filecard--imported" onClick={() => onOpen(row)}>
         <span className="adestia-filecard__head">
           <Icon name={KIND_ICON[row.kind] ?? 'package'} />
