@@ -238,6 +238,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
         subject={address}
         read={removal}
         cameWith={cameWith}
+        loses={counts}
         offline={offline}
         fetchImpl={fetchImpl}
         onClose={() => setAsking(false)}

@@ -103,6 +103,8 @@ export interface SheetProps {
   readonly subject: Subject
   readonly read: RemovalRead
   readonly cameWith: Ref | null | undefined
+  /** What the agent loses, as the page counts it (« 1 agent · 20 skills »). */
+  readonly loses: string
   readonly offline: boolean
   readonly fetchImpl: typeof fetch
   readonly onClose: () => void
@@ -119,7 +121,7 @@ function StayLine({ because, t }: { readonly because: Removal['remove']['staying
   return <>{t('stays: %y uses it').replace('%y', because.component.name)}</>
 }
 
-export function RemovalSheet({ open, subject, read, cameWith, offline, fetchImpl, onClose, onRemoved, t }: SheetProps) {
+export function RemovalSheet({ open, subject, read, cameWith, loses, offline, fetchImpl, onClose, onRemoved, t }: SheetProps) {
   const [busy, setBusy] = useState<'keep' | 'remove' | undefined>()
   const [failure, setFailure] = useState<string | undefined>()
   const [refusal, setRefusal] = useState<NeededBy | undefined>()
@@ -189,7 +191,7 @@ export function RemovalSheet({ open, subject, read, cameWith, offline, fetchImpl
       {removal !== undefined && !withRows && (
         <p className="adestia-confirm__body">
           {t('The agent loses %c. Your own instructions stay as they are. You can import it again from %k.')
-            .replace('%c', subject.name)
+            .replace('%c', loses !== '' ? loses : subject.name)
             .replace('%k', subject.catalogue)}
         </p>
       )}
