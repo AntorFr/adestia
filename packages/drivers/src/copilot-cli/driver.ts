@@ -208,6 +208,7 @@ export class CopilotDriver implements Driver {
       { path: 'AGENTS.md', kind: 'instruction' },
       { path: '.github/copilot-instructions.md', kind: 'instruction' },
       { path: '.github/agents', kind: 'agent', entry: '<name>.agent.md' },
+      { path: '.github/instructions', kind: 'rule', entry: '<name>.instructions.md' },
       { path: '.github/skills', kind: 'skill', entry: '<name>/SKILL.md' },
     ]
   }

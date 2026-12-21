@@ -300,12 +300,19 @@ function ruleReason(engine: Engine): LibraryLandingReason {
   return engine.id === 'codex-cli' ? 'codex-no-targeted-rule' : 'no-rule-zone'
 }
 
+/** Where a rule of a given name lands, in the engine's rule zone (AD-regles-1, AD-regles-3). */
+function ruleLanding(slug: string, engine: Engine): LibraryLanding {
+  const zone = engine.zones.find((candidate) => candidate.kind === 'rule')
+  if (!zone || zone.entry === undefined) return { reason: ruleReason(engine) }
+  return { path: posix.join(zone.path, zone.entry.replace('<name>', slug)) }
+}
+
 function landingOf(kind: 'skill' | 'agent' | 'rule', slug: string, engine: Engine, singleFile: boolean): LibraryLanding {
   if (kind === 'rule' && singleFile) {
     const zone = engine.zones.find((candidate) => candidate.kind === 'instruction' && candidate.entry === undefined)
     return zone ? { path: zone.path } : { reason: ruleReason(engine) }
   }
-  if (kind === 'rule') return { reason: ruleReason(engine) }
+  if (kind === 'rule') return ruleLanding(slug, engine)
   const zone = kind === 'skill' ? skillZone(engine) : engine.zones.find((candidate) => candidate.kind === 'agent')
   if (!zone) return { reason: 'codex-incompatible' }
   if (zone.entry === undefined) return { path: zone.path }
@@ -339,7 +346,8 @@ async function fileMember(
   singleFile = false,
 ): Promise<ResolvedMember> {
   const fields = await readFields(tree, path)
-  const name = singleFile ? stem(path) : (field(fields, 'name') ?? stem(path))
+  // A rule has no `name` of its own: the file name is it (AD-regles-2).
+  const name = singleFile || kind === 'rule' ? stem(path) : (field(fields, 'name') ?? stem(path))
   const slug = slugOf(name)
   return {
     kind,
@@ -529,9 +537,11 @@ export async function scanLibrary(options: {
       add('agent', member.name, member, '', { ...(description ? { description } : {}) })
       continue
     }
-    const underRules = path.split('/').slice(0, -1).includes('rules')
-    const targeted = fields.paths !== undefined || fields.applyTo !== undefined
-    if ((underRules && targeted) || (/\.instructions\.md$/i.test(base) && fields.applyTo !== undefined)) {
+    // A lone rule (AD-regles-2): a `.md` under a folder named `rules`, or a
+    // `*.instructions.md` under a folder named `instructions`; targeting is optional.
+    const folders = path.split('/').slice(0, -1)
+    if (/^readme/i.test(base)) continue
+    if (folders.includes('rules') || (/\.instructions\.md$/i.test(base) && folders.includes('instructions'))) {
       const member = await fileMember(tree, 'rule', path, engine)
       add('instruction', member.name, member, '', { ...(description ? { description } : {}) })
     }

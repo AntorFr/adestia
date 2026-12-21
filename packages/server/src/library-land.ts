@@ -24,6 +24,7 @@ import type {
   LibraryMemberKind,
 } from '@antorfr/adestia-schemas'
 
+import { retargetRule, type RuleTransform } from './library-rules.js'
 import { slugOf, type CatalogueTree, type ResolvedComponent, type ResolvedMember } from './library.js'
 import { MANAGED_MARKER, stamped } from './skills.js'
 
@@ -85,6 +86,8 @@ interface Output {
   readonly item: Item
   readonly bytes: Buffer
   readonly rewritten: boolean
+  /** The targeting key of a rule renamed for this engine (AD-regles-3). */
+  readonly transform?: RuleTransform
 }
 
 async function exists(path: string): Promise<boolean> {
@@ -226,12 +229,20 @@ export async function plan(
       const next = rewrite(text, item)
       if (next !== text) bytes = Buffer.from(next, 'utf8')
     }
+    let transform: RuleTransform | undefined
+    if (item.kind === 'rule' && item.member?.singleFile !== true) {
+      const moved = retargetRule(bytes.toString('utf8'), item.target.endsWith('.instructions.md') ? 'applyTo' : 'paths')
+      if (moved.transform) {
+        transform = moved.transform
+        bytes = Buffer.from(moved.text, 'utf8')
+      }
+    }
     const rewritten = !bytes.equals(original)
     const entry = item.member !== undefined && (item.kind !== 'skill' || posix.basename(item.origin) === 'SKILL.md')
     if (entry && !bytes.toString('utf8').includes(MANAGED_MARKER)) {
       bytes = Buffer.from(stamped(bytes.toString('utf8')), 'utf8')
     }
-    outputs.push({ item, bytes, rewritten })
+    outputs.push({ item, bytes, rewritten, ...(transform ? { transform } : {}) })
   }
   return { outputs, brokenLinks: [...broken].sort() }
 }
@@ -303,7 +314,7 @@ export async function landComponent(options: {
 
   const lock: LibraryLockEntry[] = planned.outputs
     .map((output) => {
-      const { item, bytes, rewritten } = output
+      const { item, bytes, rewritten, transform } = output
       const heldBy = holderOf(output)
       return {
         file: item.target,
@@ -313,6 +324,7 @@ export async function landComponent(options: {
         landedAt: item.target,
         sha256: sha256(bytes),
         rewritten,
+        ...(transform ? { transform } : {}),
         ...(heldBy !== undefined ? { heldBy } : {}),
       }
     })
@@ -483,8 +495,13 @@ export async function relandMembers(options: {
     await mkdir(dirname(path), { recursive: true })
     await writeFile(path, output.bytes)
     if (options.tree.executable(output.item.origin)) await chmod(path, 0o755)
-    const { heldBy: _held, ...own } = entry
-    lock.push({ ...own, sha256: sha256(output.bytes), rewritten: output.rewritten })
+    const { heldBy: _held, transform: _transform, ...own } = entry
+    lock.push({
+      ...own,
+      sha256: sha256(output.bytes),
+      rewritten: output.rewritten,
+      ...(output.transform ? { transform: output.transform } : {}),
+    })
   }
   return lock
 }

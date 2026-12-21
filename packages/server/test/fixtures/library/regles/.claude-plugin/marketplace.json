@@ -1,0 +1,6 @@
+{
+  "name": "catalogue-regles",
+  "plugins": [
+    { "name": "style-ts", "source": "./plugins/style-ts", "description": "Un style TypeScript, et la règle qui le dit" }
+  ]
+}

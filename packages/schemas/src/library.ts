@@ -64,6 +64,8 @@ export interface LibraryLockEntry {
   readonly landedAt: string
   readonly sha256: string
   readonly rewritten: boolean
+  /** A rule whose targeting key was renamed for this engine (AD-regles-3). */
+  readonly transform?: 'paths-to-applyTo' | 'applyTo-to-paths'
   /** Another import landed this member's file and holds it: `<catalogue>/<kind>/<name>` (AD-compagnons-4). */
   readonly heldBy?: string
 }
