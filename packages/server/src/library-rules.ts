@@ -11,6 +11,29 @@ const HEAD = /^---\r?\n([\s\S]*?)\r?\n---(?=\r?\n|$)/
 
 /** A glob list as a YAML value writes it: a flow list, one scalar, or block items. */
 function globsOf(lines: readonly string[]): string[] {
+  const globs = rawGlobsOf(lines)
+  // Copilot's `applyTo` is one string of comma-separated globs (braces keep theirs).
+  if (!/^\s*applyTo\s*:/.test(lines[0] ?? '')) return globs
+  return globs.flatMap((glob) => splitOutsideBraces(glob)).filter((glob) => glob !== '')
+}
+
+function splitOutsideBraces(text: string): string[] {
+  const out: string[] = []
+  let current = ''
+  let depth = 0
+  for (const char of text) {
+    if (char === '{') depth += 1
+    else if (char === '}') depth = Math.max(0, depth - 1)
+    if (char === ',' && depth === 0) {
+      out.push(current.trim())
+      current = ''
+    } else current += char
+  }
+  out.push(current.trim())
+  return out
+}
+
+function rawGlobsOf(lines: readonly string[]): string[] {
   const first = (lines[0] ?? '').replace(/^[^:]*:/, '').trim()
   const unquote = (raw: string): string => {
     const text = raw.trim()
