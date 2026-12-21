@@ -141,6 +141,10 @@ export function readMcpServer(
     env: undefined,
     headers: undefined,
   }
+  // A component's program is copied as it declares it (AD-programmes-2): the
+  // placeholder stays as written. Only a server that carries `fromComponent`
+  // gets this; an edit on E-10 drops the mark and meets the rule again.
+  const fromProgram = isObject(entry['fromComponent'])
   let bad = false
   for (const field of ['env', 'headers'] as const) {
     const value = entry[field]
@@ -157,7 +161,7 @@ export function readMcpServer(
         bad = true
         break
       }
-      if (/^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(item)) {
+      if (!fromProgram && /^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/.test(item)) {
         // Same rule as a secret: a literal "${TOKEN}" reaching a server
         // fails later, in a call, blaming the server rather than the config.
         issues.push(`${where}.${field}.${key} is still "${item}" — that variable is not set`)

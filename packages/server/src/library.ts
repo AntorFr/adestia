@@ -469,7 +469,8 @@ function canonicalJson(value: unknown): string {
 /** One declaration, as written, turned into Adestia's MCP grammar; the grammar's message when it refuses. */
 function programOf(server: string, raw: unknown, origin: string): LibraryProgramDeclaration {
   const declaration = isObject(raw) ? raw : {}
-  const entry: Record<string, unknown> = { name: server }
+  // Read as a component's program: a ${VAR} placeholder is copied as declared.
+  const entry: Record<string, unknown> = { name: server, fromComponent: {} }
   for (const key of ['command', 'args', 'env', 'url', 'headers']) {
     if (declaration[key] !== undefined) entry[key] = declaration[key]
   }
