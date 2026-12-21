@@ -397,3 +397,22 @@ describe('E-40 — « partagé avec » and the companion files (AD-compagnons-4,
     expect(screen.queryByText(/Fichiers compagnons/)).toBeNull()
   })
 })
+
+describe('E-41 — reading order of the import sheet (maquette importDetail)', () => {
+  it('the notices sit under « Avant d’importer », after « Ce qu’il apporte », before the footer; none when nothing blocks', async () => {
+    // red if the notices come back above « Ce qu’il apporte », or the title is missing
+    sheetOf([GUIDE, { ...GUIDE, name: 'libre', nameTaken: [] }])
+    await openDetail()
+    const taken = await screen.findByRole('button', { name: 'Renommer le vôtre…' })
+    const brings = screen.getByText('Ce qu’il apporte')
+    const title = screen.getByRole('heading', { name: 'Avant d’importer' })
+    const before = (a: Node, b: Node) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(before(brings, title)).toBe(true)
+    expect(before(title, taken)).toBe(true)
+    expect(before(taken, importButton())).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: 'Retour' }))
+    fireEvent.click(await screen.findByText('libre'))
+    await screen.findByRole('button', { name: 'Importer', exact: true } as never)
+    expect(screen.queryByRole('heading', { name: 'Avant d’importer' })).toBeNull()
+  })
+})
