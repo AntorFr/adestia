@@ -108,6 +108,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
       'packages/web/test/besoin-creer-dossier-browser.test.ts',
       'packages/web/test/besoin-creer-dossier-complement-browser.test.ts',
       'packages/web/test/besoin-decouverte-plugins-browser.test.ts',
+      'packages/web/test/besoin-dependances-browser.test.ts',
       'packages/web/test/besoin-desarchiver-bords-browser.test.ts',
       'packages/web/test/besoin-desarchiver-ecran-browser.test.ts',
       'packages/web/test/besoin-dossiers-reglages-browser.test.ts',
