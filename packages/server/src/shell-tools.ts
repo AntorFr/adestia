@@ -434,9 +434,41 @@ export class ShellToolsService {
     )
     tool(
       'library_import',
-      'Import one component of a catalogue into the workspace: its files are unpacked where the engine reads them, pinned to the commit just fetched, and what it depends on is installed with it (the answer\'s `pass` says what). Importing a dependency that came by itself makes it yours. Refused when a file of the owner holds a name, or when it is already imported.',
-      [catalogue, kind, name],
-      (args) => library.import(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+      'Import one component of a catalogue into the workspace: its files are unpacked where the engine reads them, pinned to the commit just fetched, and what it depends on is installed with it (the answer\'s `pass` says what). Importing a dependency that came by itself makes it yours. Refused when a file of the owner holds a name, or when it is already imported. A program the component brings (an MCP server that would run on this machine) stays off unless named in `programs`; one whose name is taken is reported in the answer, the component being imported without it.',
+      [
+        catalogue,
+        kind,
+        name,
+        {
+          name: 'programs',
+          description: 'Comma-separated server names of the component\'s programs to authorise with the import, as `library_components` lists them.',
+          optional: true,
+        },
+      ],
+      (args) => {
+        const programs = (args['programs'] ?? '')
+          .split(',')
+          .map((entry) => entry.trim())
+          .filter((entry) => entry !== '')
+        return library.import(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', programs.length > 0 ? { programs } : {})
+      },
+    )
+    tool(
+      'library_program_set',
+      'Authorise or withdraw one program of an imported component: an MCP server the component brings, which runs on this machine with the owner\'s rights only once authorised. Authorising writes it among the MCP servers; withdrawing takes it and its files away. Refused when a server of that name already exists, or when the declaration is unreadable.',
+      [
+        catalogue,
+        kind,
+        name,
+        { name: 'server', description: 'The program\'s server name, as `library_components` lists it.' },
+        { name: 'authorised', description: '`true` to authorise, `false` to withdraw.' },
+      ],
+      (args) => {
+        flagged(args['authorised'], 'authorised')
+        const authorised = flag(args['authorised'])
+        if (authorised === undefined) throw new ShellToolError('authorised must be "true" or "false"')
+        return library.setProgram(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', args['server'] ?? '', authorised)
+      },
     )
     tool(
       'library_tree',

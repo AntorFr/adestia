@@ -340,6 +340,52 @@ const FR: Readonly<Record<string, string>> = {
     'Venus d’un catalogue, avec ce dont ils ont besoin. Au démarrage, Adestia remet ce qui manque.',
   'No component imported. “Import” shows what your catalogues offer.':
     'Aucun composant importé. « Importer » montre ce que proposent vos catalogues.',
+  "Run the program %s?":
+    "Lancer le programme %s ?",
+  "The plugin brings it so the agent can use it as a tool. It would run on this machine, with your rights. Without your agreement it is not started and the rest of the plugin is imported without it.":
+    "Le plugin l’apporte pour que l’agent s’en serve comme d’un outil. Il tournerait sur cette machine, avec vos droits. Sans votre accord, il n’est pas lancé et le reste du plugin est importé sans lui.",
+  "The skill brings it so the agent can use it as a tool. It would run on this machine, with your rights. Without your agreement it is not started and the rest of the skill is imported without it.":
+    "La skill l’apporte pour que l’agent s’en serve comme d’un outil. Il tournerait sur cette machine, avec vos droits. Sans votre accord, il n’est pas lancé et le reste de la skill est importé sans lui.",
+  "The agent brings it so the agent can use it as a tool. It would run on this machine, with your rights. Without your agreement it is not started and the rest of the agent is imported without it.":
+    "L’agent l’apporte pour que l’agent s’en serve comme d’un outil. Il tournerait sur cette machine, avec vos droits. Sans votre accord, il n’est pas lancé et le reste de l’agent est importé sans lui.",
+  "See the command":
+    "Voir la commande",
+  "Authorise %s":
+    "Autoriser %s",
+  "Unreadable declaration: %m. This program cannot be authorised.":
+    "Déclaration illisible : %m. Ce programme ne pourra pas être autorisé.",
+  "Hook %e%m — not installed: Adestia does not run a component’s hooks.":
+    "Hook %e%m — non installé : Adestia ne lance pas les hooks d’un composant.",
+  "Imported without the program %s: a server of that name already exists among your MCP servers.":
+    "Importé sans le programme %s : un serveur de ce nom existe déjà dans vos serveurs MCP.",
+  "A server named %s already exists among your MCP servers. Rename or remove it on the MCP servers page.":
+    "Un serveur nommé %s existe déjà dans vos serveurs MCP. Renommez-le ou retirez-le sur la page des serveurs MCP.",
+  "You do not have access to this action: %m.":
+    "Vous n’avez pas accès à ce geste : %m.",
+  "Authorisation failed: %r.":
+    "L’autorisation a échoué : %r.",
+  "Withdrawing the authorisation failed: %r.":
+    "Le retrait de l’autorisation a échoué : %r.",
+  "Access":
+    "Accès",
+  "Program %s":
+    "Programme %s",
+  "Authorised: it runs on this machine and the agent uses it as a tool.":
+    "Autorisé : il tourne sur cette machine et l’agent s’en sert comme d’un outil.",
+  "Not authorised: it is not started, the plugin is there without it.":
+    "Pas autorisé : il n’est pas lancé, le plugin est là sans lui.",
+  "Withdraw authorisation":
+    "Retirer l’autorisation",
+  "Authorise":
+    "Autoriser",
+  ", and access to %s":
+    ", et l’accès à %s",
+  "from %c":
+    "venu de %c",
+  "From %c. Saving it changed makes it yours: %c will no longer keep it.":
+    "Venu de %c. L’enregistrer modifié en fait le vôtre : %c ne le tiendra plus.",
+  "The component %c had authorised it; it stays imported, without this program.":
+    "Le composant %c l’avait autorisé ; il reste importé, sans ce programme.",
   'Take out':
     'Retirer',
   'Provided by Adestia':

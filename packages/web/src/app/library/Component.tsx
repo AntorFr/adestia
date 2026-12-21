@@ -31,11 +31,13 @@ import {
   removalUrl,
   shortDate,
   type ComponentDetail,
+  type Program,
   type Ref,
   type Removal,
 } from './model.js'
 import { MemberList } from './MemberList.js'
 import { KindChip, Pill } from './Pill.js'
+import { Access } from './Programs.js'
 import { RemovalFoot, RemovalSheet } from './Removal.js'
 import { Tree } from './TreeRow.js'
 import { useOverview } from './useLibrary.js'
@@ -96,6 +98,8 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const removal = useRequest<Removal>(fetchImpl, address ? removalUrl(address.catalogue, address.kind, address.name) : '', { enabled: address !== undefined, t })
   const [asking, setAsking] = useState(false)
   const [gone, setGone] = useState(false)
+  // The programs as the last authorisation left them; the read's own until one happens.
+  const [held, setHeld] = useState<readonly Program[] | undefined>()
   const [companionsOpen, setCompanionsOpen] = useState(false)
 
   if (!address || gone) return <Gone t={t} />
@@ -125,6 +129,10 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const companions = row.lock.filter((entry) => entry.kind === 'companion')
   const readable = members.length + detail.notLanded.length
   const text = mainFile(detail.members.flatMap((member) => (detail.kind === 'plugin' || member.kind === 'companion' ? [] : member.files)))
+
+  // « , et l'accès à suivi-tickets »: what the removal also takes, said before it happens.
+  const authorised = (held ?? detail.programs ?? []).filter((program) => program.authorised === true).map((program) => program.server)
+  const accessWords = authorised.length > 0 ? t(', and access to %s').replace('%s', authorised.join(', ')) : ''
 
   const imports = overview.data?.imports ?? []
   const self = imports.find((entry) => entry.catalogue === address.catalogue && entry.kind === address.kind && entry.name === address.name)
@@ -259,6 +267,8 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
         </section>
       )}
 
+      <Access detail={detail} programs={held ?? detail.programs ?? []} onPrograms={setHeld} fetchImpl={fetchImpl} offline={offline} t={t} />
+
       <RemovalFoot
         subject={address}
         read={removal}
@@ -275,7 +285,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
         subject={address}
         read={removal}
         cameWith={cameWith}
-        loses={counts}
+        loses={counts + accessWords}
         offline={offline}
         fetchImpl={fetchImpl}
         onClose={() => setAsking(false)}

@@ -26,6 +26,7 @@ import type {
   LibraryComponentKind,
   LibraryImport,
   LibraryLockEntry,
+  LibraryLockKind,
   LibraryMemberKind,
   LibraryProgram,
   LibraryStoreFile,
@@ -44,7 +45,7 @@ export class LibrarySchemaError extends Error {
 }
 
 const KINDS: ReadonlySet<string> = new Set(['plugin', 'skill', 'agent', 'instruction'])
-const MEMBER_KINDS: ReadonlySet<string> = new Set(['skill', 'agent', 'rule', 'companion'])
+const MEMBER_KINDS: ReadonlySet<string> = new Set(['skill', 'agent', 'rule', 'companion', 'program-file'])
 const isObject = (raw: unknown): raw is Record<string, unknown> =>
   raw !== null && typeof raw === 'object' && !Array.isArray(raw)
 const strings = (raw: unknown): string[] => (Array.isArray(raw) ? raw.filter((s): s is string => typeof s === 'string') : [])
@@ -69,7 +70,7 @@ function readLock(raw: unknown): LibraryLockEntry | undefined {
   return {
     file,
     member,
-    kind: kind as LibraryMemberKind,
+    kind: kind as LibraryLockKind,
     originPath,
     landedAt,
     sha256,
@@ -300,6 +301,26 @@ export class LibraryStore {
         write: (store) => this.#persist(store),
       }),
     )
+  }
+
+  /**
+   * The owner took a program's server over (E-10 edit or removal): the import no
+   * longer holds it authorised (AD-programmes-3). The program's files stay in the
+   * lock — the server still runs them, and removing the component takes them.
+   * Answers whether an entry was dropped.
+   */
+  async releaseProgram(from: { catalogue: string; kind: string; name: string }, server: string): Promise<boolean> {
+    return this.update((current) => {
+      const target = current.imports.find(
+        (entry) => entry.catalogue === from.catalogue && entry.kind === from.kind && entry.name === from.name,
+      )
+      if (!target?.programs.some((program) => program.server === server)) return { store: current, result: false }
+      const next = { ...target, programs: target.programs.filter((program) => program.server !== server) }
+      return {
+        store: { ...current, imports: current.imports.map((entry) => (entry === target ? next : entry)) },
+        result: true,
+      }
+    })
   }
 
   async #enqueue<T>(task: () => Promise<T>): Promise<T> {

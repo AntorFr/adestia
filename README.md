@@ -169,7 +169,7 @@ Adestia's own interface.
   one of your own files is never overwritten. **Retirer** asks « Retirer X ? »: its dependencies leave with
   it or stay, and a component that something still names is refused (« X s'en sert »). A marketplace entry
   in another repository is greyed, with **Ajouter ce dépôt comme catalogue**.
-  The agent has tools for the same gestures. The list lives in
+  The agent has tools for the same gestures (it reads the tree, removes with or without dependencies). A **program** a component brings (an MCP server: `.mcp.json`, `mcp.json`, a plugin's `mcpServers`, a skill's Codex `dependencies.tools`) stays off until you authorise it: the switch under *Avant d'importer* is off by default, **Autoriser** on the component's page does it later and **Retirer l'autorisation** undoes it; an authorised program is a server of the MCP list, marked *from <component>*, and editing it there makes it yours. Hooks a component declares are listed and never installed. The list lives in
   `<dataDir>/instruction-catalogues.json`, not in the config file.
 - **Copy boxes in the chat**: when the agent writes a text for you to paste elsewhere (an email, a message), it sets it in a fenced block `copy`; the reply draws a framed box with a copy button (`copy-block` skill, AD-copie-1). Any other code block, and a `copy` block on a page, stays plain code.
 - **Three ways in**: none (local), a trusted proxy header, or any OIDC issuer.

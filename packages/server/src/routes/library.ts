@@ -33,9 +33,27 @@ export function registerLibrary(app: FastifyInstance, { library }: { readonly li
     return sendAnswer(reply, await library.component(catalogue, kind, name))
   })
 
-  app.put<Address>(path, async (request, reply) => {
+  // `{programs: [server]}`: the programs to authorise in the same gesture (AD-programmes-3).
+  app.put<Address & { Body: unknown }>(path, async (request, reply) => {
     const { catalogue, kind, name } = request.params
-    return sendAnswer(reply, await library.import(catalogue, kind, name))
+    const body = request.body
+    const given = body !== null && typeof body === 'object' ? (body as { programs?: unknown }).programs : undefined
+    if (given !== undefined && !(Array.isArray(given) && given.every((item) => typeof item === 'string'))) {
+      return reply.code(400).send({ error: 'programs must be a list of server names' })
+    }
+    return sendAnswer(
+      reply,
+      await library.import(catalogue, kind, name, given === undefined ? {} : { programs: given as string[] }),
+    )
+  })
+
+  app.put<Address & { Body: unknown }>(`${path}/programs`, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    const body = request.body as { server?: unknown; authorised?: unknown } | null | undefined
+    if (typeof body?.server !== 'string' || body.server === '' || typeof body.authorised !== 'boolean') {
+      return reply.code(400).send({ error: 'server (a name) and authorised (true or false) are required' })
+    }
+    return sendAnswer(reply, await library.setProgram(catalogue, kind, name, body.server, body.authorised))
   })
 
   app.get<Address>(`${path}/removal`, async (request, reply) => {

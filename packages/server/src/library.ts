@@ -13,17 +13,23 @@
 
 import { execFile } from 'node:child_process'
 import { posix } from 'node:path'
+import { createHash } from 'node:crypto'
 import { promisify } from 'node:util'
+
+import { parse as parseYaml } from 'yaml'
 
 import type { InstructionZone } from '@antorfr/adestia-drivers'
 import type {
   LibraryComponent,
   LibraryComponentKind,
+  LibraryHook,
+  LibraryProgramDeclaration,
   LibraryLanding,
   LibraryLandingReason,
   LibraryMember,
 } from '@antorfr/adestia-schemas'
 
+import { readMcpServer } from './config.js'
 import { field, parseFrontmatter } from './frontmatter.js'
 
 const exec = promisify(execFile)
@@ -502,7 +508,12 @@ function component(
   name: string,
   forms: readonly string[],
   members: readonly ResolvedMember[],
-  extra: { description?: string | undefined; version?: string | undefined },
+  extra: {
+    description?: string | undefined
+    version?: string | undefined
+    programs?: readonly LibraryProgramDeclaration[]
+    hooks?: readonly LibraryHook[]
+  },
 ): LibraryComponent {
   return {
     id: `${catalogue}/${kind}/${name}`,
@@ -518,9 +529,135 @@ function component(
       ...(landing ? { landing } : {}),
     })),
     requires: [],
-    programs: [],
-    hooks: [],
+    programs: extra.programs ?? [],
+    hooks: extra.hooks ?? [],
   }
+}
+
+// ── programs and hooks (AD-programmes-1) ─────────────────────────────────────
+
+/** JSON with every object's keys sorted: what a fingerprint is taken over. */
+function canonicalJson(value: unknown): string {
+  const sorted = (item: unknown): unknown => {
+    if (Array.isArray(item)) return item.map(sorted)
+    if (isObject(item)) return Object.fromEntries(Object.keys(item).sort().map((key) => [key, sorted(item[key])]))
+    return item
+  }
+  return JSON.stringify(sorted(value))
+}
+
+/** One declaration, as written, turned into Adestia's MCP grammar; the grammar's message when it refuses. */
+function programOf(server: string, raw: unknown, origin: string): LibraryProgramDeclaration {
+  const declaration = isObject(raw) ? raw : {}
+  // Read as a component's program: a ${VAR} placeholder is copied as declared.
+  const entry: Record<string, unknown> = { name: server, fromComponent: {} }
+  for (const key of ['command', 'args', 'env', 'url', 'headers']) {
+    if (declaration[key] !== undefined) entry[key] = declaration[key]
+  }
+  const issues: string[] = []
+  const read = isObject(raw) ? readMcpServer(entry, server, issues) : undefined
+  const invalid = read ? undefined : (issues[0] ?? `${server} must be a mapping`)
+  return {
+    server,
+    declaration,
+    origin,
+    sha256: createHash('sha256').update(canonicalJson(raw)).digest('hex'),
+    transport: typeof declaration.url === 'string' && typeof declaration.command !== 'string' ? 'http' : 'stdio',
+    ...(invalid !== undefined ? { invalid } : {}),
+  }
+}
+
+/** `{mcpServers: {…}}` or the bare `{name: {…}}` of a `.mcp.json`. */
+function serversOf(file: Record<string, unknown>): Record<string, unknown> {
+  return isObject(file.mcpServers) ? file.mcpServers : file
+}
+
+async function readPrograms(
+  tree: CatalogueTree,
+  plugin: { readonly root: string; readonly spec: Record<string, unknown>; readonly manifest: string } | undefined,
+  skillFolders: readonly string[],
+  log: (message: string) => void,
+): Promise<LibraryProgramDeclaration[]> {
+  const found: LibraryProgramDeclaration[] = []
+  const add = (server: string, raw: unknown, origin: string) => {
+    if (found.some((program) => program.server === server)) {
+      log(`library: program ${server} is declared twice by one component; the first, in ${found.find((p) => p.server === server)?.origin}, is kept`)
+      return
+    }
+    found.push(programOf(server, raw, origin))
+  }
+  for (const name of plugin ? ['.mcp.json', 'mcp.json'] : []) {
+    const path = posix.join(plugin?.root ?? '', name)
+    const file = tree.has(path) ? await readJson(tree, path) : undefined
+    if (file) for (const [server, raw] of Object.entries(serversOf(file))) add(server, raw, path)
+  }
+  const root = plugin?.root ?? ''
+  const declared = plugin?.spec.mcpServers
+  if (isObject(declared)) {
+    for (const [server, raw] of Object.entries(declared)) add(server, raw, plugin?.manifest ?? '')
+  } else if (typeof declared === 'string') {
+    const target = clean(declared)
+    const path = target === undefined ? undefined : [posix.join(root, target), target].find((candidate) => tree.has(candidate))
+    const file = path === undefined ? undefined : await readJson(tree, path)
+    if (file && path !== undefined) for (const [server, raw] of Object.entries(serversOf(file))) add(server, raw, path)
+  }
+  for (const folder of skillFolders) {
+    const path = posix.join(folder, 'agents/openai.yaml')
+    if (!tree.has(path)) continue
+    let parsed: unknown
+    try {
+      parsed = parseYaml((await tree.read(path)).toString('utf8'))
+    } catch {
+      continue
+    }
+    const tools = isObject(parsed) && isObject(parsed.dependencies) ? parsed.dependencies.tools : undefined
+    for (const item of Array.isArray(tools) ? tools : []) {
+      if (!isObject(item) || item.type !== 'mcp') continue
+      const server = str(item.value)
+      if (server !== undefined) add(server, Object.fromEntries(Object.entries(item).filter(([key]) => key !== 'type' && key !== 'value')), path)
+    }
+  }
+  return found
+}
+
+/** `{Event: [{matcher?, hooks: [{command}]}]}`, or the same under a `hooks` key. */
+function hooksIn(value: unknown): LibraryHook[] {
+  const table = isObject(value) && isObject(value.hooks) ? value.hooks : value
+  if (!isObject(table)) return []
+  const out: LibraryHook[] = []
+  for (const [event, groups] of Object.entries(table)) {
+    for (const group of Array.isArray(groups) ? groups : []) {
+      if (!isObject(group)) continue
+      const matcher = str(group.matcher)
+      const commands = Array.isArray(group.hooks) ? group.hooks : [group]
+      for (const hook of commands) {
+        const command = isObject(hook) ? str(hook.command) : undefined
+        if (command !== undefined) out.push({ event, ...(matcher !== undefined ? { matcher } : {}), command })
+      }
+    }
+  }
+  return out
+}
+
+async function readHooks(tree: CatalogueTree, root: string, spec: Record<string, unknown>): Promise<LibraryHook[]> {
+  const sources: unknown[] = []
+  const declared = spec.hooks
+  if (typeof declared === 'string') {
+    const target = clean(declared)
+    const path = target === undefined ? undefined : [posix.join(root, target), target].find((candidate) => tree.has(candidate))
+    if (path !== undefined) sources.push(await readJson(tree, path))
+  } else if (declared !== undefined) {
+    sources.push(declared)
+  }
+  const standard = posix.join(root, 'hooks/hooks.json')
+  if (tree.has(standard)) sources.push(await readJson(tree, standard))
+  const seen = new Set<string>()
+  return sources.flatMap(hooksIn).filter((hook) => {
+    const key = `${hook.event}\0${hook.matcher ?? ''}\0${hook.command}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
 }
 
 function underAny(path: string, roots: ReadonlySet<string>): boolean {
@@ -535,6 +672,8 @@ export async function scanLibrary(options: {
   readonly tree: CatalogueTree
   readonly catalogue: string
   readonly engine: Engine
+  /** Where a program declared twice by one component is said. */
+  readonly log?: (message: string) => void
 }): Promise<LibraryScan> {
   const { tree, catalogue, engine } = options
   const resolved: ResolvedComponent[] = []
@@ -550,12 +689,21 @@ export async function scanLibrary(options: {
   for (const [name, group] of byName) {
     const chosen = chooseForm(group, engine.id)
     const members = await membersOfForm(tree, chosen, engine)
+    const programs = await readPrograms(
+      tree,
+      { root: chosen.root, spec: chosen.spec, manifest: chosen.id },
+      members.filter((member) => member.kind === 'skill').map((member) => member.folder),
+      options.log ?? (() => undefined),
+    )
+    const hooks = await readHooks(tree, chosen.root, chosen.spec)
     const ordered = [...group].sort((a, b) => a.order - b.order)
     taken.add(`plugin\0${name}`)
     resolved.push({
       component: component(catalogue, 'plugin', name, [...new Set(ordered.map((form) => form.id))], members, {
         description: chosen.description,
         version: chosen.version,
+        programs,
+        hooks,
       }),
       root: chosen.root,
       form: chosen.id,
@@ -572,7 +720,13 @@ export async function scanLibrary(options: {
     return !underAny(path, claimedRoots)
   })
   const claimed = new Set<string>()
-  const add = (kind: LibraryComponentKind, name: string, member: ResolvedMember, root: string, extra: { description?: string }) => {
+  const add = (
+    kind: LibraryComponentKind,
+    name: string,
+    member: ResolvedMember,
+    root: string,
+    extra: { description?: string; programs?: readonly LibraryProgramDeclaration[] },
+  ) => {
     const key = `${kind}\0${name}`
     if (taken.has(key)) return
     taken.add(key)
@@ -590,7 +744,8 @@ export async function scanLibrary(options: {
     const member = await skillMember(tree, folder, engine)
     for (const file of member.files) claimed.add(file)
     const description = field(await readFields(tree, path), 'description')
-    add('skill', member.name, member, '', { ...(description ? { description } : {}) })
+    const programs = await readPrograms(tree, undefined, [folder], options.log ?? (() => undefined))
+    add('skill', member.name, member, '', { ...(description ? { description } : {}), programs })
   }
 
   for (const path of lone) {

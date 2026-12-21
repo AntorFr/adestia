@@ -6,6 +6,8 @@
 
 export type LibraryComponentKind = 'plugin' | 'skill' | 'agent' | 'instruction'
 export type LibraryMemberKind = 'skill' | 'agent' | 'rule' | 'companion'
+/** What a lock entry names: a member's file, a shared file, or a file an authorised program runs. */
+export type LibraryLockKind = LibraryMemberKind | 'program-file'
 
 /** A declared repository. `token` stays on the server. */
 export interface LibraryCatalogue {
@@ -51,15 +53,39 @@ export interface LibraryComponent {
   readonly description?: string
   readonly members: readonly LibraryMember[]
   readonly requires: readonly string[]
-  readonly programs: readonly { readonly server: string }[]
-  readonly hooks: readonly string[]
+  readonly programs: readonly LibraryProgramDeclaration[]
+  readonly hooks: readonly LibraryHook[]
+}
+
+/**
+ * A program a component brings (AD-programmes-1): an MCP server it declares,
+ * read at the commit scanned. Never landed, never started until authorised.
+ */
+export interface LibraryProgramDeclaration {
+  readonly server: string
+  /** The declaration as written in the catalogue (a plain JSON object). */
+  readonly declaration: Readonly<Record<string, unknown>>
+  /** Catalogue-relative path of the file that declares it. */
+  readonly origin: string
+  /** sha-256 of the declaration's canonical JSON (keys sorted), as written. */
+  readonly sha256: string
+  readonly transport: 'stdio' | 'http'
+  /** Why Adestia's MCP grammar refuses it; such a program can never be authorised. */
+  readonly invalid?: string
+}
+
+/** A hook a component declares. Adestia never installs one. */
+export interface LibraryHook {
+  readonly event: string
+  readonly matcher?: string
+  readonly command: string
 }
 
 /** One landed file. */
 export interface LibraryLockEntry {
   readonly file: string
   readonly member: string
-  readonly kind: LibraryMemberKind
+  readonly kind: LibraryLockKind
   readonly originPath: string
   readonly landedAt: string
   readonly sha256: string
