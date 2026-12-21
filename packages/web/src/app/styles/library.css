@@ -176,7 +176,7 @@
   padding: var(--space-3);
   margin-top: var(--space-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius);
   background: var(--surface);
   align-items: flex-start;
 }
@@ -189,10 +189,10 @@
 .adestia-command {
   margin: var(--space-1) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   background: var(--surface-soft);
   color: var(--text);
-  font-family: var(--font-mono, ui-monospace, monospace);
+  font-family: var(--font-mono);
   font-size: var(--text-xs);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
