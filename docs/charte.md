@@ -77,7 +77,7 @@
   key-round, lock, users, check, circle-alert, triangle-alert, info, wifi-off, refresh-cw,
   copy, external-link, loader-circle, list, paperclip, panel-right-open, archive,
   chevron-down, square, arrow-up, clock, pen-line, folder-open, file-question, search-x,
-  grip-vertical, eye, code, archive-restore (`adestia-desarchiver-conversation`: the Unarchive button of E-16's archived view; Lucide path), list-checks (the kind « Règle », `adestia-bibliotheque-regles`), circle-slash (a member without landing, `adestia-bibliotheque-plugin` and `-regles`). The chat and pages additions share the same sprite. The shell's settings and entry screens carry no emoji
+  grip-vertical, eye, code, archive-restore (E-16's Unarchive button), list-checks (kind « Règle »), circle-slash (a member without landing). The chat and pages additions share the same sprite. The shell's settings and entry screens carry no emoji
   or Unicode glyph on a control any more. The chat rail uses this sprite for its
   header, tab/list tools, tool traces, MCP close, composer, permission and signature
   controls. Home and editor controls use the sprite too. The manifest `ic:` glyphs (`glyphs.ts`) and a plugin's declared
