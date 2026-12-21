@@ -3,11 +3,9 @@
  * catalogue (fixtures/library/regles): no engine runs, the idle one only keeps
  * the instance up. The expected bytes are written out by hand.
  */
-import { execFile } from 'node:child_process'
 import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -16,7 +14,6 @@ import { MANAGED_MARKER } from '../src/skills.js'
 import { git } from './support/git.js'
 import { cleanTmp, tmpDir } from './support/tmp.js'
 
-const run = promisify(execFile)
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/library/regles')
 const exists = (path: string) => stat(path).then(() => true, () => false)
 
