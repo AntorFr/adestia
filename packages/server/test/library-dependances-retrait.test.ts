@@ -5,8 +5,6 @@
 import { cp, mkdir, readFile, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -14,7 +12,6 @@ import { type StartedInstance, start } from '../src/start.js'
 import { git } from './support/git.js'
 import { cleanTmp, tmpDir } from './support/tmp.js'
 
-const run = promisify(execFile)
 const FIX = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/library')
 let root: string
 let workspace: string
@@ -22,7 +19,6 @@ let data: string
 let instance: StartedInstance | undefined
 let driverId = 'claude-code'
 const repos: Record<string, string> = {}
-const repoOf = (id: string): string => repos[id] as string
 
 async function boot(): Promise<void> {
   await writeFile(join(root, 'idle.sh'), '#!/bin/sh\nexec sleep 3600\n', { mode: 0o755 })
@@ -46,7 +42,6 @@ async function api(method: string, path: string, body?: unknown) {
   const text = await r.text()
   return { status: r.status, json: text === '' ? undefined : JSON.parse(text) }
 }
-const head = async (dir: string) => (await run('git', ['rev-parse', 'HEAD'], { cwd: dir })).stdout.trim()
 async function catalogue(id: string): Promise<void> {
   const repo = join(root, id)
   repos[id] = repo
