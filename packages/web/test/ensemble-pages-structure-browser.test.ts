@@ -1,8 +1,8 @@
 /**
  * `adestia-pages-structure` from its need (B-28, B-31; P-19; E-4 sections and columns, E-34), through a driven
  * browser and the pages API of a bench instance. Expectations come from the feature sheet (its criterion as
- * amended: a corpus page is rewritten after the tranche exactly as `main` rewrote it before), docs/parcours.md
- * (P-19), docs/ecrans.md (E-4) and docs/donnees.md, never from the components.
+ * amended: a corpus page is rewritten after the tranche exactly as `main` rewrote it before), docs/systemes/pages.md
+ * (P-19), docs/systemes/pages/ecrans.md (E-4) and docs/systemes/pages/donnees.md, never from the components.
  *
  * Plan (need -> case -> proof):
  *  B-28 nominal   Section then Columns from the gallery, the stored page holds both          section_et_colonnes_depuis_la_galerie
@@ -96,7 +96,7 @@ async function stored(base: string, path: string): Promise<string> {
 }
 /**
  * Where each callout of a stored page sits, as `"<containers>: <title>"` (`page` at the top level), read by fence
- * length as docs/donnees.md says: a container's fence is longer than its children's.
+ * length as docs/systemes/pages/donnees.md says: a container's fence is longer than its children's.
  */
 function places(markdown: string): string[] {
   const out: string[] = []

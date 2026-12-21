@@ -1,0 +1,207 @@
+/**
+ * What the library screens are made of: the shapes `GET /api/library…` sends, and the
+ * small pure functions that turn a code into a sentence (the server gives codes, the web
+ * holds the words — AD-plugin-7).
+ */
+
+import type { LibraryBlocked, LibraryComponentKind, LibraryImport, LibraryLockEntry, LibraryMember } from '@antorfr/adestia-schemas'
+import type { IconName } from '../icons.js'
+
+export type ComponentKind = LibraryComponentKind
+
+/** A landed file, as the wire sends it (the hashes stay on the server's side of the reading). */
+export type LockEntry = Pick<LibraryLockEntry, 'file' | 'member' | 'kind' | 'originPath' | 'landedAt' | 'heldBy'>
+
+/** A row of « Importés »: what a catalogue's component brought in. */
+export type ImportRow = Pick<LibraryImport, 'catalogue' | 'name' | 'kind' | 'commit' | 'importedAt' | 'description'> & {
+  readonly lock: readonly LockEntry[]
+  /** `pin-unknown` when the import has no commit. */
+  readonly state?: 'current' | 'pin-unknown'
+  /** A member has no landing on this engine. */
+  readonly partial?: boolean
+}
+
+export interface CatalogueData {
+  readonly id: string
+  readonly repo: string
+  readonly ref: string
+  readonly hasToken: boolean
+  readonly autoUpdate: boolean
+  readonly components?: number
+  /** Absent reads as reachable: nothing failed in this server's run. */
+  readonly reachable?: boolean
+  readonly reason?: string
+}
+
+export interface Overview {
+  readonly catalogues: readonly CatalogueData[]
+  readonly imports: readonly ImportRow[]
+}
+
+/** A member of a component; the origin path may be absent on a reading. */
+export type Member = Omit<LibraryMember, 'originPath'> & { readonly originPath?: string }
+
+/** A component of a catalogue, as E-41 lists it. */
+export interface Offer {
+  readonly name: string
+  readonly kind: ComponentKind
+  readonly description: string
+  readonly version?: string
+  readonly counts: Readonly<Record<string, number>>
+  readonly members: readonly Member[]
+  readonly imported: boolean
+  readonly nameTaken: readonly { readonly kind: string; readonly name: string; readonly path: string }[]
+  /** Why it cannot be imported, known before the gesture (AD-compagnons-4). */
+  readonly blocked?: LibraryBlocked
+}
+
+/** The one block E-41 says: too large, else a member held elsewhere, else a name taken. */
+type Block = 'too-large' | 'member-conflict' | 'name-taken'
+export function firstBlock(offer: Offer): Block | undefined {
+  if (offer.blocked?.reason === 'too-large') return 'too-large'
+  if (offer.blocked?.reason === 'member-conflict') return 'member-conflict'
+  return offer.nameTaken.length > 0 ? 'name-taken' : undefined
+}
+
+/** `<catalogue>/<kind>/<name>` as the address of its E-40, and its name. */
+export function holderOf(id: string): { readonly name: string; readonly href: string } {
+  const [catalogue = '', kind = '', ...rest] = id.split('/')
+  const name = rest.join('/')
+  return { name, href: `#${componentAddress(catalogue, kind, name)}` }
+}
+
+/** The path the rename route takes: a skill is named by its `SKILL.md`. */
+export const renamePath = (taken: { readonly kind: string; readonly path: string }): string =>
+  taken.kind === 'skill' && !/(^|\/)SKILL\.md$/i.test(taken.path) ? `${taken.path.replace(/\/$/, '')}/SKILL.md` : taken.path
+
+/** An imported component, as E-40 reads it. */
+export interface ComponentDetail {
+  readonly catalogue: string
+  readonly kind: ComponentKind
+  readonly name: string
+  readonly description: string
+  readonly version?: string
+  readonly import: ImportRow
+  readonly state: 'current' | 'pin-unknown'
+  readonly members: readonly { readonly kind: string; readonly name: string; readonly files: readonly LockEntry[] }[]
+  readonly notLanded: readonly Member[]
+}
+
+export const KIND_ICON: Readonly<Record<string, IconName>> = {
+  plugin: 'package',
+  skill: 'sparkles',
+  agent: 'bot',
+  instruction: 'file-text',
+  rule: 'file-text',
+}
+
+/** The kind as a word: always beside a name. */
+export const KIND_WORD: Readonly<Record<string, string>> = {
+  plugin: 'Plugin',
+  skill: 'Skill',
+  agent: 'Agent',
+  instruction: 'Instruction',
+  rule: 'Rule',
+}
+
+/** The twelve hues' names the tile of a component may wear. */
+export const KIND_HUE: Readonly<Record<string, string>> = {
+  plugin: 'indigo',
+  skill: 'emeraude',
+  agent: 'violet',
+  instruction: 'bleu',
+  rule: 'ardoise',
+}
+
+const MEMBER_ORDER = ['agent', 'skill', 'rule'] as const
+
+const ONE: Readonly<Record<string, string>> = { agent: '%n agent', skill: '%n skill', rule: '%n rule' }
+const MANY: Readonly<Record<string, string>> = { agent: '%n agents', skill: '%n skills', rule: '%n rules' }
+
+/** « 1 agent · 5 skills », members in a settled order. */
+export function countsLine(counts: Readonly<Record<string, number>>, t: (key: string) => string): string {
+  return MEMBER_ORDER.flatMap((kind) => {
+    const n = counts[kind] ?? 0
+    return n === 0 ? [] : [t(n === 1 ? ONE[kind]! : MANY[kind]!).replace('%n', String(n))]
+  }).join(' · ')
+}
+
+/** What an imported component brought, counted from what landed (shared files are not members). */
+export function landedCounts(lock: readonly LockEntry[]): Record<string, number> {
+  const seen = new Set<string>()
+  const counts: Record<string, number> = {}
+  for (const entry of lock) {
+    if (entry.kind !== 'skill' && entry.kind !== 'agent') continue
+    const key = `${entry.kind}\0${entry.member}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    counts[entry.kind] = (counts[entry.kind] ?? 0) + 1
+  }
+  return counts
+}
+
+/** The counts of a plain skill, agent or instruction are its own kind. */
+export function rowCounts(row: ImportRow): Record<string, number> {
+  // A lone instruction is a file, not a bundle: its kind says all there is.
+  if (row.kind === 'instruction') return {}
+  const counts = landedCounts(row.lock)
+  if (row.kind === 'skill' || row.kind === 'agent') return { [row.kind]: 1 }
+  return counts
+}
+
+export type Pill = 'current' | 'partial' | 'unknown'
+
+/** One pill, by precedence: no pin, else a member without landing, else *À jour*. */
+export function pillOf(row: Pick<ImportRow, 'state' | 'partial' | 'commit'>): Pill {
+  if (row.state === 'pin-unknown' || (row.state === undefined && row.commit === '')) return 'unknown'
+  return row.partial === true ? 'partial' : 'current'
+}
+
+export const PILL: Readonly<Record<Pill, { readonly word: string; readonly icon: IconName; readonly tone: string }>> = {
+  current: { word: 'Up to date', icon: 'check', tone: 'done' },
+  partial: { word: 'Partial on this engine', icon: 'circle-slash', tone: 'low' },
+  unknown: { word: 'Unknown pin', icon: 'circle-help', tone: 'late' },
+}
+
+/** The reason codes of the server, as the texts the owner reads (never shown raw). */
+export const REASONS: Readonly<Record<string, string>> = {
+  'codex-incompatible': 'not compatible with Codex',
+  'codex-no-targeted-rule': 'Codex has no targeted rule',
+  'no-rule-zone': 'No rules zone on this engine',
+  'name-taken': 'a file of yours has this name',
+}
+
+export const reasonText = (code: string, t: (key: string) => string): string => t(REASONS[code] ?? code)
+
+/** `#/settings/components/<catalogue>/<kind>/<name>` */
+export const componentAddress = (catalogue: string, kind: string, name: string): string =>
+  `/settings/components/${[catalogue, kind, name].map(encodeURIComponent).join('/')}`
+
+export const componentUrl = (catalogue: string, kind: string, name: string): string =>
+  `/api/library/components/${[catalogue, kind, name].map(encodeURIComponent).join('/')}`
+
+/** What the address names: the component, and a member's file when there is one. */
+export function parseItem(item: string): { catalogue: string; kind: string; name: string; file?: string } | undefined {
+  const [catalogue, kind, name, ...rest] = item.split('/')
+  if (!catalogue || !kind || !name) return undefined
+  return { catalogue, kind, name, ...(rest.length > 0 ? { file: rest.join('/') } : {}) }
+}
+
+/** « 1 composant importé » and its kin, the count line of E-9's tile. */
+export function importedLine(n: number, t: (key: string) => string): string {
+  if (n === 0) return t('No component imported')
+  return n === 1 ? t('1 component imported') : t('%n components imported').replace('%n', String(n))
+}
+
+/** A short date of the import, in the reader's locale. */
+export const shortDate = (iso: string, locale: string | undefined): string => {
+  const date = new Date(iso)
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(locale)
+}
+
+/** Accent- and case-folded, so `dietetique` finds `diététique`. */
+export const fold = (value: string): string =>
+  value
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()

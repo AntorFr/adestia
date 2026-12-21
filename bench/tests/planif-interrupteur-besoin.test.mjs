@@ -8,7 +8,7 @@
  *   npm run build && node --test bench/tests/planif-interrupteur-besoin.test.mjs
  *
  * Playwright and Chromium come from the environment. Pictures land in `bench/shots-besoin/` (ignored by git).
- * Every expected byte below is written by hand from docs/parcours.md and docs/ecrans.md, never read back
+ * Every expected byte below is written by hand from docs/systemes/plugins.md and docs/systemes/plugins/ecrans.md, never read back
  * from what the product wrote. The sentences the refusals use are not fixed by the need: a refusal is
  * checked as a non-empty line linked to the switch by `aria-describedby`.
  */

@@ -47,13 +47,9 @@ describe('AD-preuve-1 documents the delay .sdlc.yaml declares', () => {
     expect(parse(read('.sdlc.yaml')).tests.delai).toBe('100m')
   })
 
-  it('ARCHITECTURE.md AD-preuve-1 states `delai: 100m` as the current value', () => {
+  it('AD-preuve-1 (ADR 0503) states `delai: 100m` as the current value', () => {
     // red if the section keeps the first guess of 45m as the delay
-    const arch = read('ARCHITECTURE.md')
-    const start = arch.indexOf('### AD-preuve-1')
-    const end = arch.indexOf('### AD-preuve-2')
-    expect(start).toBeGreaterThan(-1)
-    const section = arch.slice(start, end)
+    const section = read('docs/adr/0503-ad-preuve-1-suite-is-one-script.md')
     expect(section).toMatch(/`delai: 100m`/)
     expect(section).not.toMatch(/`delai: 45m`/)
   })

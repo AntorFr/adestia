@@ -39,7 +39,7 @@ which stops it and removes its data. Browse the URL, or drive it by API
 - **Seeds**: `bench/seed/<name>.mjs` default-exports
   `async ({ workspace, dataDir, base, port, onClose }) => configYaml`. It writes
   pages, threads and plugin data the way the product stores them
-  (`docs/donnees.md`) and returns the instance configuration as YAML; the
+  (`docs/systemes/socle/donnees.md`) and returns the instance configuration as YAML; the
   launcher sets port, directories, locale and skin over it. Optional exports:
   `scripts` (fake-engine answers), `engine` (what the fake engine reports: MCP
   health, the credential `armed|absent|invalid`), `config` (`{ file:
@@ -67,6 +67,7 @@ or scenario caller. It uses the repository's TypeScript parser, without a browse
 |---|---|
 | `synthese` | The project summary (E-synthese-1): a project P with a sub-project S, a neighbour V, a task and a note, and summary pages in `children`, `subtree` and `space` scope, one with an unknown scope; `SYNTHESE_N=500` adds that many projects for the load measure. |
 | `base` | The populated instance: 20+ pages in two stores (every core block, a lost and an ambiguous wikilink, a vocabulary the product refuses to save, an unreadable frontmatter, a stray `app:`, files, two collections), conversations (running, unread, idle, archived, long, medium, a thread with every bubble state), six MCP servers in every health, instructions and three catalogues (importable, empty, unreachable), four delegations from two callers, a brief, a stored credential, a refused plugin and a plugin delivering a skill. No settings route: E-14 says it does not expose its configuration. |
+| `chat-arret-attente` | A stop with a held message (E-16, AD-arret-1 to 3): the scripted engine throws after its stopped result, as the real one does. Send `stop-silent` (says nothing until stopped) or `stop-speaking` (a few words, then waits), then a second message **starting with `tenu`** (a held turn: silent until released, so the working indicator can be looked at), then press Stop. Send `libere` by `POST /api/turn` in a conversation of its own to release ONE held turn (kept if it comes first; a turn never released ends alone after 180 s). A message starting with `second` stays silent for 6 s, for the door test. For `scenarios/chat-arret-attente.mjs`. The script option `afterStop: 'throw'` of `fake-engine.mjs` is what makes the engine throw. |
 | `saisie` | `base` plus the reference pages of the data form E-35 and the settings E-6 (`figures`, `list`, `table`, `timeline`, each with a line nobody can read), for `scenarios/saisie-formulaire.mjs` and `scenarios/reglages-blocs.mjs`. |
 | `chat-ajouts` | E-16 loading, failure and the context-lost line: the base instance plus a conversation with two `contextLost` agent messages, a plain one and 20 more rows. |
 | `chat-permission` | E-17/E-18: isolated desk/phone threads, pending/signed/denied/expired signatures, questions with and without a lasting rule; `permissions.mode: ask` also supports the real-Claude proof. |
@@ -172,7 +173,7 @@ node bench/sweep.mjs [--skin <id>] [--locale en|fr] [--out <dir>] [--only E-4,E-
 One command, no docker: Playwright and its Chromium come from the environment
 (`npm root -g`, never from the repository). For each seed the screens need
 (`base`, `config-writable`, `oidc`, `plugins`) it starts the launcher on the
-scripted engine, then captures each screen of `docs/ecrans.md` (E-1 to E-31) in
+scripted engine, then captures each screen of `docs/systemes/plugins/ecrans.md` (E-1 to E-31) in
 `light` and `dark`, at 1440×900 and at a 390×844 touch viewport:
 31 × 2 × 2 = 124 files in `<out>/<skin>/<E-n>-<name>-<theme>-<desk|phone>.png`
 (`<skin>` is `default` without `--skin`; `--out` defaults to `bench/shots-sweep`,

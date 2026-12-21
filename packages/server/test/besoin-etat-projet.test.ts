@@ -1,5 +1,5 @@
 /**
- * Feature `adestia-pages-etat-projet`, the effects at their door (no browser), written from docs/donnees.md
+ * Feature `adestia-pages-etat-projet`, the effects at their door (no browser), written from docs/systemes/pages/donnees.md
  * ("Page name at creation", "Page index field") and AD-etat-projet-3 as the contract:
  * `GET /api/pages/index` carries `writableFolders`; creating a page is a `PUT /api/pages/*` WITHOUT a revision and
  * with `?store=`; a file that already exists answers 409 and is never overwritten.

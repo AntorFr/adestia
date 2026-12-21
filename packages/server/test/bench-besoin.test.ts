@@ -1,10 +1,10 @@
-// Black-box tests of B-2 and B-3 (docs/parcours.md, P-15), written from the
+// Black-box tests of B-2 and B-3 (docs/systemes/outillage.md, P-15), written from the
 // need and not from the implementation: a developer launches Adestia on the
 // fake engine with one command and no docker, and captures every screen in
 // light and dark, desk and phone, for a chosen skin. Everything here goes
 // through the commands a developer types (`node bench/launch.mjs`,
 // `node bench/sweep.mjs`) as child processes; the expected values are literals
-// taken from the need (docs/parcours.md B-2, B-3; docs/ecrans.md E-1..E-31).
+// taken from the need (docs/systemes/outillage.md B-2, B-3; docs/systemes/outillage.md E-1..E-31).
 import { execFileSync, spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs'
@@ -296,18 +296,19 @@ describe.skipIf(!built || !hasPlaywright)('B-3 · capture the screens, no docker
     expect(r.stdout + r.stderr).toContain('E-99')
   }, 60_000)
 
-  // The criterion itself: 31 screens x 4 variants = 124 pictures, for each of
+  // The criterion itself: 33 screens (E-1 to E-31 without E-12, plus E-40, E-41, E-42) x 4 variants = 132 pictures, for each of
   // the two skins. About two minutes a skin: opt in with BENCH_FULL_SWEEP=1.
   it.skipIf(process.env.BENCH_FULL_SWEEP !== '1').each([
     ['default', []],
     ['skippy', ['--skin', 'skippy']],
-  ] as const)('captures E-1 to E-31 x light/dark x desk/phone: 124 pictures (%s)', async (skin, args) => {
+  ] as const)('captures E-1 to E-31 (no E-12), E-40 to E-42 x light/dark x desk/phone: 132 pictures (%s)', async (skin, args) => {
     const { out, r } = await runSweep([...args], 4)
     expect(r.status).toBe(0)
-    expect(r.stdout).toContain('sweep: 124/124 captures')
+    expect(r.stdout).toContain('sweep: 132/132 captures')
     const files = readdirSync(join(out, skin))
-    expect(files).toHaveLength(124)
-    for (let n = 1; n <= 31; n++) {
+    expect(files).toHaveLength(132)
+    expect(files.some((f) => f.startsWith('E-12-'))).toBe(false)
+    for (const n of [...Array.from({ length: 31 }, (_, i) => i + 1).filter((n) => n !== 12), 40, 41, 42]) {
       for (const theme of ['light', 'dark']) {
         for (const vp of ['desk', 'phone']) {
           expect(files.some((f) => f.startsWith(`E-${n}-`) && f.endsWith(`-${theme}-${vp}.png`))).toBe(true)

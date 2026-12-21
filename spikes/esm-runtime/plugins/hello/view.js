@@ -29,7 +29,7 @@ export default function HelloView() {
             onClick: async () => {
               setLoading(true);
               // Lazy chunk, addressed relative to THIS module — the exact
-              // pattern DESIGN.md mandates for heavy optional chunks.
+              // pattern the design document mandates for heavy optional chunks.
               const m = await import(new URL('./heavy.js', import.meta.url));
               setHeavy(() => m.default);
             },

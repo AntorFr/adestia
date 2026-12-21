@@ -326,6 +326,13 @@ show what is filed there.
 Optional, and its absence means yes: a plugin that never implements it keeps
 being believed on the strength of its name, exactly as before.
 
+**A listing that arrives late: `ready()`.** `routeFor` is synchronous, so a plugin
+that fills its map from a fetch answers nothing until it lands — and a folder
+address read before then would settle on the folder's chosen page. Return
+`ready: () => firstListing` (a promise resolved once that listing is back,
+failed or not) and the shell holds the redirect for the folder you own until it
+settles, then reads the route again. Optional: without it, nothing changes.
+
 **Say as little as an address can.** `routeFor` is where your URL scheme is
 decided, so decide it for a reader: a NAME your own listing resolves
 (`#/voyages/baden-2026`), not the path of the file that happens to hold the

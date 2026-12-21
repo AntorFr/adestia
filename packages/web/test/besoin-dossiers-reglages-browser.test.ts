@@ -4,7 +4,7 @@
  * `dossiers-reglages`: `atelier` (title « Atelier du garage », icon 🔧, colour vert, an `INDEX.md`, a homonymous
  * page and one other), `cave` (icon 🍷, colour rouge, one page), `nu` (no `.folder.md`), `ancien` (an `INDEX.md`
  * carrying an old colour and icon, one other page). Expectations are written by hand from the sheet's criterion and
- * docs/parcours.md (B-36, B-37), docs/ecrans.md (E-2, E-3); the effect (what the route writes and
+ * docs/systemes/pages.md (B-36, B-37), docs/systemes/pages/ecrans.md (E-2, E-3); the effect (what the route writes and
  * refuses) is proved at its door in `packages/server/test/besoin-dossiers-reglages-ensemble.test.ts`.
  *
  * Plan (need -> case -> proof):

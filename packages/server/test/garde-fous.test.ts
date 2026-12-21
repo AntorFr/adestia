@@ -25,7 +25,7 @@ describe('garde-fous du serveur', () => {
     expect(lock.packages['node_modules/zod'].version).toBe(pkg.dependencies.zod)
   })
 
-  it('unused-exports liste fichier:nom, aucun fichier web, et le décompte est dans ARCHITECTURE.md', () => {
+  it('unused-exports liste fichier:nom, aucun fichier web, et le décompte est dans docs/systemes/socle/qualite.md', () => {
     const run = spawnSync('node', ['scripts/unused-exports.mjs'], { cwd: root, encoding: 'utf8' })
     expect(run.status).toBe(0)
     const lines = run.stdout.split('\n').filter(Boolean)
@@ -33,6 +33,6 @@ describe('garde-fous du serveur', () => {
     for (const l of lines) expect(l).toMatch(/^packages\/(?!web\/)[^/]+\/src\/\S+:\S+$/)
     expect(lines.some((l) => l.startsWith('packages/web/'))).toBe(false)
     expect([...lines].sort()).toEqual(lines)
-    expect(read('ARCHITECTURE.md')).toContain(`**${lines.length}**`)
+    expect(read('docs/systemes/socle/qualite.md')).toContain(`**${lines.length}**`)
   }, 60_000)
 })

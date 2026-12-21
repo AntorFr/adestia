@@ -23,7 +23,7 @@ bin: { "copilot": "npm-loader.js" }
 
 ## 2. Isolation behavior — `COPILOT_HOME` [EXECUTED]
 
-`COPILOT_HOME` is honored exactly as DESIGN.md hopes:
+`COPILOT_HOME` is honored exactly as the design document hopes:
 
 - `copilot mcp add testsrv -- echo hello` wrote `$COPILOT_HOME/mcp-config.json` (nothing outside it), and that server was picked up by the next `-p` session (visible as `session.mcp_server_status_changed` JSONL events).
 - Observed `$COPILOT_HOME` layout after a few runs:
@@ -66,7 +66,7 @@ To fix this, you can:
   • Unset COPILOT_GITHUB_TOKEN and run 'gh auth login' to authenticate
   • Unset COPILOT_GITHUB_TOKEN and start 'copilot', then use the '/login' command
 ```
-**DESIGN.md correction:** the design says classic `ghp_` tokens are "silently ignored → validate token shape at arming or fail mute". In 1.0.80 they are **loudly rejected** with the message above. Driver-side shape validation is still nice UX, but the failure is no longer mute.
+**Design document correction:** the design says classic `ghp_` tokens are "silently ignored → validate token shape at arming or fail mute". In 1.0.80 they are **loudly rejected** with the message above. Driver-side shape validation is still nice UX, but the failure is no longer mute.
 
 ### 3c. Well-formed but invalid fine-grained PAT (`github_pat_…`) (`raw/invalid-finegrained-token.stderr.txt`)
 ```
@@ -138,7 +138,7 @@ Captured by pointing `COPILOT_PROVIDER_BASE_URL` at a local mock OpenAI endpoint
 
 Driver-critical facts:
 - The **last stdout line is `{"type":"result", …, "sessionId": …, "exitCode": …}`** — the reliable place to harvest the session id and completion status in json mode. In text mode the session id appears in the stderr stats block (`Resume copilot --resume=<id>`).
-- **Fatal pre-session errors (auth) never appear in JSONL** — plain text on stderr, empty stdout (§3). The tolerant-parser + plain-text-fallback plan in DESIGN.md is validated.
+- **Fatal pre-session errors (auth) never appear in JSONL** — plain text on stderr, empty stdout (§3). The tolerant-parser + plain-text-fallback plan in the design document is validated.
 - Built-in tools sent to the model (captured from the wire, 18): `bash, read_bash, stop_bash, list_bash, view, create, edit, web_fetch, fetch_copilot_cli_documentation, skill, sql, session_store_sql, read_agent, list_agents, write_agent, grep, glob, task`.
 
 ## 6. Local session store — a real usage-metrics source [EXECUTED]

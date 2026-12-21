@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * Capture every screen of docs/ecrans.md, in light and dark, at desk and phone
+ * Capture every screen of docs/systemes/socle.md, in light and dark, at desk and phone
  * width, without docker.
  *
  *   node bench/sweep.mjs [--skin <id>] [--locale en|fr] [--out <dir>] [--only E-4,E-9]
  *
  * Needs a built server (`npm run build`) and Playwright with its Chromium in
  * the environment's global npm root (`npm root -g`) — never a dependency of
- * the repository (ARCHITECTURE.md, AD-3). For each seed the screens need, it
+ * the repository (docs/adr/0502-ad-3-captures-without-docker.md, AD-3). For each seed the screens need, it
  * starts `bench/launch.mjs` on the scripted engine, then for each screen and
  * each of the four variants (light|dark × desk|phone) opens a fresh browser
  * context, goes where the table says, and takes the picture to
@@ -21,7 +21,7 @@
  *
  * The TABLE below is the one place that knows a screen: the seed it needs, the
  * route, the gesture that opens it, and the selector that proves it is THAT
- * screen and not another. A new screen of docs/ecrans.md is a new row.
+ * screen and not another. A new screen of docs/systemes/socle.md is a new row.
  */
 import { mkdir } from 'node:fs/promises'
 import { loadPlaywright } from './lib/playwright.mjs'
@@ -41,7 +41,7 @@ const patient = (ms) => ms * PATIENCE
 
 // ── the table ───────────────────────────────────────────────────────────────
 /**
- * One row per screen of docs/ecrans.md.
+ * One row per screen of docs/systemes/socle.md.
  *
  *   id, name   `E-n` and the word that names the file
  *   seed       the instance it is captured on (bench/seed/<seed>.mjs)
@@ -68,7 +68,9 @@ const SCREENS = [
   { id: 'E-9', name: 'settings', seed: 'base', route: '/settings', proof: '.adestia-prefs .adestia-tiles .adestia-tile' },
   { id: 'E-10', name: 'mcp', seed: 'base', route: '/settings/mcp', proof: '.adestia-prefs__page .adestia-tiles .adestia-tile' },
   { id: 'E-11', name: 'instructions', seed: 'base', route: '/settings/instructions', proof: '.adestia-prefs__page .adestia-filecard' },
-  { id: 'E-12', name: 'catalogues', seed: 'base', route: '/settings/instructions', open: click('button:text-matches("^Catalogues?$")'), proof: '.adestia-sheet .adestia-catalogues__list .adestia-filecard' },
+  { id: 'E-40', name: 'component', seed: 'base', route: '/settings/components/outils/plugin/atelier-bois', proof: '.adestia-component .adestia-members__group' },
+  { id: 'E-41', name: 'import-sheet', seed: 'base', route: '/settings/instructions', open: click('.adestia-igroup__actions .adestia-btn--accent'), proof: '.adestia-sheet .adestia-pick' },
+  { id: 'E-42', name: 'catalogues', seed: 'base', route: '/settings/instructions', open: catalogues, proof: '.adestia-sheet .adestia-catrow' },
   { id: 'E-13', name: 'delegations', seed: 'base', route: '/settings/delegations', proof: '.adestia-deleg .adestia-deleg__group .adestia-conversations__item' },
   { id: 'E-14', name: 'configuration', seed: 'config-writable', route: '/settings/config', proof: '.adestia-prefs__page :is(input, select, textarea)' },
   { id: 'E-15', name: 'cog-menu', seed: 'oidc', signedIn: true, open: click('.adestia-cog > button'), proof: '.adestia-cog__panel .adestia-cog__signout' },
@@ -119,6 +121,12 @@ async function sessionLost(page, { base }) {
     const real = await fetch(`${base}/api/instance`)
     await route.fulfill({ status: real.status, contentType: 'application/json', body: await real.text() })
   })
+}
+
+/** E-42: from the ⋯ menu of E-11, **Gérer les catalogues…**. */
+async function catalogues(page) {
+  await page.locator('.adestia-igroup__actions .adestia-menu-host button').first().click({ timeout: patient(10_000) })
+  await page.locator('[role=menuitem]').first().click({ timeout: patient(10_000) })
 }
 
 /** Types a word into the composer and sends it: the fake engine answers by script (bench/seed/_scripts.mjs). */

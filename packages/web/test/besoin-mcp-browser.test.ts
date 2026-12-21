@@ -1,6 +1,6 @@
 /**
- * B-20 and the E-10 half of B-18 seen from their need (docs/parcours.md P-16 (3) and (5);
- * docs/ecrans.md "E-10 and E-33 in `adestia-ajouts-mcp`"), through a driven browser against the
+ * B-20 and the E-10 half of B-18 seen from their need (docs/systemes/instance.md P-16 (3) and (5);
+ * docs/systemes/instance.md "E-10 and E-33 in `adestia-ajouts-mcp`"), through a driven browser against the
  * bench instance (`bench/launch.mjs`, scripted engine). The server is slowed, broken or cut by
  * intercepting one request, never by touching the code. Every expectation is a literal taken from
  * the docs, not from the components.

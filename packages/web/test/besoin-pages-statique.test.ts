@@ -1,7 +1,7 @@
 /**
  * B-15 for the pages tranche (adestia-correctifs-pages): a changed behaviour is written in
  * CHANGELOG.md, and in the journey or screen that states it. Expectations come from the fiche
- * (what it livre) and docs/parcours.md, not from the code. Plain reads of the repository's
+ * (what it livre) and the pages of docs/systemes/, not from the code. Plain reads of the repository's
  * documents; the behaviours themselves are in besoin-pages-browser.test.ts.
  */
 import { readFileSync } from 'node:fs'
@@ -41,14 +41,15 @@ describe('pages tranche, documents (B-15)', () => {
 
   // The journeys say what they now do.
   it('parcours_p4_dit_le_fil_ariane_de_la_racine_et_le_crlf', () => {
-    const parcours = read('docs/parcours.md')
-    const p4 = parcours.slice(parcours.indexOf('### P-4'), parcours.indexOf('### P-5'))
+    const socle = read('docs/systemes/socle.md')
+    const from = socle.indexOf('### P-4')
+    const p4 = socle.slice(from, socle.indexOf('\n### ', from + 1))
     expect(p4).toMatch(/root of the workspace/)
     expect(p4).toMatch(/\\r\\n/)
   })
   it('parcours_p5_dit_le_diagnostic_dans_la_langue_de_linstance', () => {
-    const parcours = read('docs/parcours.md')
-    const p5 = parcours.slice(parcours.indexOf('### P-5'), parcours.indexOf('### P-6'))
+    const pages = read('docs/systemes/pages.md')
+    const p5 = pages.slice(pages.indexOf('### P-5'), pages.indexOf('### P-6'))
     expect(p5).toMatch(/instance's language/)
   })
 })
