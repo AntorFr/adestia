@@ -578,9 +578,9 @@ export async function neededBy(
 
 // ── the removal ───────────────────────────────────────────────────────────────
 
-export type RemovalMode = 'remove' | 'keep'
+type RemovalMode = 'remove' | 'keep'
 
-export interface RemovalSimulation {
+interface RemovalSimulation {
   /** What the answer takes away, the component first. */
   readonly leaving: readonly LibraryImport[]
   /** What the answer keeps that would have left with the component: marked `requested`. */
@@ -643,12 +643,13 @@ export async function describeRemoval(world: World, target: LibraryImport): Prom
   const keep = await simulateRemoval(world, target, 'keep')
   const leaving = new Set(remove.leaving.map((entry) => keyOf(refOf(entry))))
   const closure = await reach(world, [target], false)
-  const staying: { component: LibraryRef; because: LibraryStayReason }[] = []
+  const staying: { ref: LibraryRef; because: LibraryStayReason }[] = []
   for (const entry of world.store.imports) {
     const key = keyOf(refOf(entry))
     if (key === keyOf(refOf(target)) || !closure.reached.has(key) || leaving.has(key)) continue
     const needers = entry.mark === 'requested' ? [] : await neededBy(world, entry, leaving)
-    staying.push({ component: refOf(entry), because: needers[0] ?? { wasThere: true } })
+    const first = needers.find((needer) => 'file' in needer) ?? needers[0]
+    staying.push({ ref: refOf(entry), because: first ?? 'was-there' })
   }
   return {
     remove: { leaving: remove.leaving.map(refOf), staying, blockedBy: remove.blockedBy },

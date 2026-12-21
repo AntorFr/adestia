@@ -519,7 +519,7 @@ export class LibraryService {
       const target = current.imports.find((entry) => entry.catalogue === catalogue && entry.kind === kind && entry.name === name)
       if (!target) return undefined
       const simulation = await simulateRemoval(this.#world(current), target, mode)
-      if (simulation.blockedBy[0] !== undefined) return { by: simulation.blockedBy[0] }
+      if (simulation.blockedBy.length > 0) return { by: simulation.blockedBy }
       const keyOf = (entry: LibraryImport): string => `${entry.catalogue}/${entry.kind}/${entry.name}`
       const gone = new Set(simulation.leaving.map(keyOf))
       const kept = new Set(simulation.kept.map(keyOf))

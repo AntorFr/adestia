@@ -194,8 +194,8 @@ interface LibraryPassLink {
 /** Who needs a component: an import whose link resolves to it, or an owner's file. */
 export type LibraryNeededBy = { readonly component: LibraryRef } | { readonly file: LibraryOwnerFile }
 
-/** Why a dependency stays when its parent goes: an import or an owner's file needs it, or it was there before. */
-export type LibraryStayReason = LibraryNeededBy | { readonly wasThere: true }
+/** Why a dependency stays when its parent goes: an import or an owner's file needs it, or it was there before (`was-there`). */
+export type LibraryStayReason = LibraryNeededBy | 'was-there'
 
 /**
  * What removing a component would do (AD-dependances-4), for each answer the
@@ -206,7 +206,7 @@ export interface LibraryRemoval {
   readonly remove: {
     /** The component and the automatic imports nothing else reaches. */
     readonly leaving: readonly LibraryRef[]
-    readonly staying: readonly { readonly component: LibraryRef; readonly because: LibraryStayReason }[]
+    readonly staying: readonly { readonly ref: LibraryRef; readonly because: LibraryStayReason }[]
     /** What refuses this answer. */
     readonly blockedBy: readonly LibraryNeededBy[]
   }
