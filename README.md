@@ -161,7 +161,7 @@ Adestia's own interface.
   Imports are listed under *Importés*; the component's page lists its members and
   **Retirer** removes every file it landed. A member the engine has no folder for (an
   agent on Codex, a rule for now) is listed with its reason and does not land; a name
-  held by one of your own files blocks the import. A catalogue still holding a component
+  held by one of your own files blocks the import: **Renommer le vôtre…** renames your agent or skill (the files that mention it are quoted, never rewritten), then **Importer** goes through. An agent comes with its companions, the files its markdown links reach (up to 1 000 files or 50 MB), landed under `.adestia/library/` with the links rewritten; two components bringing the same skill share it when the bytes are equal. A catalogue still holding a component
   cannot be removed, and a repository address or ref starting with `-` is refused. The
   agent has tools for the same gestures. The list lives in
   `<dataDir>/instruction-catalogues.json`, not in the config file.

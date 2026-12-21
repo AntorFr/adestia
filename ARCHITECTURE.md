@@ -85,7 +85,7 @@ Outside `packages/`:
   lock), `library-store.ts` (`instruction-catalogues.json` at schema 2, migration),
   `library-catalogues.ts` (clones, fetch at a commit), `library-service.ts` (import, remove,
   boot re-landing), `routes/library.ts` (`/api/library…`), `routes/instruction-catalogues.ts`
-  (declare, `autoUpdate`, remove a catalogue; the item routes are gone).
+  (declare, `autoUpdate`, remove a catalogue; the item routes are gone). The companions tranche (`adestia-bibliotheque-agent-compagnons`, AD-compagnons-1 to 5, in `docs/systemes/instance/bibliotheque-decisions.md`) adds the companions walk and shared members to `library-land.ts` and `library-service.ts`, and `instruction-rename.ts` (the owner's rename and `…/mentions`, served by `routes/instructions.ts`).
 - **Pages, files, stores, watch** — `stores.ts` (`resolveStores`, `pagesService`,
   `foreignRoots`), `pages.ts` (`titleOf`, `revisionOf`, `safePagePath`), `routes/pages.ts` (`registerPages`),
   `files.ts` (`kindOf`, `attachmentsOf`), `routes/files.ts` (`registerFiles`), `watch.ts`
@@ -96,7 +96,7 @@ Outside `packages/`:
   `routes/restart.ts`, `routes/instance.ts` (`/api/instance`, `buildVersion`).
 - **Attachments** — `attachments.ts` (`AttachmentInbox`, `inboxDir`), `routes/upload.ts`.
 - **Shell tools** — `shell-tools.ts` (`ShellToolsService`: `rename_conversation`, `find_archived_conversations`, `unarchive_conversation`, `new_id`,
-  `find_pages`, `folder_settings`, unix socket plus bridge script).
+  `find_pages`, `folder_settings`, the library tools `library_catalogues`, `library_components`, `library_import`, `library_remove`, `library_catalogue_add`, `library_catalogue_remove`, `library_catalogue_set`, and `instruction_rename`; unix socket plus bridge script).
 - **PWA** — `webmanifest.ts` (`baseManifest`, `mergeSkinManifest`, `withInstanceName`),
   served by `static.ts`.
 
