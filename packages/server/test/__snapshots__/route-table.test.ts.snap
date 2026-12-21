@@ -28,6 +28,7 @@ exports[`the route table > lists every route of a fully-equipped instance, the c
   "DELETE /api/instruction-catalogues/:id",
   "GET /api/library",
   "GET /api/library/catalogues/:id/components",
+  "GET /api/library/catalogues/:id/components/:kind/:name",
   "GET /api/library/components/:catalogue/:kind/:name",
   "PUT /api/library/components/:catalogue/:kind/:name",
   "DELETE /api/library/components/:catalogue/:kind/:name",
