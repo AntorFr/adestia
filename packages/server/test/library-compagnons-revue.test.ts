@@ -17,16 +17,6 @@ import { cleanTmp, tmpDir } from './support/tmp.js'
 
 const FIXTURE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/library/agent-catalogue')
 const BASE = '/api/library/components/catalogue-test'
-const LIB = '.adestia/library/catalogue-test/guide'
-const COMPANIONS = [
-  'docs/guide-complet.md',
-  'steps/01-lire.md',
-  'steps/02-analyser.md',
-  'steps/03-ecrire.md',
-  'steps/04-rendre.md',
-  'templates/rapport.md',
-  'tools/verifier.sh',
-]
 
 let root: string
 let workspace: string
