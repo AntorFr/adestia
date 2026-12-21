@@ -138,7 +138,7 @@ Outside `packages/`:
 `mcpServersFor` → `AskDesk` (ask posture) → `buildDriver` (or `driverFactory`) →
 `assertConformance` → `ShellToolsService.start` → `interactivePermissions` check → stored credential loaded →
 `runSetups` → if `skillsPath`: `collectSkills`, `deliverSkills`, `deliverAgents`,
-`refreshCataloguesAtBoot` → `findWebRoot` → `UserTokens` → `buildApp` → `listen` → `Clock`.
+`library.relandAtBoot` → `findWebRoot` → `UserTokens` → `buildApp` → `listen` → `Clock`.
 Every problem before `listen` is either a boot-log line or a `ConfigError` that refuses to start.
 
 ### Driver contract
