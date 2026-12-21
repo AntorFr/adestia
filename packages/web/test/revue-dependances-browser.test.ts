@@ -69,7 +69,7 @@ describe.skipIf(!playwright || !existsSync(join(FIX, 'deps-equipe')))('E-11 — 
       })
       expect(covered, `${size}: what covers the row`).toBe('')
       await toggle.click({ timeout: patience(5_000) })
-      await page.getByText('Vous avez déjà une skill de ce nom').first().waitFor({ timeout: patience(15_000) })
+      await page.getByText('Dans aucun de vos catalogues.').first().waitFor({ timeout: patience(15_000) })
       const overlap = await page.evaluate(() => {
         const heading = [...document.querySelectorAll('h2')].find((h) => h.textContent?.includes('Fournies par Adestia'))!.getBoundingClientRect()
         const rows = [...document.querySelectorAll('.adestia-tree__row')].map((e) => e.getBoundingClientRect())
