@@ -36,7 +36,7 @@ import {
   setCatalogue,
 } from './library-catalogues.js'
 import { landComponent, LibraryNameTaken, removeImport, repairImport, takenMembers } from './library-land.js'
-import { cameWith, countTree, LinkReader, neededBy, type PassEnv, settle, treeOf, World } from './library-pass.js'
+import { cameWith, countTree, describeRemoval, LinkReader, neededBy, type PassEnv, settle, simulateRemoval, treeOf, World } from './library-pass.js'
 import type { LibraryStore } from './library-store.js'
 import { fetchSources, gitEnv } from './sources.js'
 
@@ -498,23 +498,47 @@ export class LibraryService {
     return answer(201, { import: landed.import, brokenLinks: landed.brokenLinks, pass: await this.settle('import') })
   }
 
-  /** `DELETE …`: every file of the lock goes (`?dependencies=` is not read here). */
-  async remove(catalogue: string, kind: string, name: string): Promise<Answer> {
-    const removed = await this.store.update((current) => {
-      const found = current.imports.find(
-        (entry) => entry.catalogue === catalogue && entry.kind === kind && entry.name === name,
-      )
-      if (!found) return { store: current, result: undefined }
-      const { [`${catalogue}/${kind}/${name}`]: _gone, ...candidates } = current.candidates
-      return {
-        store: { ...current, imports: current.imports.filter((entry) => entry !== found), candidates },
-        result: found,
-      }
+  /** `GET …/removal`: what each answer of the removal sheet would do, and what refuses the default. */
+  async removal(catalogue: string, kind: string, name: string): Promise<Answer> {
+    const imported = await this.#importOf(catalogue, kind, name)
+    if (!imported) return answer(404, { error: 'this component is not imported' })
+    const world = this.#world(await this.store.read())
+    return answer(200, await describeRemoval(world, imported))
+  }
+
+  /**
+   * `DELETE …?dependencies=remove|keep` (absent, or anything else, is `keep`):
+   * the component goes with every file of its lock, and with it, when asked, the
+   * automatic dependencies nothing else reaches. Refused (409 `in-use`) while a
+   * link of what stays, or a file of the owner, names it or one of its members.
+   */
+  async remove(catalogue: string, kind: string, name: string, dependencies?: string): Promise<Answer> {
+    const mode = dependencies === 'remove' ? 'remove' : 'keep'
+    const outcome = await this.store.exclusive(async (tx) => {
+      const current = await tx.read()
+      const target = current.imports.find((entry) => entry.catalogue === catalogue && entry.kind === kind && entry.name === name)
+      if (!target) return undefined
+      const simulation = await simulateRemoval(this.#world(current), target, mode)
+      if (simulation.blockedBy[0] !== undefined) return { by: simulation.blockedBy[0] }
+      const keyOf = (entry: LibraryImport): string => `${entry.catalogue}/${entry.kind}/${entry.name}`
+      const gone = new Set(simulation.leaving.map(keyOf))
+      const kept = new Set(simulation.kept.map(keyOf))
+      const candidates = Object.fromEntries(Object.entries(current.candidates).filter(([key]) => !gone.has(key)))
+      // The store first: a crash between the two leaves files nobody lists, not a
+      // list that boot would put back.
+      await tx.write({
+        ...current,
+        imports: current.imports
+          .filter((entry) => !gone.has(keyOf(entry)))
+          .map((entry) => (kept.has(keyOf(entry)) ? { ...entry, mark: 'requested' as const } : entry)),
+        candidates,
+      })
+      for (const entry of simulation.leaving) await removeImport(this.#workspaceRoot, entry)
+      return { done: true }
     })
-    if (!removed) return answer(404, { error: 'this component is not imported' })
-    // The store first: a crash between the two leaves files nobody lists, not a
-    // list that boot would put back.
-    await removeImport(this.#workspaceRoot, removed)
+    if (outcome === undefined) return answer(404, { error: 'this component is not imported' })
+    if ('by' in outcome) return answer(409, { error: 'in-use', by: outcome.by })
+    await this.settle('remove')
     return answer(204)
   }
 

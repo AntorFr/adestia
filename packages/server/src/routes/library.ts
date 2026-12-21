@@ -34,9 +34,13 @@ export function registerLibrary(app: FastifyInstance, { library }: { readonly li
     return sendAnswer(reply, await library.import(catalogue, kind, name))
   })
 
-  // `?dependencies=` is accepted and ignored until the dependencies tranche.
-  app.delete<Address>(path, async (request, reply) => {
+  app.get<Address>(`${path}/removal`, async (request, reply) => {
     const { catalogue, kind, name } = request.params
-    return sendAnswer(reply, await library.remove(catalogue, kind, name))
+    return sendAnswer(reply, await library.removal(catalogue, kind, name))
+  })
+
+  app.delete<Address & { Querystring: { dependencies?: string } }>(path, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    return sendAnswer(reply, await library.remove(catalogue, kind, name, request.query.dependencies))
   })
 }

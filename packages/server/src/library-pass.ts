@@ -19,6 +19,8 @@ import type {
   LibraryOwnerFile,
   LibraryPass,
   LibraryRef,
+  LibraryRemoval,
+  LibraryStayReason,
   LibraryStoreFile,
   LibraryTreeNode,
 } from '@antorfr/adestia-schemas'
@@ -474,7 +476,12 @@ interface Reach {
  * The closure, through resolved links, from `roots` (and, when asked, from the
  * owner's files, whose links keep what they name but never install it).
  */
-async function reach(world: World, roots: readonly LibraryImport[], withOwner: boolean): Promise<Reach> {
+async function reach(
+  world: World,
+  roots: readonly LibraryImport[],
+  withOwner: boolean,
+  excluded: ReadonlySet<string> = new Set(),
+): Promise<Reach> {
   const reached = new Set<string>()
   const queue: LibraryImport[] = []
   const arrivals = new Map<string, Arrival>()
@@ -484,7 +491,7 @@ async function reach(world: World, roots: readonly LibraryImport[], withOwner: b
 
   const enter = (entry: LibraryImport): void => {
     const key = keyOf(refOf(entry))
-    if (reached.has(key)) return
+    if (reached.has(key) || excluded.has(key)) return
     reached.add(key)
     queue.push(entry)
   }
@@ -539,11 +546,15 @@ export async function cameWith(world: World, target: LibraryImport): Promise<Lib
 }
 
 /** The imports and the owner's files whose links resolve to this import. */
-export async function neededBy(world: World, target: LibraryImport): Promise<LibraryNeededBy[]> {
+export async function neededBy(
+  world: World,
+  target: LibraryImport,
+  ignoring: ReadonlySet<string> = new Set(),
+): Promise<LibraryNeededBy[]> {
   const targetKey = keyOf(refOf(target))
   const needed: LibraryNeededBy[] = []
   for (const entry of world.store.imports) {
-    if (keyOf(refOf(entry)) === targetKey) continue
+    if (keyOf(refOf(entry)) === targetKey || ignoring.has(keyOf(refOf(entry)))) continue
     const { links } = await world.linksOf(world.subjectOfImport(entry))
     for (const link of links) {
       const resolution = await world.resolve(link, entry.catalogue)
@@ -563,6 +574,87 @@ export async function neededBy(world: World, target: LibraryImport): Promise<Lib
     }
   }
   return needed
+}
+
+// ── the removal ───────────────────────────────────────────────────────────────
+
+export type RemovalMode = 'remove' | 'keep'
+
+export interface RemovalSimulation {
+  /** What the answer takes away, the component first. */
+  readonly leaving: readonly LibraryImport[]
+  /** What the answer keeps that would have left with the component: marked `requested`. */
+  readonly kept: readonly LibraryImport[]
+  readonly blockedBy: readonly LibraryNeededBy[]
+}
+
+/** The owner's files and imports that stay (the owner's first: it is the one who can act) and whose links resolve to what leaves. */
+async function blockers(world: World, leaving: ReadonlySet<string>): Promise<LibraryNeededBy[]> {
+  const found: LibraryNeededBy[] = []
+  for (const entry of await world.owner()) {
+    for (const link of await world.ownerLinks(entry)) {
+      const resolution = await world.resolve(link, undefined)
+      if (resolution.state === 'present' && leaving.has(keyOf(resolution.ref))) {
+        found.push({ file: entry.file })
+        break
+      }
+    }
+  }
+  for (const entry of world.store.imports) {
+    if (leaving.has(keyOf(refOf(entry)))) continue
+    const { links } = await world.linksOf(world.subjectOfImport(entry))
+    for (const link of links) {
+      const resolution = await world.resolve(link, entry.catalogue)
+      if (resolution.state === 'present' && leaving.has(keyOf(resolution.ref))) {
+        found.push({ component: refOf(entry) })
+        break
+      }
+    }
+  }
+  return found
+}
+
+/**
+ * What the pass would do without `target` (AD-dependances-4): its automatic
+ * dependencies that nothing else reaches leave with it (`remove`), or stay,
+ * marked `requested` (`keep`). Either way what stays may not link to what leaves.
+ */
+export async function simulateRemoval(world: World, target: LibraryImport, mode: RemovalMode): Promise<RemovalSimulation> {
+  const targetKey = keyOf(refOf(target))
+  const without = new Set([targetKey])
+  const roots = world.store.imports.filter((entry) => entry.mark === 'requested' && keyOf(refOf(entry)) !== targetKey)
+  const after = await reach(world, roots, true, without)
+  // An unreadable link may keep an automatic import: then nothing is taken for it.
+  const orphans = after.complete
+    ? world.store.imports.filter((entry) => entry.mark === 'auto' && !after.reached.has(keyOf(refOf(entry))) && keyOf(refOf(entry)) !== targetKey)
+    : []
+  const own = await reach(world, [target], false)
+  const mine = orphans.filter((entry) => own.reached.has(keyOf(refOf(entry))))
+  if (mode === 'remove') {
+    const leaving = [target, ...orphans]
+    return { leaving, kept: [], blockedBy: await blockers(world, new Set(leaving.map((entry) => keyOf(refOf(entry))))) }
+  }
+  return { leaving: [target], kept: mine, blockedBy: await blockers(world, without) }
+}
+
+/** `GET …/removal`: both answers, side by side. */
+export async function describeRemoval(world: World, target: LibraryImport): Promise<LibraryRemoval> {
+  const remove = await simulateRemoval(world, target, 'remove')
+  const keep = await simulateRemoval(world, target, 'keep')
+  const leaving = new Set(remove.leaving.map((entry) => keyOf(refOf(entry))))
+  const closure = await reach(world, [target], false)
+  const staying: { component: LibraryRef; because: LibraryStayReason }[] = []
+  for (const entry of world.store.imports) {
+    const key = keyOf(refOf(entry))
+    if (key === keyOf(refOf(target)) || !closure.reached.has(key) || leaving.has(key)) continue
+    const needers = entry.mark === 'requested' ? [] : await neededBy(world, entry, leaving)
+    staying.push({ component: refOf(entry), because: needers[0] ?? { wasThere: true } })
+  }
+  return {
+    remove: { leaving: remove.leaving.map(refOf), staying, blockedBy: remove.blockedBy },
+    keep: { kept: keep.kept.map(refOf), blockedBy: keep.blockedBy },
+    blockedBy: keep.blockedBy,
+  }
 }
 
 // ── the pass ──────────────────────────────────────────────────────────────────

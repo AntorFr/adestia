@@ -437,10 +437,22 @@ export class ShellToolsService {
       (args) => library.tree(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
     )
     tool(
-      'library_remove',
-      'Remove an imported component: every file it landed goes.',
+      'library_removal',
+      'Read what removing an imported component would do: with `dependencies` `remove`, which components leave with it and which stay (and who needs them); with `keep`, which dependencies stay, now yours. `blockedBy` names what refuses the removal: a component or a file of the owner that links to it.',
       [catalogue, kind, name],
-      (args) => library.remove(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+      (args) => library.removal(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
+      'library_remove',
+      'Remove an imported component: every file it landed goes. `dependencies` `remove` also removes the dependencies that came with it and nothing else needs; `keep` (the default) keeps them, now yours. Refused (in-use, with `by`) while a component or a file of the owner links to what would go.',
+      [catalogue, kind, name, { name: 'dependencies', description: '`remove` or `keep` (default `keep`).', optional: true }],
+      (args) => {
+        const mode = args['dependencies']?.trim()
+        if (mode !== undefined && mode !== '' && mode !== 'remove' && mode !== 'keep') {
+          throw new ShellToolError('dependencies must be "remove" or "keep"')
+        }
+        return library.remove(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', mode === '' ? undefined : mode)
+      },
     )
     tool(
       'library_catalogue_add',
