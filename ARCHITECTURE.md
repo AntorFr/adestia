@@ -96,7 +96,7 @@ Outside `packages/`:
   `routes/restart.ts`, `routes/instance.ts` (`/api/instance`, `buildVersion`).
 - **Attachments** — `attachments.ts` (`AttachmentInbox`, `inboxDir`), `routes/upload.ts`.
 - **Shell tools** — `shell-tools.ts` (`ShellToolsService`: `rename_conversation`, `find_archived_conversations`, `unarchive_conversation`, `new_id`,
-  `find_pages`, `folder_settings`, unix socket plus bridge script).
+  `find_pages`, `folder_settings`, the `library_*` tools: `library_catalogues`, `library_components`, `library_import`, `library_program_set`, `library_remove`, `library_catalogue_add`; unix socket plus bridge script).
 - **PWA** — `webmanifest.ts` (`baseManifest`, `mergeSkinManifest`, `withInstanceName`),
   served by `static.ts`.
 
