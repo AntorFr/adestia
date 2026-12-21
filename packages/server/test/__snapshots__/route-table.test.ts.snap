@@ -21,6 +21,7 @@ exports[`the route table > lists every route of a fully-equipped instance, the c
   "GET /api/models",
   "GET /api/instructions",
   "GET /api/instructions/*",
+  "POST /api/instructions/*",
   "PUT /api/instructions/*",
   "GET /api/instruction-catalogues",
   "POST /api/instruction-catalogues",

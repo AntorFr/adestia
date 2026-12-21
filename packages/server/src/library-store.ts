@@ -62,12 +62,21 @@ function readCatalogue(raw: unknown): LibraryCatalogue | undefined {
 
 function readLock(raw: unknown): LibraryLockEntry | undefined {
   if (!isObject(raw)) return undefined
-  const { file, member, kind, originPath, landedAt, sha256, rewritten } = raw
+  const { file, member, kind, originPath, landedAt, sha256, rewritten, heldBy } = raw
   if (typeof file !== 'string' || file === '') return undefined
   if (typeof member !== 'string' || typeof originPath !== 'string') return undefined
   if (typeof kind !== 'string' || !MEMBER_KINDS.has(kind)) return undefined
   if (typeof landedAt !== 'string' || typeof sha256 !== 'string') return undefined
-  return { file, member, kind: kind as LibraryLockKind, originPath, landedAt, sha256, rewritten: rewritten === true }
+  return {
+    file,
+    member,
+    kind: kind as LibraryLockKind,
+    originPath,
+    landedAt,
+    sha256,
+    rewritten: rewritten === true,
+    ...(typeof heldBy === 'string' && heldBy !== '' ? { heldBy } : {}),
+  }
 }
 
 function readImport(raw: unknown): LibraryImport | undefined {

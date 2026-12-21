@@ -13,7 +13,7 @@ import { Icon } from '../Icon.js'
 import { InstructionEditor } from '../instructions/InstructionEditor.js'
 import { fileUrl } from '../instructions/model.js'
 import { jsonInit, requestJson } from '../request.js'
-import { Button, EmptyState, Loading, Sheet } from '../ui/index.js'
+import { Button, Disclosure, EmptyState, Loading, Sheet } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
 import { useRequest } from '../useRequest.js'
 import {
@@ -21,6 +21,7 @@ import {
   KIND_ICON,
   componentUrl,
   countsLine,
+  holderOf,
   landedCounts,
   parseItem,
   pillOf,
@@ -57,6 +58,18 @@ function Gone({ t }: { readonly t: (key: string) => string }) {
   )
 }
 
+/** « partagé avec <détenteur> »: the member was landed by another import, which holds it (AD-compagnons-4). */
+function SharedWith({ files, t }: { readonly files: readonly { readonly heldBy?: string | undefined }[]; readonly t: (key: string) => string }) {
+  const holder = files.find((entry) => entry.heldBy !== undefined)?.heldBy
+  if (holder === undefined) return null
+  const { name, href } = holderOf(holder)
+  return (
+    <span className="adestia-shared">
+      {t('shared with')} <a href={href}>{name}</a>
+    </span>
+  )
+}
+
 /** The text of a file the library landed, read-only. */
 function Text({ file, fetchImpl, t }: { readonly file: string; readonly fetchImpl: typeof fetch; readonly t: (key: string) => string }) {
   const read = useRequest<{ markdown?: string }>(fetchImpl, fileUrl(file), { t })
@@ -79,6 +92,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const [gone, setGone] = useState(false)
   // The programs as the last authorisation left them; the read's own until one happens.
   const [held, setHeld] = useState<readonly Program[] | undefined>()
+  const [companionsOpen, setCompanionsOpen] = useState(false)
 
   if (!address || gone) return <Gone t={t} />
   if (read.status === 'loading') return <Loading t={t} />
@@ -104,8 +118,9 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const row = detail.import
   const counts = detail.kind === 'instruction' ? '' : countsLine(detail.kind === 'skill' || detail.kind === 'agent' ? { [detail.kind]: 1 } : landedCounts(row.lock), t)
   const members = detail.members.filter((member) => member.kind === 'skill' || member.kind === 'agent' || member.kind === 'rule')
+  const companions = row.lock.filter((entry) => entry.kind === 'companion')
   const readable = members.length + detail.notLanded.length
-  const text = mainFile(detail.members.flatMap((member) => (detail.kind === 'plugin' ? [] : member.files)))
+  const text = mainFile(detail.members.flatMap((member) => (detail.kind === 'plugin' || member.kind === 'companion' ? [] : member.files)))
 
   // « , et l'accès à suivi-tickets »: what the removal also takes, said before it happens.
   const authorised = (held ?? detail.programs ?? []).filter((program) => program.authorised === true).map((program) => program.server)
@@ -178,6 +193,7 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
                                   <span className="adestia-filecard__name">{member.name}</span>
                                 </span>
                               </button>
+                              <SharedWith files={member.files} t={t} />
                             </li>
                           )
                         })}
@@ -194,6 +210,27 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
             <h3 className="adestia-component__sub">{t('Its text')}</h3>
             <p className="adestia-component__note">{t('It changes with its updates.')}</p>
             {text !== undefined ? <Text file={text} fetchImpl={fetchImpl} t={t} /> : <p className="adestia-component__nothing">{t('Nothing landed on this engine.')}</p>}
+            {detail.kind === 'agent' && companions.length > 0 && (
+              <Disclosure
+                summary={`${t('Companion files')} · ${companions.length}`}
+                action={t(companionsOpen ? 'Hide' : 'Show')}
+                open={companionsOpen}
+                onToggle={() => setCompanionsOpen(!companionsOpen)}
+              >
+                <ul className="adestia-filecards">
+                  {companions.map((entry) => (
+                    <li key={entry.file}>
+                      <button type="button" className="adestia-filecard" onClick={() => open(entry.file)}>
+                        <span className="adestia-filecard__head">
+                          <Icon name="file-text" />
+                          <span className="adestia-filecard__name adestia-filecard__name--path">{entry.file.replace(`.adestia/library/${detail.catalogue}/${detail.name}/`, '')}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </Disclosure>
+            )}
             {detail.notLanded.length > 0 && (
               <ul className="adestia-members__list">
                 {detail.notLanded.map((member) => (
@@ -244,20 +281,30 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
 
 /** A member's file, read-only: « Vient de X. En lecture seule : il change avec sa mise à jour. » */
 function FilePage({ detail, file, fetchImpl, t }: { readonly detail: ComponentDetail; readonly file: string; readonly fetchImpl: typeof fetch; readonly t: (key: string) => string }) {
-  const read = useRequest<{ markdown?: string }>(fetchImpl, fileUrl(file), { t })
+  // A companion lives outside the instruction zones: the component's own route reads it.
+  const companion = detail.members.some((entry) => entry.kind === 'companion' && entry.files.some((candidate) => candidate.file === file))
+  const read = useRequest<{ markdown?: string }>(
+    fetchImpl,
+    companion ? `${componentUrl(detail.catalogue, detail.kind, detail.name)}?companion=${encodeURIComponent(file)}` : fileUrl(file),
+    { t },
+  )
   if (read.status === 'loading') return <Loading t={t} />
   if (read.status === 'failed') return <ReadFailure message={read.error ?? ''} httpStatus={read.httpStatus} onRetry={read.retry} t={t} />
   const member = detail.members.find((entry) => entry.files.some((candidate) => candidate.file === file))
   return (
     <InstructionEditor
       open={file}
-      shown={{ path: file, modified: '', bytes: 0, managed: true, ...(member ? { name: member.name, kind: member.kind === 'agent' ? 'agent' : member.kind === 'skill' ? 'skill' : 'instruction' } : {}) }}
+      shown={{ path: file, modified: '', bytes: 0, managed: true, ...(member && member.kind !== 'companion' ? { name: member.name, kind: member.kind === 'agent' ? 'agent' : member.kind === 'skill' ? 'skill' : 'instruction' } : {}) }}
       text={read.data?.markdown ?? ''}
       dirty={false}
       save={{ kind: 'idle' }}
       onEdit={() => undefined}
       onSave={() => undefined}
-      landedNote={t('Comes from %c. Read-only: it changes with its update.').replace('%c', detail.name)}
+      landedNote={
+        detail.members.some((entry) => entry.kind === 'companion' && entry.files.some((candidate) => candidate.file === file))
+          ? t('Companion file of %c. Read-only: it changes with its update.').replace('%c', detail.name)
+          : t('Comes from %c. Read-only: it changes with its update.').replace('%c', detail.name)
+      }
       t={t}
     />
   )

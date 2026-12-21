@@ -46,6 +46,8 @@ export interface CatalogueTree {
   /** The files under a folder (all depths), sorted. */
   under(directory: string): readonly string[]
   executable(path: string): boolean
+  /** Bytes of a regular file. */
+  size(path: string): number
   read(path: string): Promise<Buffer>
 }
 
@@ -59,15 +61,15 @@ export async function openTree(cloneDir: string, commit: string): Promise<Catalo
       timeout: GIT_TIMEOUT_MS,
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     })
-  const listing = (await run(['ls-tree', '-r', '-z', commit])).stdout.toString('utf8')
-  const files = new Map<string, { oid: string; executable: boolean }>()
+  const listing = (await run(['ls-tree', '-r', '-l', '-z', commit])).stdout.toString('utf8')
+  const files = new Map<string, { oid: string; executable: boolean; size: number }>()
   for (const line of listing.split('\0')) {
     if (line === '') continue
     const tab = line.indexOf('\t')
-    const [mode, type, oid] = line.slice(0, tab).split(' ')
+    const [mode, type, oid, size] = line.slice(0, tab).trim().split(/\s+/)
     // 120000 is a link, 160000 a submodule: neither is ever followed.
     if (type !== 'blob' || mode === '120000' || oid === undefined) continue
-    files.set(line.slice(tab + 1), { oid, executable: mode === '100755' })
+    files.set(line.slice(tab + 1), { oid, executable: mode === '100755', size: Number(size) || 0 })
   }
   const paths = [...files.keys()].sort()
   const cache = new Map<string, Buffer>()
@@ -78,6 +80,7 @@ export async function openTree(cloneDir: string, commit: string): Promise<Catalo
     hasDirectory: (path) => (path === '' ? paths.length > 0 : paths.some((p) => p.startsWith(`${path}/`))),
     under: (directory) => (directory === '' ? paths : paths.filter((p) => p.startsWith(`${directory}/`))),
     executable: (path) => files.get(path)?.executable === true,
+    size: (path) => files.get(path)?.size ?? 0,
     async read(path) {
       const hit = cache.get(path)
       if (hit) return hit

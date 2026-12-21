@@ -333,7 +333,7 @@ describe('E-10 gets the server back', () => {
       { name: 'b', command: 'x', fromComponent: { ...mine, name: 'other' } } as any,
       { name: 'c', command: 'x' } as any,
     ])
-    const out = await removeImport(workspace, { ...mine, lock: [] }, mcp)
+    const out = await removeImport(workspace, { ...mine, lock: [] }, new Set(), mcp)
     expect(out.releasedPrograms).toEqual(['a'])
     expect((await mcp.list()).map((s) => s.name)).toEqual(['b', 'c'])
     // Without the store, nothing is released.

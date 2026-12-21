@@ -6,7 +6,7 @@
  * A hook is only ever said: Adestia installs none.
  */
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { Icon } from '../Icon.js'
 import { jsonInit, requestJson } from '../request.js'
@@ -75,15 +75,18 @@ export interface BeforeImportProps {
   readonly chosen: ReadonlySet<string>
   readonly onChoose: (server: string, on: boolean) => void
   readonly disabled: boolean
+  /** The import's notices (blocked, name taken), shown first under the same heading. */
+  readonly notices?: ReactNode
   readonly t: T
 }
 
 /** E-41 « Avant d'importer »: a card per program with its switch (off), a line per hook. */
-export function BeforeImport({ kind, programs, hooks, chosen, onChoose, disabled, t }: BeforeImportProps) {
-  if (programs.length === 0 && hooks.length === 0) return null
+export function BeforeImport({ kind, programs, hooks, chosen, onChoose, disabled, notices, t }: BeforeImportProps) {
+  if (notices == null && programs.length === 0 && hooks.length === 0) return null
   return (
     <section className="adestia-import__section" aria-labelledby="before-import">
       <h4 id="before-import" className="adestia-igroup__title">{t('Before importing')}</h4>
+      {notices}
       {programs.map((program) =>
         program.invalid !== undefined ? (
           <div key={program.server} className="adestia-programs__card">
