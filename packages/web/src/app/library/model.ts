@@ -5,6 +5,7 @@
  */
 
 import type {
+  LibraryBlocked,
   LibraryComponentKind,
   LibraryImport,
   LibraryLockEntry,
@@ -19,7 +20,7 @@ import type { IconName } from '../icons.js'
 export type ComponentKind = LibraryComponentKind
 
 /** A landed file, as the wire sends it (the hashes stay on the server's side of the reading). */
-export type LockEntry = Pick<LibraryLockEntry, 'file' | 'member' | 'kind' | 'originPath' | 'landedAt'>
+export type LockEntry = Pick<LibraryLockEntry, 'file' | 'member' | 'kind' | 'originPath' | 'landedAt' | 'heldBy'>
 
 /** A row of « Importés »: what a catalogue's component brought in. */
 export type ImportRow = Pick<LibraryImport, 'catalogue' | 'name' | 'kind' | 'commit' | 'importedAt' | 'description'> & {
@@ -66,6 +67,8 @@ export interface Offer {
   readonly members: readonly Member[]
   readonly imported: boolean
   readonly nameTaken: readonly { readonly kind: string; readonly name: string; readonly path: string }[]
+  /** Why it cannot be imported, known before the gesture (AD-compagnons-4). */
+  readonly blocked?: LibraryBlocked
 }
 
 /** A marketplace entry that lives in another repository: offered as a catalogue to add (B-53). */
@@ -84,6 +87,25 @@ export function normalizeAddress(raw: string): string {
   value = value.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^[^/@\s]+@/, '')
   return value.replace(/\/+$/, '').replace(/\.git$/i, '').replace(/\/+$/, '')
 }
+
+/** The one block E-41 says: too large, else a member held elsewhere, else a name taken. */
+type Block = 'too-large' | 'member-conflict' | 'name-taken'
+export function firstBlock(offer: Offer): Block | undefined {
+  if (offer.blocked?.reason === 'too-large') return 'too-large'
+  if (offer.blocked?.reason === 'member-conflict') return 'member-conflict'
+  return offer.nameTaken.length > 0 ? 'name-taken' : undefined
+}
+
+/** `<catalogue>/<kind>/<name>` as the address of its E-40, and its name. */
+export function holderOf(id: string): { readonly name: string; readonly href: string } {
+  const [catalogue = '', kind = '', ...rest] = id.split('/')
+  const name = rest.join('/')
+  return { name, href: `#${componentAddress(catalogue, kind, name)}` }
+}
+
+/** The path the rename route takes: a skill is named by its `SKILL.md`. */
+export const renamePath = (taken: { readonly kind: string; readonly path: string }): string =>
+  taken.kind === 'skill' && !/(^|\/)SKILL\.md$/i.test(taken.path) ? `${taken.path.replace(/\/$/, '')}/SKILL.md` : taken.path
 
 /** An imported component, as E-40 reads it. */
 export interface ComponentDetail {

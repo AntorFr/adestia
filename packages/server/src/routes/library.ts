@@ -24,8 +24,12 @@ export function registerLibrary(app: FastifyInstance, { library }: { readonly li
   type Address = { Params: { catalogue: string; kind: string; name: string } }
   const path = '/api/library/components/:catalogue/:kind/:name'
 
-  app.get<Address>(path, async (request, reply) => {
+  // `?companion=<path>` reads one companion this import landed (E-40's read-only page), the route being the same.
+  app.get<Address & { Querystring: { companion?: string } }>(path, async (request, reply) => {
     const { catalogue, kind, name } = request.params
+    if (request.query.companion !== undefined) {
+      return sendAnswer(reply, await library.companionFile(catalogue, kind, name, request.query.companion))
+    }
     return sendAnswer(reply, await library.component(catalogue, kind, name))
   })
 

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 
 import { Icon } from '../Icon.js'
 import { Button } from '../ui/index.js'
-import { KIND_ICON, KIND_WORD, countsLine, type Offer } from './model.js'
+import { KIND_ICON, KIND_WORD, countsLine, firstBlock, type Offer } from './model.js'
 
 export interface PickRowProps {
   readonly offer: Offer
@@ -37,7 +37,7 @@ export function PickRow({ offer, busy, offline, onOpen, onImport, t, children }:
             {t('Imported')}
           </span>
         ) : (
-          <Button variant="accent" small icon="download" busy={busy} disabled={offline || busy || offer.nameTaken.length > 0} onClick={onImport}>
+          <Button variant="accent" small icon="download" busy={busy} disabled={offline || busy || firstBlock(offer) !== undefined} onClick={onImport}>
             {busy ? t('Importing…') : t('Import')}
           </Button>
         )}
