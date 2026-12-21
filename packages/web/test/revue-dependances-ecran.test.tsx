@@ -54,7 +54,7 @@ const TREE = [
 
 describe('E-41 — « Ses dépendances »', () => {
   const offer = { name: 'revue', kind: 'plugin', description: 'Revue', counts: { skill: 1 }, members: [], imported: false, nameTaken: [] }
-  const open = async (tree: unknown[], extra: Record<string, Reply> = {}) => {
+  const open = async (tree: unknown[], extra: Record<string, Reply | (() => Reply)> = {}) => {
     const s = server({
       'GET /api/library': ok({ catalogues: [CATALOGUE], imports: [IMPORT('outils-diff', { description: 'Des diffs' })] }),
       'GET /api/library/catalogues/deps/components': ok({ components: [offer], elsewhere: [] }),
@@ -116,7 +116,7 @@ describe('E-41 — « Ses dépendances »', () => {
           imported = true
           return { status: 200, body: { pass: { installed: Array.from({ length: installed }, (_, i) => ref(`d${i}`)) } } }
         },
-        'GET /api/library/catalogues/deps/components': (() => ok({ components: [{ ...offer, imported }], elsewhere: [] })) as unknown as Reply,
+        'GET /api/library/catalogues/deps/components': () => ok({ components: [{ ...offer, imported }], elsewhere: [] }),
       })
       fireEvent.click(await screen.findByRole('button', { name: 'Importer' }))
       expect(await screen.findByText(line)).toBeTruthy()
@@ -200,7 +200,7 @@ describe('E-11 — the tree under a row', () => {
 describe('E-40 — « avec X », Dépendances, the foot', () => {
   const detail = (name: string, extra: Record<string, unknown> = {}) => ({
     catalogue: 'deps', kind: 'plugin', name, description: `${name} décrit`, state: 'current',
-    members: [{ kind: 'skill', name: 'un', files: [LOCK('un')] }], notLanded: [], ...extra, import: IMPORT(name, extra.import as object),
+    members: [{ kind: 'skill', name: 'un', files: [LOCK('un')] }], notLanded: [], ...extra, import: IMPORT(name, extra.import as Record<string, unknown>),
   })
   const page = (name: string, d: Record<string, unknown>, removal: unknown, imports: unknown[], extra: Record<string, Reply> = {}) => {
     const s = server({
