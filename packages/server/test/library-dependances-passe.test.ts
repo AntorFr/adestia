@@ -22,6 +22,7 @@ let data: string
 let instance: StartedInstance | undefined
 let driverId = 'claude-code'
 const repos: Record<string, string> = {}
+const repoOf = (id: string): string => repos[id] as string
 
 async function boot(): Promise<void> {
   await writeFile(join(root, 'idle.sh'), '#!/bin/sh\nexec sleep 3600\n', { mode: 0o755 })
@@ -105,8 +106,8 @@ describe('importing revue', () => {
       const e = await entry(n)
       expect(e.mark).toBe('auto')
     }
-    expect((await entry('conventions-git')).commit).toBe(await head(repos['deps-commun']))
-    expect((await entry('resumer-diff')).commit).toBe(await head(repos['deps-equipe']))
+    expect((await entry('conventions-git')).commit).toBe(await head(repoOf('deps-commun')))
+    expect((await entry('resumer-diff')).commit).toBe(await head(repoOf('deps-equipe')))
     expect((await entry('revue')).mark).toBe('requested')
     expect(await readFile(join(workspace, '.claude/skills/ma-skill/SKILL.md'), 'utf8')).toBe(OWNER)
     expect(put.json.pass.conflicts.map((c: any) => c.name)).toContain('ma-skill')
@@ -176,7 +177,7 @@ describe('at boot', () => {
     await api('PUT', url('plugin', 'revue'))
     await instance?.close(); instance = undefined
     const { rm } = await import('node:fs/promises')
-    await rm(repos['deps-commun'], { recursive: true, force: true })
+    await rm(repoOf('deps-commun'), { recursive: true, force: true })
     await boot()
     expect(await entry('conventions-git')).toBeDefined()
     expect(await entry('revue')).toBeDefined()
