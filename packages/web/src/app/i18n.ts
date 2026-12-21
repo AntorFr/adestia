@@ -430,6 +430,8 @@ const FR: Readonly<Record<string, string>> = {
     'Ajouter un catalogue',
   'What it brings':
     'Ce qu’il apporte',
+  'Before importing':
+    'Avant d’importer',
   'Back':
     'Retour',
   'Imported':

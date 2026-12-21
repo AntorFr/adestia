@@ -242,29 +242,6 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
           </div>
         </header>
         {offer.description !== '' && <p className="adestia-import__about">{offer.description}</p>}
-        {block === 'too-large' && <Notice text={t('This component reaches too many files (over 1,000 or over 50 MB): it cannot be imported.')} />}
-        {block === 'member-conflict' && offer.blocked?.reason === 'member-conflict' && (
-          <Notice
-            text={heldNotice(offer, t)}
-            actions={
-              <a href={holderOf(offer.blocked.holder).href} onClick={onClose}>
-                {t('Open %h').replace('%h', holderOf(offer.blocked.holder).name)}
-              </a>
-            }
-          />
-        )}
-        {block === 'name-taken' && (
-          <Notice
-            text={takenNotice(offer, t)}
-            actions={
-              renamable(offer) ? (
-                <Button small disabled={offline} onClick={() => setRenaming({ catalogue, offer })}>
-                  {t('Rename yours…')}
-                </Button>
-              ) : undefined
-            }
-          />
-        )}
         {renamed[key] !== undefined && (
           <p className="adestia-import__renamed" role="status">
             <Icon name="check" />
@@ -276,6 +253,34 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
             <h4 className="adestia-igroup__title">{t('What it brings')}</h4>
             {counts !== '' && <p className="adestia-import__counts">{counts}</p>}
             <MemberList members={offer.members} t={t} />
+          </section>
+        )}
+        {block !== undefined && (
+          <section className="adestia-import__section">
+            <h4 className="adestia-igroup__title">{t('Before importing')}</h4>
+          {block === 'too-large' && <Notice text={t('This component reaches too many files (over 1,000 or over 50 MB): it cannot be imported.')} />}
+          {block === 'member-conflict' && offer.blocked?.reason === 'member-conflict' && (
+            <Notice
+              text={heldNotice(offer, t)}
+              actions={
+                <a href={holderOf(offer.blocked.holder).href} onClick={onClose}>
+                  {t('Open %h').replace('%h', holderOf(offer.blocked.holder).name)}
+                </a>
+              }
+            />
+          )}
+          {block === 'name-taken' && (
+            <Notice
+              text={takenNotice(offer, t)}
+              actions={
+                renamable(offer) ? (
+                  <Button small disabled={offline} onClick={() => setRenaming({ catalogue, offer })}>
+                    {t('Rename yours…')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          )}
           </section>
         )}
         {failed?.key === key && <p className="adestia-import__failed" role="alert">{failedText(failed.reason)}</p>}
