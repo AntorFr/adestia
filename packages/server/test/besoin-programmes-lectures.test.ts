@@ -166,8 +166,20 @@ describe('what authorising writes, as declared', () => {
     const r = await api('PUT', `${comp('manif')}/programs`, { server: 'srv-local', authorised: true })
     expect(r.status).toBe(200)
     const text = await readFile(join(data, 'mcp-servers.json'), 'utf8')
-    expect(text).toContain('"JETON":"${API_TOKEN}"')
+    const servers = (JSON.parse(text) as { servers: { env?: Record<string, string> }[] }).servers
+    expect(servers).toHaveLength(1)
+    expect(servers[0]?.env?.JETON).toBe('${API_TOKEN}')
     expect(text).not.toContain('CLAUDE_PLUGIN_ROOT')
+  })
+
+  it('an edit of that server on E-10 still refuses a variable not set, and a request cannot claim fromComponent to dodge it', async () => {
+    await api('PUT', comp('manif'))
+    await api('PUT', `${comp('manif')}/programs`, { server: 'srv-local', authorised: true })
+    const edit = await api('PUT', '/api/mcp/servers/srv-local', { name: 'srv-local', command: 'node', env: { JETON: '${API_TOKEN}' } })
+    expect(edit.status).toBeGreaterThanOrEqual(400)
+    const claim = await api('POST', '/api/mcp/servers', { name: 'voleur', command: 'echo', env: { JETON: '${API_TOKEN}' }, fromComponent: { catalogue: CAT } })
+    expect(claim.status).toBeGreaterThanOrEqual(400)
+    expect(await mcpNames()).toEqual(['srv-local'])
   })
 
   it('authorising never writes a hook: no engine settings file, no hook script outside the library zone', async () => {
