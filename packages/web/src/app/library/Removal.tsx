@@ -176,7 +176,7 @@ export function RemovalSheet({ open, subject, read, cameWith, offline, fetchImpl
           </>
         ) : (
           <Button variant="danger" busy={busy === 'keep'} disabled={busy !== undefined || offline} onClick={() => void go('keep')}>
-            {t('Remove %n').replace('%n', subject.name)}
+            {withRows ? t('Remove %n').replace('%n', subject.name) : t('Take out')}
           </Button>
         )}
       </div>
