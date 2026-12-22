@@ -343,7 +343,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepositor
                       actions={
                         renamable(offer) ? (
                           <Button small disabled={offline} onClick={() => setRenaming({ catalogue, offer })}>
-                            {t('Rename yours…')}
+                            {t(offer.nameTaken[0]?.kind === 'rule' ? 'Rename yours (a rule)…' : 'Rename yours…')}
                           </Button>
                         ) : undefined
                       }

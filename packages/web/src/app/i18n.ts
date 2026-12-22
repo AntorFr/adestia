@@ -458,6 +458,7 @@ const FR: Readonly<Record<string, string>> = {
   'Yours is now called %n.': 'Le vôtre s’appelle maintenant %n.',
   'Yours (a rule) is now called %n.': 'La vôtre s’appelle maintenant %n.',
   'You already have a rule named %n, and this one has the same name. Two rules cannot share a name: rename yours to import.': 'Vous avez déjà une règle nommée %n, et celle-ci porte le même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer.',
+  'Rename yours (a rule)…': 'Renommer la vôtre…',
   'Rename your rule %n': 'Renommer votre règle %n',
   'Rename your rule %n first.': 'Renommez d’abord votre règle %n.',
   'After the rename, this text will mean the imported rule.': 'Après le renommage, ce texte désignera la règle importée.',
