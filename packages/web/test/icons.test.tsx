@@ -33,6 +33,8 @@ const CHARTE = [
   'package', 'bot', 'download', 'ellipsis', 'git-branch', 'circle-slash', 'circle-help',
   // The archived conversations (adestia-desarchiver-conversation)
   'archive-restore',
+  // The rules (adestia-bibliotheque-regles, charte: genre Règle)
+  'list-checks',
 ]
 
 afterEach(() => {
@@ -61,7 +63,7 @@ describe('icon sprite', () => {
     mountSprite()
     mountSprite()
     expect(document.querySelectorAll('#adestia-icon-sprite')).toHaveLength(1)
-    expect(document.querySelectorAll('symbol')).toHaveLength(64)
+    expect(document.querySelectorAll('symbol')).toHaveLength(65)
   })
 
   it('is decorative and takes the text colour, not a hard-coded one', () => {

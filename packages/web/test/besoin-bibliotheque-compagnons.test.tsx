@@ -213,11 +213,20 @@ describe('E-41 — Renommer le vôtre… and the rename sheet (B-51)', () => {
     expect(s.calls().filter((c) => c.startsWith('POST'))).toEqual([])
   })
 
-  it('the name taken by anything but an agent or a skill offers no Renommer le vôtre…', async () => {
+  it('the name taken by a rule offers Renommer le vôtre… (AD-regles-4)', async () => {
+    // red if a rule is refused the rename the design now grants it
     const rule = { ...GUIDE, nameTaken: [{ kind: 'rule', name: 'guide', path: '.claude/rules/guide.md' }] }
-    sheetOf([rule])
+    sheetOf([rule], { [`GET ${MENTIONS}`]: ok(ONE) })
     await openDetail()
     await screen.findByText(/Vous avez déjà une règle nommée guide/)
+    expect(screen.getByRole('button', { name: 'Renommer la vôtre…' })).toBeTruthy()
+  })
+
+  it('the name taken by anything but an agent, a skill or a rule offers no Renommer le vôtre…', async () => {
+    const other = { ...GUIDE, nameTaken: [{ kind: 'instruction', name: 'guide', path: 'guide.md' }] }
+    sheetOf([other])
+    await openDetail()
+    await screen.findByText(/Vous avez déjà/)
     expect(screen.queryByRole('button', { name: 'Renommer le vôtre…' })).toBeNull()
   })
 })
