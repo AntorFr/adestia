@@ -14,8 +14,23 @@ import { Icon } from '../Icon.js'
 import { jsonInit, requestJson } from '../request.js'
 import { Button, EmptyState, Loading, Notice, Segmented, Sheet } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
+import { ElsewhereRow } from './ElsewhereRow.js'
 import { MemberList } from './MemberList.js'
-import { KIND_ICON, KIND_WORD, componentUrl, countsLine, firstBlock, fold, holderOf, renamePath, shownKind, type Offer } from './model.js'
+import { OfferTree } from './OfferTree.js'
+import {
+  KIND_ICON,
+  KIND_WORD,
+  componentUrl,
+  countsLine,
+  firstBlock,
+  fold,
+  holderOf,
+  normalizeAddress,
+  renamePath,
+  shownKind,
+  type Elsewhere,
+  type Offer,
+} from './model.js'
 import { PickRow } from './PickRow.js'
 import { BeforeImport } from './Programs.js'
 import { RenameSheet } from './RenameSheet.js'
@@ -28,6 +43,8 @@ export interface ImportSheetProps {
   readonly onChanged: () => void
   /** « Ajouter un catalogue » and « Gérer les catalogues… » open E-42. */
   readonly onManage: () => void
+  /** « Ajouter ce dépôt comme catalogue » of an entry in another repository: E-42 opens prefilled. */
+  readonly onAddRepository?: (address: string, ref: string | undefined) => void
   readonly fetchImpl?: typeof fetch
   readonly offline?: boolean
   readonly t?: (key: string) => string
@@ -70,7 +87,7 @@ export function takenNotice(offer: Offer, t: (key: string) => string): string {
     .replace('%k', t(offer.kind === 'plugin' ? 'plugin' : 'component'))
 }
 
-export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fetch, offline = false, t = (key) => key }: ImportSheetProps) {
+export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepository, fetchImpl = fetch, offline = false, t = (key) => key }: ImportSheetProps) {
   const overview = useOverview(fetchImpl, t, open)
   const catalogues = useMemo(() => overview.data?.catalogues ?? [], [overview.data])
   const ids = useMemo(() => catalogues.map((catalogue) => catalogue.id), [catalogues])
@@ -80,6 +97,8 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
   const [query, setQuery] = useState('')
   const [opened, setOpened] = useState<Opened | undefined>()
   const [busy, setBusy] = useState<string | undefined>()
+  // « Importé, avec n dépendances. », under the button of the component just imported.
+  const [done, setDone] = useState<{ readonly key: string; readonly n: number } | undefined>()
   const [renaming, setRenaming] = useState<Opened | undefined>()
   /** The name the owner's file now has, by component: the notice is gone before the listing says so. */
   const [renamed, setRenamed] = useState<Readonly<Record<string, string>>>({})
@@ -97,6 +116,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     setQuery('')
     setChip(ALL)
     setFailed(undefined)
+    setDone(undefined)
     setChosen(new Set())
     setRefused([])
   }, [open])
@@ -107,9 +127,10 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     const key = keyOf(catalogue, offer)
     setBusy(key)
     setFailed(undefined)
+    setDone(undefined)
     // Only the opened offer has switches: a row imported from the list asks nothing.
     const programs = opened && opened.catalogue === catalogue && opened.offer.name === offer.name && opened.offer.kind === offer.kind ? [...chosen] : []
-    const result = await requestJson<{ programs?: readonly { readonly server: string; readonly refusal?: string }[] }>(
+    const result = await requestJson<{ pass?: { installed?: readonly unknown[] }; programs?: readonly { readonly server: string; readonly refusal?: string }[] }>(
       fetchImpl,
       componentUrl(catalogue, offer.kind, offer.name),
       programs.length > 0 ? jsonInit('PUT', { programs }) : jsonInit('PUT'),
@@ -117,6 +138,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     )
     setBusy(undefined)
     if (result.ok) {
+      setDone({ key, n: result.data?.pass?.installed?.length ?? 0 })
       setRefused((result.data.programs ?? []).filter((entry) => entry.refusal !== undefined).map((entry) => entry.server))
       reload(catalogue)
       onChanged()
@@ -130,10 +152,13 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     setFailed({ key, reason: result.status === 0 ? t('The server is not responding') : result.error })
   }
 
+  const declared = new Set(catalogues.map((catalogue) => normalizeAddress(catalogue.repo)))
   const wanted = fold(query.trim())
   const shown = catalogues.filter((catalogue) => chip === ALL || catalogue.id === chip)
   const matching = (offer: Offer) =>
     wanted === '' || fold(`${offer.name} ${offer.description} ${offer.kind}`).includes(wanted)
+  const matchingElsewhere = (entry: Elsewhere) =>
+    wanted === '' || fold(`${entry.name} ${entry.description} ${entry.address}`).includes(wanted)
 
   // The opened offer, as the latest listing has it (an import flips `imported`).
   const current = opened
@@ -163,7 +188,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
     const everyReady = shown.every((catalogue) => listings[catalogue.id]?.status === 'ready')
     const total = shown.reduce((sum, catalogue) => {
       const listing = listings[catalogue.id]
-      return sum + (listing?.status === 'ready' ? listing.offers.filter(matching).length : 0)
+      return sum + (listing?.status === 'ready' ? listing.offers.filter(matching).length + listing.elsewhere.filter(matchingElsewhere).length : 0)
     }, 0)
     return (
       <>
@@ -195,14 +220,14 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
               {listing.status === 'failed' && (
                 <ReadFailure message={listing.error} httpStatus={listing.httpStatus} onRetry={() => retry(catalogue.id)} t={t} />
               )}
-              {listing.status === 'ready' && listing.offers.length === 0 && (
+              {listing.status === 'ready' && listing.offers.length === 0 && listing.elsewhere.length === 0 && (
                 <EmptyState
                   icon="package"
                   text={t('No component found in this repository.')}
                   action={<Button onClick={onManage}>{t('Manage catalogues…')}</Button>}
                 />
               )}
-              {listing.status === 'ready' && listing.offers.length > 0 && (
+              {listing.status === 'ready' && (listing.offers.length > 0 || listing.elsewhere.length > 0) && (
                 <ul className="adestia-import__list">
                   {listing.offers.filter(matching).map((offer) => {
                     const key = keyOf(catalogue.id, offer)
@@ -220,12 +245,22 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
                       </PickRow>
                     )
                   })}
+                  {listing.elsewhere.filter(matchingElsewhere).map((entry) => (
+                    <ElsewhereRow
+                      key={`elsewhere/${entry.name}/${entry.address}`}
+                      entry={entry}
+                      declared={declared.has(normalizeAddress(entry.address))}
+                      offline={offline}
+                      onAdd={() => onAddRepository?.(entry.address, entry.ref)}
+                      t={t}
+                    />
+                  ))}
                 </ul>
               )}
             </section>
           )
         })}
-        {everyReady && total === 0 && shown.some((catalogue) => (listings[catalogue.id] as { offers: readonly Offer[] }).offers.length > 0) && (
+        {everyReady && total === 0 && shown.some((catalogue) => (listings[catalogue.id] as { offers: readonly Offer[]; elsewhere: readonly Elsewhere[] }).offers.length + (listings[catalogue.id] as { elsewhere: readonly Elsewhere[] }).elsewhere.length > 0) && (
           <EmptyState icon="search" text={t('No component matches.')} />
         )}
       </>
@@ -265,6 +300,7 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
             {t(offer.nameTaken[0]?.kind === 'rule' ? 'Yours (a rule) is now called %n.' : 'Yours is now called %n.').replace('%n', renamed[key] ?? '')}
           </p>
         )}
+        <OfferTree key={`${key}/${offer.imported}`} catalogue={catalogue} kind={offer.kind} name={offer.name} imports={overview.data?.imports ?? []} fetchImpl={fetchImpl} t={t} />
         {offer.kind !== 'instruction' && offer.members.length > 0 && (
           <section className="adestia-import__section">
             <h4 className="adestia-igroup__title">{t('What it brings')}</h4>
@@ -347,7 +383,9 @@ export function ImportSheet({ open, onClose, onChanged, onManage, fetchImpl = fe
         {current.imported ? (
           <span className="adestia-pick__done">
             <Icon name="check" />
-            {t('Imported')}
+            {done?.key === keyOf(opened.catalogue, current) && done.n > 0
+              ? (done.n === 1 ? t('Imported, with 1 dependency.') : t('Imported, with %n dependencies.').replace('%n', String(done.n)))
+              : t('Imported')}
           </span>
         ) : (
           <Button

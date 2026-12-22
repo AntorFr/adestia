@@ -1,0 +1,6 @@
+{
+  "name": "deps-equipe",
+  "plugins": [
+    { "name": "revue", "source": "./plugins/revue", "description": "Une revue qui s'appuie sur des conventions" }
+  ]
+}

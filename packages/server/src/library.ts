@@ -142,11 +142,25 @@ export interface ResolvedComponent {
   /** Stored as `form`. */
   readonly form: string
   readonly members: readonly ResolvedMember[]
+  /** The chosen form's `dependencies`, as written (AD-dependances-1); read by `library-links.ts`. */
+  readonly dependencies?: unknown
 }
 
-interface LibraryScan {
+/** A marketplace entry that lives in another repository (AD-52, AD-dependances-6): offered, never followed. */
+interface ElsewhereEntry {
+  readonly name: string
+  readonly description: string
+  /** `github.com/<owner>/<repo>`: the address E-42 accepts. */
+  readonly address: string
+  readonly ref?: string
+}
+
+export interface LibraryScan {
   readonly commit: string
   readonly components: readonly ResolvedComponent[]
+  readonly elsewhere: readonly ElsewhereEntry[]
+  /** The `name` of each marketplace file of the catalogue (`name@marketplace` is searched by it). */
+  readonly marketplaces: readonly string[]
 }
 
 const SKIPPED_SEGMENTS = new Set(['node_modules', '.git'])
@@ -208,6 +222,71 @@ function rootOfManifest(path: string): string {
   return folder === '.' ? '' : folder
 }
 
+/**
+ * A repository address without scheme, credentials, `.git` or trailing slash:
+ * `https://github.com/equipe/outils.git` and `git@github.com:equipe/outils` both read
+ * `github.com/equipe/outils`. Used on both sides of « déjà dans vos catalogues ».
+ */
+function normalizeAddress(raw: string): string {
+  let value = raw.trim()
+  const scp = /^[\w.-]+@([^:/\s]+):(.+)$/.exec(value)
+  if (scp) value = `${scp[1]}/${scp[2]}`
+  value = value.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^[^/@\s]+@/, '')
+  return value.replace(/\/+$/, '').replace(/\.git$/i, '').replace(/\/+$/, '')
+}
+
+/** Where a non-relative marketplace source lives, or nothing when it is not one. */
+function elsewhereOf(entry: Record<string, unknown>): { address: string; ref?: string } | undefined {
+  const source = entry.source
+  const refOf = (holder: Record<string, unknown>) => str(holder.ref) ?? str(entry.ref)
+  const make = (address: string, ref: string | undefined) => (address === '' ? undefined : { address, ...(ref ? { ref } : {}) })
+  if (typeof source === 'string') {
+    if (!/^([a-z][a-z0-9+.-]*:\/\/|[\w.-]+@[^:/\s]+:)/i.test(source.trim())) return undefined
+    return make(normalizeAddress(source), str(entry.ref))
+  }
+  if (!isObject(source)) return undefined
+  const kind = str(source.source)
+  if (kind === 'github') {
+    const repo = str(source.repo)
+    if (repo === undefined) return undefined
+    return make(normalizeAddress(repo.includes('/') && !/^[^/]+\.[^/]+\//.test(repo) ? `github.com/${repo}` : repo), refOf(source))
+  }
+  if (kind === 'git' || kind === 'url') {
+    const url = str(source.url)
+    return url === undefined ? undefined : make(normalizeAddress(url), refOf(source))
+  }
+  return undefined
+}
+
+async function readElsewhere(tree: CatalogueTree): Promise<ElsewhereEntry[]> {
+  const found: ElsewhereEntry[] = []
+  const seen = new Set<string>()
+  for (const marketplace of MARKETPLACES) {
+    const file = await readJson(tree, marketplace.path)
+    if (!file || !Array.isArray(file.plugins)) continue
+    for (const entry of file.plugins) {
+      if (!isObject(entry)) continue
+      const where = elsewhereOf(entry)
+      const name = str(entry.name)
+      if (!where || name === undefined) continue
+      const key = `${name}\0${where.address}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      found.push({ name, description: str(entry.description) ?? '', address: where.address, ...(where.ref ? { ref: where.ref } : {}) })
+    }
+  }
+  return found
+}
+
+async function readMarketplaceNames(tree: CatalogueTree): Promise<string[]> {
+  const names: string[] = []
+  for (const marketplace of MARKETPLACES) {
+    const name = str((await readJson(tree, marketplace.path))?.name)
+    if (name !== undefined && !names.includes(name)) names.push(name)
+  }
+  return names
+}
+
 async function readForms(tree: CatalogueTree): Promise<Form[]> {
   const forms: Form[] = []
   let order = 0
@@ -229,7 +308,8 @@ async function readForms(tree: CatalogueTree): Promise<Form[]> {
     for (const entry of entries) {
       if (!isObject(entry)) continue
       const source = entry.source
-      // An entry that lives in another repository is not followed (AD-52).
+      // An entry that lives in another repository is not followed (AD-52); the scan lists it apart.
+      if (elsewhereOf(entry) !== undefined) continue
       if (source !== undefined && typeof source !== 'string') continue
       const declared = str(entry.pluginRoot) ?? (typeof source === 'string' ? source : undefined)
       if (declared === undefined) continue
@@ -636,6 +716,7 @@ export async function scanLibrary(options: {
       root: chosen.root,
       form: chosen.id,
       members,
+      ...(chosen.spec.dependencies !== undefined ? { dependencies: chosen.spec.dependencies } : {}),
     })
   }
 
@@ -703,7 +784,12 @@ export async function scanLibrary(options: {
   }
 
   resolved.sort((a, b) => a.component.id.localeCompare(b.component.id))
-  return { commit: tree.commit, components: resolved }
+  return {
+    commit: tree.commit,
+    components: resolved,
+    elsewhere: await readElsewhere(tree),
+    marketplaces: await readMarketplaceNames(tree),
+  }
 }
 
 /** One component of a scan, by identity. */

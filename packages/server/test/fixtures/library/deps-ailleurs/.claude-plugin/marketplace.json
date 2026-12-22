@@ -1,0 +1,11 @@
+{
+  "name": "deps-ailleurs",
+  "plugins": [
+    { "name": "revue-locale", "source": "./plugins/revue-locale", "description": "Une revue dans ce dépôt" },
+    {
+      "name": "outils-revue",
+      "description": "Des outils de revue, dans un autre dépôt",
+      "source": { "source": "github", "repo": "equipe/outils-revue", "ref": "v2" }
+    }
+  ]
+}

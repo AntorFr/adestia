@@ -48,6 +48,8 @@
     "packages/server/test/bench-sweep.test.ts": "toujours",
     "packages/server/test/qualite-serveur-ensemble.test.ts": ["E-4"],
     "packages/web/test/besoin-bibliotheque-browser.test.ts": ["E-9", "E-11", "E-37", "E-40", "E-41", "E-42"],
+    "packages/web/test/revue-dependances-browser.test.ts": ["E-11"],
+    "packages/web/test/besoin-dependances-browser.test.ts": ["E-11", "E-40", "E-41", "E-42"],
     "packages/web/test/besoin-programmes-ecrans-ensemble.test.ts": ["E-10", "E-11", "E-33", "E-40", "E-41"],
     "packages/web/test/besoin-chargements-browser.test.ts": ["E-3", "E-4", "E-8", "E-9", "E-11", "E-13"],
     "packages/web/test/besoin-charte-browser.test.ts": ["E-1", "E-9", "E-10", "E-11", "E-13", "E-14", "E-15", "E-19", "E-21"],

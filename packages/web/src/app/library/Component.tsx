@@ -2,8 +2,8 @@
  * E-40, the page of an imported component (`#/settings/components/<catalogue>/<kind>/<name>`):
  * what it is, what it brings to the agent, its text, and **Retirer**.
  *
- * Only what this tranche builds: no dependency tree, no access section, no update card —
- * they are absent, not empty. A member of a plugin opens a read-only file page (`…/<file>`):
+ * Its dependency tree and the foot with its removal sheet are here; no access section, no update
+ * card — they are absent, not empty. A member of a plugin opens a read-only file page (`…/<file>`):
  * what the library landed is rewritten by the library, never by the owner.
  */
 
@@ -12,29 +12,37 @@ import { useState } from 'react'
 import { Icon } from '../Icon.js'
 import { InstructionEditor } from '../instructions/InstructionEditor.js'
 import { fileUrl } from '../instructions/model.js'
-import { jsonInit, requestJson } from '../request.js'
-import { Button, Disclosure, EmptyState, Loading, Sheet } from '../ui/index.js'
+import { Disclosure, EmptyState, Loading } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
 import { useRequest } from '../useRequest.js'
 import {
   KIND_HUE,
   KIND_ICON,
+  componentAddress,
   componentUrl,
   countsLine,
+  distinctNodes,
+  fileAddress,
   holderOf,
   landedCounts,
   landingNote,
   parseItem,
   pillOf,
   reasonText,
+  removalUrl,
   shortDate,
   shownKind,
   type ComponentDetail,
   type Program,
+  type Ref,
+  type Removal,
 } from './model.js'
 import { MemberList } from './MemberList.js'
 import { KindChip, Pill } from './Pill.js'
 import { Access } from './Programs.js'
+import { RemovalFoot, RemovalSheet } from './Removal.js'
+import { Tree } from './TreeRow.js'
+import { useOverview } from './useLibrary.js'
 
 export interface ComponentProps {
   /** `<catalogue>/<kind>/<name>`, and `/<file>` for a member's page. */
@@ -101,9 +109,9 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const address = parseItem(item)
   const url = address ? componentUrl(address.catalogue, address.kind, address.name) : ''
   const read = useRequest<ComponentDetail>(fetchImpl, url, { enabled: address !== undefined, t })
+  const overview = useOverview(fetchImpl, t)
+  const removal = useRequest<Removal>(fetchImpl, address ? removalUrl(address.catalogue, address.kind, address.name) : '', { enabled: address !== undefined, t })
   const [asking, setAsking] = useState(false)
-  const [removing, setRemoving] = useState(false)
-  const [failure, setFailure] = useState<string | undefined>()
   const [gone, setGone] = useState(false)
   // The programs as the last authorisation left them; the read's own until one happens.
   const [held, setHeld] = useState<readonly Program[] | undefined>()
@@ -143,18 +151,16 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   const authorised = (held ?? detail.programs ?? []).filter((program) => program.authorised === true).map((program) => program.server)
   const accessWords = authorised.length > 0 ? t(', and access to %s').replace('%s', authorised.join(', ')) : ''
 
-  async function remove() {
-    setRemoving(true)
-    setFailure(undefined)
-    const result = await requestJson<unknown>(fetchImpl, url, jsonInit('DELETE'), t)
-    setRemoving(false)
-    if (result.ok) {
-      setAsking(false)
-      setGone(true)
-      return
-    }
-    setFailure(result.status === 0 ? t('The server is not responding') : result.error)
+  const imports = overview.data?.imports ?? []
+  const self = imports.find((entry) => entry.catalogue === address.catalogue && entry.kind === address.kind && entry.name === address.name)
+  const cameWith: Ref | null | undefined = self?.mark === 'auto' || row.mark === 'auto' ? self?.cameWith : null
+  const openComponent = (ref: Ref) => {
+    location.hash = componentAddress(ref.catalogue, ref.kind, ref.name)
   }
+  const openFile = (path: string) => {
+    location.hash = fileAddress(path)
+  }
+  const tree = detail.tree ?? []
 
   return (
     <section
@@ -172,6 +178,13 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
             <span>{detail.catalogue}</span>
             {detail.version ? <span>v{detail.version}</span> : null}
             {row.importedAt !== '' && <span>{t('Imported on %d').replace('%d', shortDate(row.importedAt, locale))}</span>}
+            {cameWith ? (
+              <span>
+                {'· '}
+                {t('with')}{' '}
+                <a href={`#${componentAddress(cameWith.catalogue, cameWith.kind, cameWith.name)}`}>{cameWith.name}</a>
+              </span>
+            ) : null}
             <Pill pill={pillOf({ state: detail.state, commit: row.commit, partial: row.partial === true || detail.notLanded.length > 0 })} t={t} />
           </p>
         </div>
@@ -273,36 +286,43 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
         )}
       </section>
 
+      {tree.length > 0 && (
+        <section className="adestia-component__section" aria-labelledby="component-deps">
+          <h2 id="component-deps" className="adestia-igroup__title">
+            {t('Dependencies')} <span className="adestia-chip">{distinctNodes(tree).length}</span>
+          </h2>
+          <Tree nodes={tree} imports={imports} parent={detail.name} onOpenComponent={openComponent} onOpenFile={openFile} t={t} />
+        </section>
+      )}
+
       <Access detail={detail} programs={held ?? detail.programs ?? []} onPrograms={setHeld} fetchImpl={fetchImpl} offline={offline} t={t} />
 
-      <footer className="adestia-component__foot">
-        <Button variant="danger" icon="trash-2" disabled={offline} onClick={() => { setFailure(undefined); setAsking(true) }}>
-          {t('Take out')}
-        </Button>
-      </footer>
-
-      <Sheet
-        open={asking}
-        title={t('Remove %n?').replace('%n', detail.name)}
-        onClose={() => { if (!removing) setAsking(false) }}
-        className="adestia-confirm"
-        footer={
-          <div className="adestia-confirm__foot">
-            <Button data-autofocus disabled={removing} onClick={() => setAsking(false)}>{t('Cancel')}</Button>
-            <Button variant="danger" busy={removing} disabled={removing || offline} onClick={() => void remove()}>{t('Take out')}</Button>
-          </div>
-        }
+      <RemovalFoot
+        subject={address}
+        read={removal}
+        cameWith={cameWith}
+        offline={offline}
+        onAsk={() => setAsking(true)}
+        onOpenComponent={openComponent}
+        onOpenFile={openFile}
         t={t}
-      >
-        <p className="adestia-confirm__body">
-          {t('The agent loses %c. Your own instructions stay as they are. You can import it again from %k.')
-            .replace('%c', (counts !== '' ? counts : detail.name) + accessWords)
-            .replace('%k', detail.catalogue)}
-        </p>
-        {failure !== undefined && (
-          <p className="adestia-confirm__failure" role="alert">{t('The removal failed: %r.').replace('%r', failure)}</p>
-        )}
-      </Sheet>
+      />
+
+      <RemovalSheet
+        open={asking}
+        subject={address}
+        read={removal}
+        cameWith={cameWith}
+        loses={counts + accessWords}
+        offline={offline}
+        fetchImpl={fetchImpl}
+        onClose={() => setAsking(false)}
+        onRemoved={() => {
+          setAsking(false)
+          setGone(true)
+        }}
+        t={t}
+      />
     </section>
   )
 }
