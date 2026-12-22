@@ -7,7 +7,7 @@
  * otherwise.
  */
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { jsonInit, requestJson } from '../request.js'
 import { Button, EmptyState, Field, Loading, SettingRow, Sheet } from '../ui/index.js'
@@ -22,13 +22,17 @@ export interface CataloguesProps {
   readonly onChanged: () => void
   readonly fetchImpl?: typeof fetch
   readonly offline?: boolean
+  /** From an entry in another repository (E-41): the form opens with these values; Annuler returns to E-41. */
+  readonly prefill?: { readonly repo: string; readonly ref: string } | undefined
+  /** Annuler of a prefilled form, or the window closed: back to E-41. */
+  readonly onCancelPrefill?: () => void
   readonly t?: (key: string) => string
 }
 
 /** An address is one word with a path in it: `github.com/team/catalogue`, a URL, a local path. */
 export const looksLikeRepo = (value: string): boolean => /^[^\s-]\S*[/:]\S+$/.test(value.trim())
 
-export function Catalogues({ open, onClose, onChanged, fetchImpl = fetch, offline = false, t = (key) => key }: CataloguesProps) {
+export function Catalogues({ open, onClose, onChanged, fetchImpl = fetch, offline = false, prefill, onCancelPrefill, t = (key) => key }: CataloguesProps) {
   const overview = useOverview(fetchImpl, t, open)
   const [adding, setAdding] = useState(false)
   const [repo, setRepo] = useState('')
@@ -41,6 +45,14 @@ export function Catalogues({ open, onClose, onChanged, fetchImpl = fetch, offlin
   const [working, setWorking] = useState<string | undefined>()
   const [refused, setRefused] = useState<Readonly<Record<string, readonly string[]>>>({})
   const [problem, setProblem] = useState<string | undefined>()
+
+  // A prefilled opening starts the form with the entry's address and branch.
+  useEffect(() => {
+    if (!open || prefill === undefined) return
+    setAdding(true)
+    setRepo(prefill.repo)
+    setRef(prefill.ref)
+  }, [open, prefill])
 
   const catalogues = overview.data?.catalogues ?? []
   const imports = overview.data?.imports ?? []
@@ -81,9 +93,12 @@ export function Catalogues({ open, onClose, onChanged, fetchImpl = fetch, offlin
       setFormError(result.status === 0 ? t('The server is not responding') : result.error)
       return
     }
+    const returning = prefill !== undefined
     reset()
     onChanged()
     void overview.reload()
+    // Back in E-41: the new catalogue's components are listed there.
+    if (returning) onCancelPrefill?.()
   }
 
   async function setAutoUpdate(id: string, on: boolean) {
@@ -123,7 +138,10 @@ export function Catalogues({ open, onClose, onChanged, fetchImpl = fetch, offlin
     <Sheet
       open={open}
       title={t('Catalogues')}
-      onClose={onClose}
+      onClose={() => {
+        if (prefill !== undefined) reset()
+        onClose()
+      }}
       className="adestia-catalogues-sheet"
       footer={<Button onClick={onClose}>{t('Close')}</Button>}
       t={t}
@@ -193,7 +211,16 @@ export function Catalogues({ open, onClose, onChanged, fetchImpl = fetch, offlin
               </SettingRow>
               {formError !== undefined && <p className="adestia-catalogues__error" role="alert">{formError}</p>}
               <div className="adestia-catalogues__formfoot">
-                {catalogues.length > 0 && <Button onClick={reset}>{t('Cancel')}</Button>}
+                {(catalogues.length > 0 || prefill !== undefined) && (
+                  <Button
+                    onClick={() => {
+                      reset()
+                      if (prefill !== undefined) onCancelPrefill?.()
+                    }}
+                  >
+                    {t('Cancel')}
+                  </Button>
+                )}
                 <Button type="submit" variant="accent" busy={saving} disabled={offline || saving}>
                   {t('Add')}
                 </Button>

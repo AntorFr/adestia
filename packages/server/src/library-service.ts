@@ -24,6 +24,8 @@ import type {
   LibraryImport,
   LibraryLockEntry,
   LibraryMember,
+  LibraryPass,
+  LibraryStoreFile,
   LibraryProgramDeclaration,
 } from '@antorfr/adestia-schemas'
 
@@ -53,6 +55,7 @@ import {
   repairImport,
   takenMembers,
 } from './library-land.js'
+import { cameWith, countTree, describeRemoval, LinkReader, neededBy, type PassEnv, settle, simulateRemoval, treeOf, World } from './library-pass.js'
 import type { LibraryStore } from './library-store.js'
 import { fetchSources, gitEnv } from './sources.js'
 
@@ -114,6 +117,8 @@ export class LibraryService {
   readonly #chains = new Map<string, Promise<unknown>>()
   readonly #counts = new Map<string, number>()
   readonly #partials = new Map<string, boolean>()
+  /** What the last pass could not place (« Introuvable », « En attente »); held in memory until the next pass. */
+  #unplaced: ReadonlyMap<string, string> = new Map()
 
   constructor(options: LibraryServiceOptions) {
     this.store = options.store
@@ -156,12 +161,15 @@ export class LibraryService {
       })
     }
     const imports = []
+    const world = this.#world(store)
     for (const entry of store.imports) {
       imports.push({
         ...entry,
         state: entry.commit === '' ? 'pin-unknown' : 'current',
         // One of its members has no landing on this engine: « Partiel sur ce moteur ».
         partial: await this.#partial(store.catalogues, entry),
+        dependencies: countTree(await treeOf(world, world.subjectOfImport(entry))),
+        cameWith: await cameWith(world, entry),
       })
     }
     return answer(200, { catalogues, imports })
@@ -206,6 +214,80 @@ export class LibraryService {
     } catch {
       return 0
     }
+  }
+
+  // ── dependencies ─────────────────────────────────────────────────────────
+
+  #passEnv(): PassEnv {
+    return {
+      workspaceRoot: this.#workspaceRoot,
+      engine: this.#engine,
+      cloneDir: (id) => this.cloneDir(id),
+      log: this.#log,
+    }
+  }
+
+  #world(store: LibraryStoreFile): World {
+    return new World(new LinkReader(this.#passEnv()), store, this.#unplaced)
+  }
+
+  /**
+   * The pass (AD-dependances-3), holding the store's write chain: what the links
+   * of the requested imports and of the owner's files offer is installed at the
+   * head each clone holds (nothing is fetched), and what nothing reaches any
+   * more is removed. `stopped` is the boot's ceiling.
+   */
+  async settle(reason: string, stopped?: () => boolean): Promise<LibraryPass> {
+    const unplaced = new Map<string, string>()
+    const pass = await this.store.exclusive((tx) => settle(this.#passEnv(), tx, unplaced, reason, stopped))
+    this.#unplaced = unplaced
+    return pass
+  }
+
+  /**
+   * A gesture (the preview, an import) may fetch the clone a declared catalogue
+   * lacks, so that its offers can be read; the pass itself never does. A catalogue
+   * that does not answer is left out, as it is everywhere.
+   */
+  async #ensureClones(): Promise<void> {
+    for (const declared of await this.store.catalogues()) {
+      if (await isDirectory(join(this.cloneDir(declared.id), '.git'))) continue
+      await this.#sync(declared, false)
+    }
+  }
+
+  /** `GET /api/library/catalogues/:id/components/:kind/:name`: one offer, with the tree it would bring. */
+  async preview(id: string, kind: string, name: string): Promise<Answer> {
+    const catalogue = await this.#catalogue(id)
+    if (!catalogue) return answer(404, { error: 'no such catalogue' })
+    if (!KINDS.has(kind)) return answer(404, { error: 'no such component in this catalogue' })
+    const synced = await this.#sync(catalogue, false)
+    if ('failure' in synced) return answer(502, { error: synced.failure })
+    const listed = await this.components(id)
+    const item = (listed.body as { components?: { name: string; kind: string }[] } | undefined)?.components?.find(
+      (candidate) => candidate.kind === kind && candidate.name === name,
+    )
+    if (!item) return answer(404, { error: 'no such component in this catalogue' })
+    await this.#ensureClones()
+    const world = this.#world(await this.store.read())
+    const subject = await world.subjectOfOffer(id, synced.commit, kind as LibraryComponentKind, name)
+    const tree = subject ? await treeOf(world, subject) : []
+    return answer(200, { catalogue: id, commit: synced.commit, ...item, tree })
+  }
+
+  /** The agent's `library_tree`: the import's tree and what needs it, or the offer's tree when not imported. */
+  async tree(catalogue: string, kind: string, name: string): Promise<Answer> {
+    const imported = await this.#importOf(catalogue, kind, name)
+    if (imported) {
+      const world = this.#world(await this.store.read())
+      return answer(200, {
+        tree: await treeOf(world, world.subjectOfImport(imported)),
+        neededBy: await neededBy(world, imported),
+      })
+    }
+    const previewed = await this.preview(catalogue, kind, name)
+    if (previewed.status !== 200) return previewed
+    return answer(200, { tree: (previewed.body as { tree: unknown }).tree })
   }
 
   // ── the clone ────────────────────────────────────────────────────────────
@@ -426,7 +508,7 @@ export class LibraryService {
         ...(blocked !== undefined ? { blocked } : {}),
       })
     }
-    return answer(200, { commit: synced.commit, components })
+    return answer(200, { commit: synced.commit, components, elsewhere: scan.elsewhere })
   }
 
   /** `GET /api/library/components/:catalogue/:kind/:name`: an imported one. */
@@ -457,7 +539,10 @@ export class LibraryService {
       grouped.set(key, group)
     }
     const notLanded = (scanned?.members ?? []).filter((member) => member.landing !== undefined && 'reason' in member.landing)
+    const world = this.#world(await this.store.read())
     return answer(200, {
+      tree: await treeOf(world, world.subjectOfImport(imported)),
+      neededBy: await neededBy(world, imported),
       catalogue,
       kind: imported.kind,
       name: imported.name,
@@ -505,10 +590,22 @@ export class LibraryService {
     const catalogue = await this.#catalogue(catalogueId)
     if (!catalogue) return answer(404, { error: 'no such catalogue' })
     if (!KINDS.has(kind)) return answer(404, { error: 'no such component in this catalogue' })
-    if (await this.#importOf(catalogueId, kind, name)) return answer(409, { error: 'already-imported' })
+    const existing = await this.#importOf(catalogueId, kind, name)
+    if (existing?.mark === 'auto') {
+      // Asked for by the owner now: it stays when its parent goes (AD-dependances-3).
+      const promoted = await this.store.update((current) => {
+        const found = current.imports.find((entry) => entry.catalogue === catalogueId && entry.kind === kind && entry.name === name)
+        if (!found) return { store: current, result: undefined }
+        const next = { ...found, mark: 'requested' as const }
+        return { store: { ...current, imports: current.imports.map((entry) => (entry === found ? next : entry)) }, result: next }
+      })
+      if (promoted) return answer(200, { import: promoted, brokenLinks: [], pass: await this.settle('import') })
+    }
+    if (existing) return answer(409, { error: 'already-imported' })
 
     const synced = await this.#sync(catalogue, true)
     if ('failure' in synced) return answer(502, { error: synced.failure })
+    await this.#ensureClones()
 
     const tree = await openTree(this.cloneDir(catalogueId), synced.commit)
     const scan = await scanLibrary({ tree, catalogue: catalogueId, engine: this.#engine(), log: this.#log })
@@ -558,11 +655,11 @@ export class LibraryService {
       await removeImport(this.#workspaceRoot, landed.import)
       return answer(409, { error: 'already-imported' })
     }
-
+    const pass = await this.settle('import')
     // A program is authorised only by a person's gesture, never by the pass (AD-programmes-3).
     const wanted = options.mark === 'auto' ? [] : [...new Set(options.programs ?? [])]
     if (options.programs === undefined || wanted.length === 0) {
-      return answer(201, { import: landed.import, brokenLinks: landed.brokenLinks, ...(options.programs !== undefined ? { programs: [] } : {}) })
+      return answer(201, { import: landed.import, brokenLinks: landed.brokenLinks, pass, ...(options.programs !== undefined ? { programs: [] } : {}) })
     }
     const outcomes: { server: string; refusal?: string }[] = []
     for (const server of wanted) {
@@ -570,7 +667,7 @@ export class LibraryService {
       outcomes.push(done.status === 200 ? { server } : { server, refusal: refusalOf(done) })
     }
     const after = (await this.#importOf(catalogueId, kind, name)) ?? landed.import
-    return answer(201, { import: after, brokenLinks: landed.brokenLinks, programs: outcomes })
+    return answer(201, { import: after, brokenLinks: landed.brokenLinks, pass, programs: outcomes })
   }
 
   /** `PUT …/programs`: authorise or withdraw one program of an imported component. */
@@ -706,61 +803,88 @@ export class LibraryService {
     await this.store.releaseProgram(from, server)
   }
 
+  /** `GET …/removal`: what each answer of the removal sheet would do, and what refuses the default. */
+  async removal(catalogue: string, kind: string, name: string): Promise<Answer> {
+    const imported = await this.#importOf(catalogue, kind, name)
+    if (!imported) return answer(404, { error: 'this component is not imported' })
+    const world = this.#world(await this.store.read())
+    return answer(200, await describeRemoval(world, imported))
+  }
+
   /**
-   * `DELETE …`: every file of the lock goes, but a member another import reaches
-   * stays: the oldest of those becomes its holder and lands it again from its own
-   * pin (AD-compagnons-4).
+   * `DELETE …?dependencies=remove|keep` (absent, or anything else, is `keep`):
+   * the component goes with every file of its lock, and with it, when asked, the
+   * automatic dependencies nothing else reaches. Refused (409 `in-use`) while a
+   * link of what stays, or a file of the owner, names it or one of its members.
+   * A member another import reaches stays: the oldest of those becomes its holder
+   * and lands it again from its own pin (AD-compagnons-4).
    */
-  async remove(catalogue: string, kind: string, name: string): Promise<Answer> {
-    const id = `${catalogue}/${kind}/${name}`
+  async remove(catalogue: string, kind: string, name: string, dependencies?: string): Promise<Answer> {
+    const mode = dependencies === 'remove' ? 'remove' : 'keep'
     const transfers = new Map<string, Set<string>>()
-    const spared = new Set<string>()
-    const removed = await this.store.update((current) => {
-      const found = current.imports.find(
-        (entry) => entry.catalogue === catalogue && entry.kind === kind && entry.name === name,
-      )
-      if (!found) return { store: current, result: undefined }
-      const { [id]: _gone, ...candidates } = current.candidates
-      const others = current.imports.filter((entry) => entry !== found)
-      const idOf = (entry: LibraryImport) => `${entry.catalogue}/${entry.kind}/${entry.name}`
-      const successor = new Map<string, LibraryImport>()
-      for (const entry of found.lock) {
-        if (entry.kind === 'companion' || entry.heldBy !== undefined) continue
-        const key = memberKey(entry.kind, entry.member)
-        if (successor.has(key)) continue
-        const reaching = others
-          .filter((other) => other.lock.some((lock) => lock.heldBy === id && memberKey(lock.kind, lock.member) === key))
-          .sort((a, b) => a.importedAt.localeCompare(b.importedAt))[0]
-        if (reaching) successor.set(key, reaching)
+    const outcome = await this.store.exclusive(async (tx) => {
+      const current = await tx.read()
+      const target = current.imports.find((entry) => entry.catalogue === catalogue && entry.kind === kind && entry.name === name)
+      if (!target) return undefined
+      const simulation = await simulateRemoval(this.#world(current), target, mode)
+      if (simulation.blockedBy.length > 0) return { by: simulation.blockedBy }
+      const keyOf = (entry: LibraryImport): string => `${entry.catalogue}/${entry.kind}/${entry.name}`
+      const gone = new Set(simulation.leaving.map(keyOf))
+      const kept = new Set(simulation.kept.map(keyOf))
+      const candidates = Object.fromEntries(Object.entries(current.candidates).filter(([key]) => !gone.has(key)))
+      const staying = current.imports.filter((entry) => !gone.has(keyOf(entry)))
+      // For each leaving import, the member it holds that a staying import reaches:
+      // the oldest of those takes it over.
+      const spared = new Map<string, Set<string>>()
+      const successor = new Map<string, LibraryImport>() // `<leaver>\0<member key>` → new holder
+      for (const leaver of simulation.leaving) {
+        const id = keyOf(leaver)
+        for (const entry of leaver.lock) {
+          if (entry.kind === 'companion' || entry.heldBy !== undefined) continue
+          const key = memberKey(entry.kind, entry.member)
+          if (!successor.has(id + '\0' + key)) {
+            const reaching = staying
+              .filter((other) => other.lock.some((lock) => lock.heldBy === id && memberKey(lock.kind, lock.member) === key))
+              .sort((a, b) => a.importedAt.localeCompare(b.importedAt))[0]
+            if (reaching) successor.set(id + '\0' + key, reaching)
+          }
+          if (successor.has(id + '\0' + key)) {
+            const files = spared.get(id) ?? new Set<string>()
+            files.add(entry.file)
+            spared.set(id, files)
+          }
+        }
       }
-      for (const entry of found.lock) {
-        if (entry.heldBy === undefined && successor.has(memberKey(entry.kind, entry.member))) spared.add(entry.file)
-      }
-      const imports = others.map((other) => {
+      const imports = staying.map((other) => {
         let changed = false
         const lock: LibraryLockEntry[] = other.lock.map((lock) => {
-          if (lock.heldBy !== id) return lock
-          const next = successor.get(memberKey(lock.kind, lock.member))
+          if (lock.heldBy === undefined || !gone.has(lock.heldBy)) return lock
+          const next = successor.get(lock.heldBy + '\0' + memberKey(lock.kind, lock.member))
           changed = true
           const { heldBy: _held, ...own } = lock
           if (next === other) {
-            const mine = transfers.get(idOf(other)) ?? new Set<string>()
+            const mine = transfers.get(keyOf(other)) ?? new Set<string>()
             mine.add(memberKey(lock.kind, lock.member))
-            transfers.set(idOf(other), mine)
+            transfers.set(keyOf(other), mine)
             return own
           }
-          return next ? { ...own, heldBy: idOf(next) } : own
+          return next ? { ...own, heldBy: keyOf(next) } : own
         })
-        return changed ? { ...other, lock } : other
+        const base = changed ? { ...other, lock } : other
+        return kept.has(keyOf(other)) ? { ...base, mark: 'requested' as const } : base
       })
-      return { store: { ...current, imports, candidates }, result: found }
+      // The store first: a crash between the two leaves files nobody lists, not a
+      // list that boot would put back.
+      await tx.write({ ...current, imports, candidates })
+      for (const entry of simulation.leaving) {
+        await this.#serial(importKey(entry.catalogue, entry.kind, entry.name), () =>
+          removeImport(this.#workspaceRoot, entry, spared.get(keyOf(entry)), this.#mcp?.store),
+        )
+      }
+      return { done: true }
     })
-    if (!removed) return answer(404, { error: 'this component is not imported' })
-    // The store first: a crash between the two leaves files nobody lists, not a
-    // list that boot would put back.
-    await this.#serial(importKey(catalogue, kind, name), () =>
-      removeImport(this.#workspaceRoot, removed, spared, this.#mcp?.store),
-    )
+    if (outcome === undefined) return answer(404, { error: 'this component is not imported' })
+    if ('by' in outcome) return answer(409, { error: 'in-use', by: outcome.by })
     for (const [holder, members] of transfers) {
       try {
         await this.#takeOver(holder, members)
@@ -768,6 +892,7 @@ export class LibraryService {
         this.#log(`library: ${holder} could not land its shared member again — ${(error as Error).message}`)
       }
     }
+    await this.settle('remove')
     return answer(204)
   }
 
@@ -821,8 +946,18 @@ export class LibraryService {
       }, ceilingMs)
       timer.unref()
     })
-    await Promise.race([all, ceiling])
+    await Promise.race([all.then(() => this.#settleAtBoot(state)), ceiling])
     clearTimeout(timer)
+  }
+
+  /** The pass after the re-landing, within the same ceiling: what is not done waits for the next boot. */
+  async #settleAtBoot(state: { stopped: boolean }): Promise<void> {
+    if (state.stopped) return
+    try {
+      await this.settle('boot', () => state.stopped)
+    } catch (error) {
+      this.#log(`library: dependencies not settled at boot — ${(error as Error).message}`)
+    }
   }
 
   async #relandAll(state: { stopped: boolean }): Promise<void> {

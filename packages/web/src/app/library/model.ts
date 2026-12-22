@@ -4,7 +4,17 @@
  * holds the words — AD-plugin-7).
  */
 
-import type { LibraryBlocked, LibraryComponentKind, LibraryImport, LibraryLockEntry, LibraryMember } from '@antorfr/adestia-schemas'
+import type {
+  LibraryBlocked,
+  LibraryComponentKind,
+  LibraryImport,
+  LibraryLockEntry,
+  LibraryMember,
+  LibraryNeededBy,
+  LibraryRef,
+  LibraryRemoval,
+  LibraryTreeNode,
+} from '@antorfr/adestia-schemas'
 import type { IconName } from '../icons.js'
 
 export type ComponentKind = LibraryComponentKind
@@ -19,6 +29,12 @@ export type ImportRow = Pick<LibraryImport, 'catalogue' | 'name' | 'kind' | 'com
   readonly state?: 'current' | 'pin-unknown'
   /** A member has no landing on this engine. */
   readonly partial?: boolean
+  /** `auto`: it came with another import and is not the owner's own request. */
+  readonly mark?: 'requested' | 'auto'
+  /** Distinct nodes of its tree, and those the agent does not get from the catalogue. */
+  readonly dependencies?: { readonly count: number; readonly conflicts: number }
+  /** The import it came with, for an `auto` one. */
+  readonly cameWith?: LibraryRef | null
 }
 
 export interface CatalogueData {
@@ -76,6 +92,23 @@ export interface Offer {
   readonly blocked?: LibraryBlocked
 }
 
+/** A marketplace entry that lives in another repository: offered as a catalogue to add (B-53). */
+export interface Elsewhere {
+  readonly name: string
+  readonly description: string
+  readonly address: string
+  readonly ref?: string
+}
+
+/** The same reduction the server applies to an address: no scheme, credentials, `.git` or trailing slash. */
+export function normalizeAddress(raw: string): string {
+  let value = raw.trim()
+  const scp = /^[\w.-]+@([^:/\s]+):(.+)$/.exec(value)
+  if (scp) value = `${scp[1]}/${scp[2]}`
+  value = value.replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').replace(/^[^/@\s]+@/, '')
+  return value.replace(/\/+$/, '').replace(/\.git$/i, '').replace(/\/+$/, '')
+}
+
 /** The one block E-41 says: too large, else a member held elsewhere, else a name taken. */
 type Block = 'too-large' | 'member-conflict' | 'name-taken'
 export function firstBlock(offer: Offer): Block | undefined {
@@ -106,9 +139,44 @@ export interface ComponentDetail {
   readonly state: 'current' | 'pin-unknown'
   readonly members: readonly { readonly kind: string; readonly name: string; readonly files: readonly LockEntry[] }[]
   readonly notLanded: readonly Member[]
+  readonly tree?: readonly LibraryTreeNode[]
+  readonly neededBy?: readonly LibraryNeededBy[]
   readonly programs?: readonly Program[]
   readonly hooks?: readonly Hook[]
 }
+
+export type TreeNode = LibraryTreeNode
+export type NeededBy = LibraryNeededBy
+export type Removal = LibraryRemoval
+export type Ref = LibraryRef
+
+/** An import's identity as one key. */
+export const refKey = (ref: Ref): string => `${ref.catalogue}/${ref.kind}/${ref.name}`
+
+/** The distinct nodes of a tree (a name reached twice counts once), as the server counts them. */
+export function distinctNodes(nodes: readonly TreeNode[]): TreeNode[] {
+  const seen = new Map<string, TreeNode>()
+  const visit = (list: readonly TreeNode[]) => {
+    for (const node of list) {
+      const key = `${node.kind}\0${node.name}`
+      if (!seen.has(key)) seen.set(key, node)
+      visit(node.children)
+    }
+  }
+  visit(nodes)
+  return [...seen.values()]
+}
+
+/** A node that is not a satisfied need: counted in « K conflits » (never one left waiting). */
+export const unmet = (node: TreeNode): boolean => node.state === 'conflict' || (node.state === 'missing' && node.reason !== 'deferred')
+
+/** `#/settings/instructions/<path>`: an owner's file, opened in E-11. */
+export const fileAddress = (path: string): string => `/settings/instructions/${path.split('/').map(encodeURIComponent).join('/')}`
+
+export const removalUrl = (catalogue: string, kind: string, name: string): string => `${componentUrl(catalogue, kind, name)}/removal`
+
+export const previewUrl = (catalogue: string, kind: string, name: string): string =>
+  `/api/library/catalogues/${encodeURIComponent(catalogue)}/components/${encodeURIComponent(kind)}/${encodeURIComponent(name)}`
 
 export const KIND_ICON: Readonly<Record<string, IconName>> = {
   plugin: 'package',

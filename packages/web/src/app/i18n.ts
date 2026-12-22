@@ -482,6 +482,114 @@ const FR: Readonly<Record<string, string>> = {
     'Retour',
   'Imported':
     'Importé',
+  'You already have a skill of this name: %p uses yours.':
+    'Vous avez déjà une skill de ce nom : %p se sert de la vôtre.',
+  'You already have an agent of this name: %p uses yours.':
+    'Vous avez déjà un agent de ce nom : %p se sert du vôtre.',
+  'You already have a plugin of this name: %p uses yours.':
+    'Vous avez déjà un plugin de ce nom : %p se sert du vôtre.',
+  'in %p':
+    'dans %p',
+  'Arriving':
+    'Arrive',
+  'Already there':
+    'Déjà là',
+  'Your own':
+    'À vous',
+  'Conflict':
+    'Conflit',
+  'Not found':
+    'Introuvable',
+  'Not put down yet: at the next start.':
+    'Pas encore posé : au prochain démarrage.',
+  'In none of your catalogues.':
+    'Dans aucun de vos catalogues.',
+  'Could not be put down: %r.':
+    'N’a pas pu être posé : %r.',
+  'version %v':
+    'version %v',
+  'Your agent %y uses it':
+    'Votre agent %y s’en sert',
+  'Your skill %y uses it':
+    'Votre skill %y s’en sert',
+  'its header names this skill: remove it from its header first.':
+    'son en-tête la nomme. Retirez-la de son en-tête d’abord.',
+  'its header names this component: remove it from its header first.':
+    'son en-tête le nomme. Retirez-le de son en-tête d’abord.',
+  'Came with %x, which uses it: this skill leaves with it.':
+    'Venue avec %x, qui s’en sert : elle partira avec lui.',
+  'Came with %x, which uses it: it leaves with it.':
+    'Venu avec %x, qui s’en sert : il partira avec lui.',
+  '%x uses it: remove it first.':
+    '%x s’en sert : retirez-le d’abord.',
+  'Open %y':
+    'Ouvrir %y',
+  'and %n other':
+    'et %n autre',
+  'Removing %x takes it away from the agent, with the %n component that came with it. Your files are not touched.':
+    'Retirer %x l’enlève à l’agent, avec le composant venu avec lui. Vos fichiers ne sont pas touchés.',
+  'Removing %x takes it away from the agent, with the %n components that came with it. Your files are not touched.':
+    'Retirer %x l’enlève à l’agent, avec les %n composants venus avec lui. Vos fichiers ne sont pas touchés.',
+  'Removing %x takes it away from the agent. Your files are not touched.':
+    'Retirer %x l’enlève à l’agent. Vos fichiers ne sont pas touchés.',
+  'Remove %n':
+    'Retirer %n',
+  'stays: it was there before':
+    'reste : était là avant',
+  'stays: your agent %y uses it':
+    'reste : votre agent %y s’en sert',
+  'stays: your skill %y uses it':
+    'reste : votre skill %y s’en sert',
+  'stays: %y uses it':
+    'reste : %y s’en sert',
+  'Remove %n, keep its dependencies':
+    'Retirer %n, garder ses dépendances',
+  'Remove with its dependency':
+    'Retirer avec sa dépendance',
+  'Remove with its %n dependencies':
+    'Retirer avec ses %n dépendances',
+  '%n component came with it.':
+    '%n composant est venu avec lui.',
+  '%n components came with it.':
+    '%n composants sont venus avec lui.',
+  'They leave with it, except those another still uses. Kept, they become yours, as if you had imported them.':
+    'Ils partent avec lui, sauf ceux dont un autre se sert encore. Gardés, ils deviennent les vôtres, comme si vous les aviez importés.',
+  'Leaves with it':
+    'Part avec lui',
+  'with':
+    'avec',
+  'Dependencies':
+    'Dépendances',
+  'came with %x':
+    'venu avec %x',
+  '1 dependency':
+    '1 dépendance',
+  '%n dependencies':
+    '%n dépendances',
+  '1 conflict':
+    '1 conflit',
+  '%n conflicts':
+    '%n conflits',
+  'Its dependencies':
+    'Ses dépendances',
+  '%n: a name already taken by your files. It will not arrive; the import goes through, marked “conflict”, and is settled by renaming yours.':
+    '%n : un nom déjà pris par vos fichiers. Il n’arrivera pas ; l’import se fait, marqué « conflit », et se règle en renommant le vôtre.',
+  '%n: names already taken by your files. They will not arrive; the import goes through, marked “conflict”, and is settled by renaming yours.':
+    '%n : des noms déjà pris par vos fichiers. Ils n’arriveront pas ; l’import se fait, marqué « conflit », et se règle en renommant les vôtres.',
+  '%n: not found in your catalogues. The import goes through without it.':
+    '%n : introuvable dans vos catalogues. L’import se fait sans.',
+  '%n: not found in your catalogues. The import goes through without them.':
+    '%n : introuvables dans vos catalogues. L’import se fait sans.',
+  'Imported, with 1 dependency.':
+    'Importé, avec 1 dépendance.',
+  'Imported, with %n dependencies.':
+    'Importé, avec %n dépendances.',
+  'In another repository: %a':
+    'Dans un autre dépôt : %a',
+  'In another repository, already in your catalogues: %a':
+    'Dans un autre dépôt, déjà dans vos catalogues : %a',
+  'Add this repository as a catalogue':
+    'Ajouter ce dépôt comme catalogue',
   'Importing…':
     'Import…',
   'The import failed: %r. Nothing was put down.':

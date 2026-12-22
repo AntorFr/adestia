@@ -11,7 +11,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Icon } from '../Icon.js'
 import type { IconName } from '../icons.js'
 import { ImportedRow } from '../library/ImportedRow.js'
-import { fold as foldText, type ImportRow } from '../library/model.js'
+import { fold as foldText, type ImportRow, type Ref } from '../library/model.js'
 import { ActionMenu, Button, Disclosure, EmptyState } from '../ui/index.js'
 import {
   KINDS,
@@ -44,6 +44,8 @@ export interface InstructionListProps {
   readonly offline?: boolean
   readonly onOpen: (path: string) => void
   readonly onOpenComponent: (row: ImportRow) => void
+  /** For the trees under the rows (E-11): where a node's file is read. */
+  readonly fetchImpl?: typeof fetch
   /** A named file is created as itself. */
   readonly onStart: (path: string, kind: Kind) => void
   /** A folder takes a name first: the caller asks for it. */
@@ -184,6 +186,12 @@ export function InstructionList(props: InstructionListProps) {
       (row) => wanted === '' || foldText(`${row.name} ${row.description} ${row.catalogue} ${row.kind}`).includes(wanted),
     )
   }, [imports, query])
+  // An `auto` import is listed under its parent's tree, never as a row of its own, unless a search finds it.
+  const shownRows = useMemo(() => (searching ? rows : rows.filter((row) => !(row.mark === 'auto' && row.cameWith))), [rows, searching])
+  const openRef = (ref: Ref) => {
+    const found = (imports ?? []).find((row) => row.catalogue === ref.catalogue && row.kind === ref.kind && row.name === ref.name)
+    if (found) onOpenComponent(found)
+  }
 
   return (
     <div className="adestia-instructions">
@@ -244,7 +252,7 @@ export function InstructionList(props: InstructionListProps) {
         id="imported"
         title={t('Imported components')}
         lede={t('Came from a catalogue, with what they need. At start, Adestia puts back what is missing.')}
-        {...(imports !== undefined && !importsFailure ? { count: rows.length } : {})}
+        {...(imports !== undefined && !importsFailure ? { count: shownRows.length } : {})}
         actions={
           <>
             <Button variant="accent" icon="download" onClick={onImport}>
@@ -259,14 +267,22 @@ export function InstructionList(props: InstructionListProps) {
       >
         {importsFailure ?? (
           <>
-            {rows.length === 0 && !searching && (
+            {shownRows.length === 0 && !searching && (
               <EmptyState icon="package" text={t('No component imported. “Import” shows what your catalogues offer.')} />
             )}
             {rows.length === 0 && searching && <EmptyState icon="search" text={nothing(query, t)} />}
-            {rows.length > 0 && (
+            {shownRows.length > 0 && (
               <ul className="adestia-filecards">
-                {rows.map((row) => (
-                  <ImportedRow key={`${row.catalogue}/${row.kind}/${row.name}`} row={row} onOpen={onOpenComponent} t={t} />
+                {shownRows.map((row) => (
+                  <ImportedRow
+                    key={`${row.catalogue}/${row.kind}/${row.name}`}
+                    row={row}
+                    onOpen={onOpenComponent}
+                    {...(!searching && props.fetchImpl
+                      ? { tree: { imports: imports ?? [], fetchImpl: props.fetchImpl, onOpenRef: openRef, onOpenFile: onOpen } }
+                      : {})}
+                    t={t}
+                  />
                 ))}
               </ul>
             )}

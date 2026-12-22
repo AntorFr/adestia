@@ -203,7 +203,7 @@ describe.skipIf(!playwright)('the programs of a plugin stay off until someone au
 
     await page.goto(`${inst.url}/#${E40}`)
     await page.getByText('Autorisé : il tourne sur cette machine et l’agent s’en sert comme d’un outil.').waitFor({ timeout: T(20_000) })
-    await page.getByRole('button', { name: /^Retirer$/ }).click()
+    await page.getByRole('button', { name: /^Retirer atelier$/ }).click()
     const ask = page.getByRole('dialog')
     await ask.getByText('L’agent perd 1 skill, et l’accès à outil-tickets.', { exact: false }).waitFor({ timeout: T(10_000) })
     await shot(page, 'e40-retrait-acces')

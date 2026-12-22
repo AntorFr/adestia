@@ -5,8 +5,10 @@ import { Icon } from '../Icon.js'
 export interface DisclosureProps {
   /** « N fichiers que l'agent lit, sans rien à régler ». */
   readonly summary: string
-  /** « Afficher » / « Masquer ». */
+  /** « Afficher » / « Masquer »; absent, `summary` is a free label (« 4 dépendances »). */
   readonly action?: string
+  /** After the label: a State pill (« 2 conflits »). */
+  readonly badge?: ReactNode
   readonly open: boolean
   readonly onToggle: () => void
   readonly children: ReactNode
@@ -17,7 +19,7 @@ export interface DisclosureProps {
  * that turns, and the rows it unfolds below it. Closed by default; the children are rows of
  * their own, never inside the button.
  */
-export function Disclosure({ summary, action, open, onToggle, children }: DisclosureProps) {
+export function Disclosure({ summary, action, badge, open, onToggle, children }: DisclosureProps) {
   const id = useId()
   return (
     <div className="adestia-disclosure">
@@ -30,6 +32,7 @@ export function Disclosure({ summary, action, open, onToggle, children }: Disclo
       >
         <Icon name="chevron-right" />
         <span className="adestia-disclosure__count">{summary}</span>
+        {badge}
         {action !== undefined && <span>— {action}</span>}
       </button>
       <div id={id} className="adestia-disclosure__children" hidden={!open}>

@@ -81,6 +81,9 @@
 .adestia-pick__name { font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }
 .adestia-pick__line, .adestia-pick__meta { color: var(--text-muted); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .adestia-pick__action { flex: none; }
+/* B-53: an entry in another repository is not importable; its open zone is inert and its text muted. */
+.adestia-pick--elsewhere .adestia-pick__open { cursor: default; }
+.adestia-pick--elsewhere .adestia-pick__name { color: var(--text-muted); }
 .adestia-pick__done { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--text-muted); font-size: var(--text-sm); }
 .adestia-import__failed { flex: 1 0 100%; margin: 0 0 var(--space-2); color: var(--danger-text); font-size: var(--text-sm); overflow-wrap: anywhere; }
 
@@ -171,6 +174,51 @@
   letter-spacing: 0;
 }
 
+/* ── Tranche dependances: Tree row, the warn State pill, the foot and the removal sheet ── */
+.adestia-state--warn { border-color: var(--warning-text); color: var(--warning-text); background: transparent; }
+.adestia-disclosure__toggle .adestia-state { flex: none; }
+
+.adestia-tree { list-style: none; margin: 0; padding: 0; }
+.adestia-tree .adestia-tree { padding: 0; }
+.adestia-tree__row {
+  --step: var(--space-4);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-1) 0;
+  padding-inline-start: calc(var(--depth, 0) * var(--step));
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+}
+button.adestia-tree__row { cursor: pointer; }
+button.adestia-tree__row:hover, button.adestia-tree__row:focus-visible { background: var(--surface-soft); }
+.adestia-tree__icon { flex: none; color: var(--text-muted); padding-top: 2px; }
+.adestia-tree__text { flex: 1 1 12ch; min-width: 0; display: flex; flex-direction: column; }
+.adestia-tree__name { font-weight: 600; overflow-wrap: anywhere; }
+.adestia-tree__version, .adestia-tree__line { color: var(--text-muted); font-size: var(--text-xs); font-weight: 400; overflow-wrap: anywhere; }
+.adestia-tree__state { flex: none; color: var(--text-muted); font-size: var(--text-xs); padding-top: 2px; }
+.adestia-tree__row > .adestia-state { flex: none; }
+@media (max-width: 820px) {
+  /* The state goes under the line; the indentation stops at three steps (set in the row). */
+  .adestia-tree__row { flex-wrap: wrap; }
+  .adestia-tree__row > .adestia-state, .adestia-tree__state { margin-inline-start: calc(var(--space-2) + 1em); }
+}
+
+.adestia-component__refusal { display: flex; gap: var(--space-2); margin: 0 0 var(--space-2); color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.adestia-component__refusal > .adestia-icon { flex: none; margin-top: 2px; }
+.adestia-component__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+.adestia-confirm__foot--stacked { flex-direction: column; align-items: stretch; }
+.adestia-confirm__foot--stacked > .adestia-btn { justify-content: center; white-space: normal; }
+.adestia-confirm__rows { margin-top: var(--space-3); }
+.adestia-confirm--removal .adestia-sheet__body { overflow-y: auto; }
+
 /* ── Programs and hooks (E-41 « Avant d'importer », E-40 « Accès ») ───────── */
 .adestia-setting-row--boxed {
   padding: var(--space-3);
@@ -213,3 +261,8 @@
 .adestia-shared a { display: inline-flex; align-items: center; min-height: 24px; color: var(--text); text-decoration: underline; overflow-wrap: anywhere; }
 .adestia-nameprompt .adestia-notice { margin: var(--space-3) 0 0; }
 .adestia-filecard__name--path { font-family: var(--font-mono, monospace); font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }
+
+/* An imported card with its dependency row under it: the card's `height: 100%` would be the whole cell and push the
+   row out below the cell, over the next group. The cell is a column; the card takes what the row leaves. */
+.adestia-filecards__imported { display: flex; flex-direction: column; min-width: 0; }
+.adestia-filecards__imported > .adestia-filecard { flex: 1 1 auto; height: auto; }
