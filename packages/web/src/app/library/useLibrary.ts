@@ -37,7 +37,12 @@ export function useOverview(fetchImpl: typeof fetch, t: (key: string) => string,
       return
     }
     held.current = true
-    setData({ catalogues: result.data.catalogues ?? [], imports: result.data.imports ?? [] })
+    setData({
+      catalogues: result.data.catalogues ?? [],
+      imports: result.data.imports ?? [],
+      checkedAt: result.data.checkedAt ?? null,
+      unreachable: result.data.unreachable ?? 0,
+    })
     setRead(READY)
   }, [fetchImpl])
 
