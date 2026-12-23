@@ -12,6 +12,8 @@ import { sendAnswer } from './instruction-catalogues.js'
 export function registerLibrary(app: FastifyInstance, { library }: { readonly library: LibraryService }): void {
   app.get('/api/library', async (_request, reply) => sendAnswer(reply, await library.overview()))
 
+  app.post('/api/library/check', async (_request, reply) => sendAnswer(reply, await library.check()))
+
   app.get<{ Params: { id: string } }>('/api/library/catalogues/:id/components', async (request, reply) =>
     sendAnswer(reply, await library.components(request.params.id)),
   )
@@ -55,6 +57,10 @@ export function registerLibrary(app: FastifyInstance, { library }: { readonly li
     }
     return sendAnswer(reply, await library.setProgram(catalogue, kind, name, body.server, body.authorised))
   })
+
+  app.post<Address>(`${path}/check`, async (request, reply) =>
+    sendAnswer(reply, await library.check(request.params)),
+  )
 
   app.get<Address>(`${path}/removal`, async (request, reply) => {
     const { catalogue, kind, name } = request.params

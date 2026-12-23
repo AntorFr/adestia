@@ -42,6 +42,7 @@ import { fetchSources } from './sources.js'
 import { baseManifest, mergeSkinManifest, withInstanceName, type WebManifest } from './webmanifest.js'
 import { engineOf, heldAbove, LibraryService } from './library-service.js'
 import { LibraryStore, lockedPaths } from './library-store.js'
+import type { WatchClock } from './library-watch.js'
 import { collectSkills, deliverAgents, deliverSkills, sweepManagedSkills } from './skills.js'
 import { foreignRoots, resolveStores, type Store } from './stores.js'
 
@@ -56,6 +57,8 @@ export interface StartOptions {
   /** Injected in tests; production builds the driver from the config. */
   readonly driverFactory?: (config: AdestiaConfig) => Driver | Promise<Driver>
   readonly log?: (message: string) => void
+  /** The library's look runs on this clock (AD-maj-1); a test supplies one it moves by hand. */
+  readonly libraryClock?: WatchClock
   /**
    * Asks the caller for a fresh instance, in this same process.
    *
@@ -671,6 +674,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
     dataDir,
     engine: () => engineOf(driver, config.driver.id),
     log,
+    ...(options.libraryClock ? { clock: options.libraryClock } : {}),
     mcp: { store: mcpStore, held: heldAbove(config, plugins) },
   })
   const shellTools = await startShellTools(
@@ -713,6 +717,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
   )
   const url = await listen(app, resolved, log)
   const clock = startClock(app, resolved, workspaceRoot, dataDir, log)
+  library.startWatching()
 
   return {
     app,
@@ -721,6 +726,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
     clock,
     close: async () => {
       clock?.stop()
+      library.stopWatching()
       await app.close()
       await shellTools.close()
     },

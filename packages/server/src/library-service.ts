@@ -58,6 +58,7 @@ import {
 import { cameWith, countTree, describeRemoval, LinkReader, neededBy, type PassEnv, settle, simulateRemoval, treeOf, World } from './library-pass.js'
 import type { LibraryStore } from './library-store.js'
 import { fetchSources, gitEnv } from './sources.js'
+import { LibraryWatch, systemClock, type WatchClock } from './library-watch.js'
 
 const exec = promisify(execFile)
 const GIT_TIMEOUT_MS = 60_000
@@ -76,6 +77,8 @@ interface LibraryServiceOptions {
   /** Read at each call: the active engine. */
   readonly engine: () => Engine
   readonly log?: (message: string) => void
+  /** The look's time (AD-maj-1): a test supplies its own and moves it by hand. */
+  readonly clock?: WatchClock
   /**
    * What authorising a program needs (AD-programmes-2): the shell's MCP layer, the
    * only writer of `mcp-servers.json`, and who holds a name in the layers above it
@@ -119,6 +122,7 @@ export class LibraryService {
   readonly #partials = new Map<string, boolean>()
   /** What the last pass could not place (« Introuvable », « En attente »); held in memory until the next pass. */
   #unplaced: ReadonlyMap<string, string> = new Map()
+  readonly #watch: LibraryWatch
 
   constructor(options: LibraryServiceOptions) {
     this.store = options.store
@@ -127,6 +131,54 @@ export class LibraryService {
     this.#engine = options.engine
     this.#log = options.log ?? (() => undefined)
     this.#mcp = options.mcp
+    this.#watch = new LibraryWatch(
+      {
+        store: this.store,
+        workspaceRoot: this.#workspaceRoot,
+        log: this.#log,
+        fetch: async (catalogue) => {
+          const synced = await this.#sync(catalogue, true)
+          if ('failure' in synced) return synced
+          // A clone left as it stood because the repository did not answer is not an answer.
+          const reach = this.#reach.get(catalogue.id)
+          return reach?.reachable === false ? { failure: reach.reason ?? 'could not be fetched' } : synced
+        },
+        hasCommit: (catalogue, commit) => this.#hasCommit(catalogue, commit),
+        world: (store) => this.#world(store),
+      },
+      options.clock ?? systemClock,
+    )
+  }
+
+  // ── the look (AD-47, AD-maj-1) ───────────────────────────────────────────
+
+  /** The first look after boot, then one every 24 h. */
+  startWatching(): void {
+    this.#watch.start()
+  }
+
+  stopWatching(): void {
+    this.#watch.stop()
+  }
+
+  /**
+   * `POST /api/library/check` (all catalogues) and `POST …/:catalogue/:kind/:name/check`
+   * (the import's catalogue): a look now, answered when it is done. Two requests
+   * together are one look. The answer is the overview, as `GET /api/library` gives it.
+   */
+  async check(of?: { readonly catalogue: string; readonly kind: string; readonly name: string }): Promise<Answer> {
+    if (of !== undefined && !(await this.#importOf(of.catalogue, of.kind, of.name))) {
+      return answer(404, { error: 'this component is not imported' })
+    }
+    const outcome = await this.#watch.look(of?.catalogue)
+    const overview = (await this.overview()).body as Record<string, unknown>
+    const imports = overview['imports'] as { catalogue: string; kind: string; name: string }[]
+    const one = of ? imports.find((row) => row.catalogue === of.catalogue && row.kind === of.kind && row.name === of.name) : undefined
+    return answer(200, {
+      ...overview,
+      unreachable: outcome.unreachable,
+      ...(one ? { import: one } : {}),
+    })
   }
 
   cloneDir(id: string): string {
@@ -163,16 +215,25 @@ export class LibraryService {
     const imports = []
     const world = this.#world(store)
     for (const entry of store.imports) {
+      const candidate = store.candidates[`${entry.catalogue}/${entry.kind}/${entry.name}`]
       imports.push({
         ...entry,
-        state: entry.commit === '' ? 'pin-unknown' : 'current',
+        state: stateOf(entry, candidate),
+        ...(candidate !== undefined ? { candidate } : {}),
         // One of its members has no landing on this engine: « Partiel sur ce moteur ».
         partial: await this.#partial(store.catalogues, entry),
         dependencies: countTree(await treeOf(world, world.subjectOfImport(entry))),
         cameWith: await cameWith(world, entry),
       })
     }
-    return answer(200, { catalogues, imports })
+    const checkedAt =
+      this.#watch.checkedAt ?? store.imports.map((entry) => entry.checkedAt ?? '').sort().pop() ?? ''
+    return answer(200, {
+      catalogues,
+      imports,
+      checkedAt: checkedAt === '' ? null : checkedAt,
+      unreachable: catalogues.filter((catalogue) => !catalogue.reachable).length,
+    })
   }
 
   /** Whether a member of the import, read at its pin, has no landing on this engine. Never fetches. */
@@ -539,7 +600,9 @@ export class LibraryService {
       grouped.set(key, group)
     }
     const notLanded = (scanned?.members ?? []).filter((member) => member.landing !== undefined && 'reason' in member.landing)
-    const world = this.#world(await this.store.read())
+    const current = await this.store.read()
+    const candidate = current.candidates[`${catalogue}/${kind}/${name}`]
+    const world = this.#world(current)
     return answer(200, {
       tree: await treeOf(world, world.subjectOfImport(imported)),
       neededBy: await neededBy(world, imported),
@@ -549,7 +612,8 @@ export class LibraryService {
       description: scanned?.description ?? imported.description,
       ...(scanned?.version !== undefined ? { version: scanned.version } : {}),
       import: imported,
-      state: imported.commit === '' ? 'pin-unknown' : 'current',
+      state: stateOf(imported, candidate),
+      ...(candidate !== undefined ? { candidate } : {}),
       members: [...grouped.values()],
       notLanded,
       programs: scanned
@@ -1029,6 +1093,18 @@ export function heldAbove(
     const plugin = plugins.find((candidate) => candidate.active && (candidate.manifest.mcpServers ?? []).some((server) => server.name === name))
     return plugin ? { source: 'plugin', owner: plugin.manifest.id } : undefined
   }
+}
+
+/**
+ * The state of an import (AD-maj-5), the first that applies: an update waits, it
+ * was updated since its page was opened, its catalogue no longer offers it, its
+ * pin is unknown, else current. « Partiel sur ce moteur » is the `partial` flag.
+ */
+function stateOf(entry: LibraryImport, candidate: unknown): 'update' | 'updated' | 'missing' | 'pin-unknown' | 'current' {
+  if (candidate !== undefined) return 'update'
+  if (entry.lastChange !== undefined && entry.lastChange.at > (entry.seenAt ?? '')) return 'updated'
+  if (entry.upstream === 'missing') return 'missing'
+  return entry.commit === '' ? 'pin-unknown' : 'current'
 }
 
 const importKey = (catalogue: string, kind: string, name: string): string => `import\0${catalogue}/${kind}/${name}`
