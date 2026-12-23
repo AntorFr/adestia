@@ -576,6 +576,9 @@ async function mountBootApp(
     mcpStore,
     ...(asks ? { asks } : {}),
     shellTools,
+    // The one service of the instance: the routes, the timer and the agent
+    // tool must share one look and one clock (AD-maj-1).
+    ...(deps.library ? { library: deps.library } : {}),
     ...(activeSkin
       ? {
           skin: {
