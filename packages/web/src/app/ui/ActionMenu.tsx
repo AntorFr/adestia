@@ -11,6 +11,8 @@ export type ActionMenuItem =
       readonly label: string
       readonly icon?: IconName
       readonly disabled?: boolean
+      /** The menu stays open after the gesture: what the item starts is said in the menu (« Vérification… »). */
+      readonly keepOpen?: boolean
       readonly onSelect: () => void
     }
   /** A line that says something and does nothing (« Vérifié il y a 2 h »). */
@@ -79,7 +81,7 @@ export function ActionMenu({ label, items }: ActionMenuProps) {
                 className="adestia-menu__item"
                 disabled={item.disabled}
                 onClick={() => {
-                  setOpen(false)
+                  if (item.keepOpen !== true) setOpen(false)
                   item.onSelect()
                 }}
               >

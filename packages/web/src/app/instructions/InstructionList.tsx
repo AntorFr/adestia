@@ -11,7 +11,8 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Icon } from '../Icon.js'
 import type { IconName } from '../icons.js'
 import { ImportedRow } from '../library/ImportedRow.js'
-import { fold as foldText, type ImportRow, type Ref } from '../library/model.js'
+import { checkedLine, fold as foldText, updatesLine, waiting, type ImportRow, type Ref } from '../library/model.js'
+import type { Look } from '../library/useLibrary.js'
 import { ActionMenu, Button, Disclosure, EmptyState } from '../ui/index.js'
 import {
   KINDS,
@@ -54,6 +55,11 @@ export interface InstructionListProps {
   readonly onCreate: (place: InstructionPath, kind: Kind) => void
   readonly onImport: () => void
   readonly onCatalogues: () => void
+  /** When a catalogue last answered (null before any), how many did not, and the look the owner asked for. */
+  readonly checkedAt?: string | null | undefined
+  readonly unreachable?: number
+  readonly look?: Look
+  readonly onLook?: () => void
   readonly t: (key: string) => string
 }
 
@@ -139,6 +145,7 @@ function Group({
   id,
   title: heading,
   lede,
+  note,
   count,
   actions,
   children,
@@ -146,6 +153,8 @@ function Group({
   readonly id: string
   readonly title: string
   readonly lede: string
+  /** After the lede, in the accent text: « 1 mise à jour disponible. » */
+  readonly note?: string
   readonly count?: number
   /** At the right of the heading, as the mockup draws them. */
   readonly actions?: ReactNode
@@ -159,7 +168,10 @@ function Group({
             {heading}
             {count !== undefined && <span className="adestia-igroup__count">{count}</span>}
           </h2>
-          <p className="adestia-igroup__lede">{lede}</p>
+          <p className="adestia-igroup__lede">
+            {lede}
+            {note !== undefined && note !== '' && <span className="adestia-igroup__note"> {note}</span>}
+          </p>
         </div>
         {actions ? <div className="adestia-igroup__actions">{actions}</div> : null}
       </header>
@@ -170,6 +182,15 @@ function Group({
 
 export function InstructionList(props: InstructionListProps) {
   const { files, imports, filesFailure, importsFailure, locale, onOpen, onOpenComponent, onImport, onCatalogues, t } = props
+  const look = props.look ?? 'idle'
+  const unreachable = props.unreachable ?? 0
+  const statusLine =
+    look === 'running'
+      ? t('Checking…')
+      : look === 'failed'
+        ? t('The check failed.')
+        : checkedLine(props.checkedAt, Date.now(), locale, t) +
+          (unreachable > 0 ? ` · ${unreachable === 1 ? t('1 catalogue unreachable') : t('%n catalogues unreachable').replace('%n', String(unreachable))}` : '')
   const [query, setQuery] = useState('')
   const [folded, setFolded] = useState(true)
   const searching = query.trim() !== ''
@@ -255,6 +276,7 @@ export function InstructionList(props: InstructionListProps) {
         id="imported"
         title={t('Imported components')}
         lede={t('Came from a catalogue, with what they need. At start, Adestia puts back what is missing.')}
+        note={imports !== undefined && !importsFailure ? updatesLine(waiting(imports), t) + (waiting(imports) > 0 ? '.' : '') : ''}
         {...(imports !== undefined && !importsFailure ? { count: shownRows.length } : {})}
         actions={
           <>
@@ -263,7 +285,19 @@ export function InstructionList(props: InstructionListProps) {
             </Button>
             <ActionMenu
               label={t('More')}
-              items={[{ key: 'catalogues', label: t('Manage catalogues…'), icon: 'git-branch', onSelect: onCatalogues }]}
+              items={[
+                {
+                  key: 'check',
+                  label: t('Check for updates'),
+                  icon: look === 'running' ? 'loader-circle' : 'refresh-cw',
+                  disabled: look === 'running' || props.offline === true,
+                  keepOpen: true,
+                  onSelect: () => props.onLook?.(),
+                },
+                { key: 'checked', status: statusLine },
+                { key: 'sep', separator: true },
+                { key: 'catalogues', label: t('Manage catalogues…'), icon: 'git-branch', onSelect: onCatalogues },
+              ]}
             />
           </>
         }

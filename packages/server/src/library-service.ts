@@ -908,6 +908,16 @@ export class LibraryService {
     const notLanded = (scanned?.members ?? []).filter((member) => member.landing !== undefined && 'reason' in member.landing)
     const current = await this.store.read()
     const candidate = current.candidates[`${catalogue}/${kind}/${name}`]
+    // The version the waiting update carries, for « <ancienne> → <nouvelle> » on E-40's card.
+    let candidateVersion: string | undefined
+    if (candidate && declared && (await this.#hasCommit(declared, candidate.commit))) {
+      try {
+        const scan = await scanLibrary({ tree: await openTree(this.cloneDir(catalogue), candidate.commit), catalogue, engine: this.#engine() })
+        candidateVersion = findComponent(scan, imported.kind, imported.name)?.component.version
+      } catch {
+        candidateVersion = undefined
+      }
+    }
     const world = this.#world(current)
     return answer(200, {
       tree: await treeOf(world, world.subjectOfImport(imported)),
@@ -920,6 +930,7 @@ export class LibraryService {
       import: imported,
       state: stateOf(imported, candidate),
       ...(candidate !== undefined ? { candidate } : {}),
+      ...(candidateVersion !== undefined ? { candidateVersion } : {}),
       members: [...grouped.values()],
       notLanded,
       programs: scanned

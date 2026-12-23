@@ -103,3 +103,26 @@ export function useListings(fetchImpl: typeof fetch, t: (key: string) => string,
 
   return { listings, retry: (id: string) => void load(id, false), reload: (id: string) => void load(id, true) }
 }
+
+/** The look the owner asks for (`POST /api/library/check`): running, or failed until the next read. */
+export type Look = 'idle' | 'running' | 'failed'
+
+export function useLook(fetchImpl: typeof fetch, t: (key: string) => string, onDone: () => Promise<void> | void) {
+  const say = useRef(t)
+  say.current = t
+  const [look, setLook] = useState<Look>('idle')
+  const running = useRef(false)
+  const run = useCallback(async () => {
+    if (running.current) return
+    running.current = true
+    setLook('running')
+    const result = await requestJson<unknown>(fetchImpl, '/api/library/check', { method: 'POST' }, (key) => say.current(key))
+    // The list is read again either way: pills move only once the look is over.
+    if (result.ok) await onDone()
+    running.current = false
+    setLook(result.ok ? 'idle' : 'failed')
+  }, [fetchImpl, onDone])
+  /** « La vérification a échoué. » lasts until the next read. */
+  const settle = useCallback(() => setLook((current) => (current === 'failed' ? 'idle' : current)), [])
+  return { look, run, settle }
+}

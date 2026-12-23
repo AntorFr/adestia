@@ -6,8 +6,11 @@
 
 import type {
   LibraryBlocked,
+  LibraryCandidate,
+  LibraryCandidateConflict,
   LibraryComponentKind,
   LibraryImport,
+  LibraryLastChange,
   LibraryLockEntry,
   LibraryMember,
   LibraryNeededBy,
@@ -22,11 +25,19 @@ export type ComponentKind = LibraryComponentKind
 /** A landed file, as the wire sends it (the hashes stay on the server's side of the reading). */
 export type LockEntry = Pick<LibraryLockEntry, 'file' | 'member' | 'kind' | 'originPath' | 'landedAt' | 'heldBy' | 'transform'>
 
+/** The state of an import by the server's precedence (AD-maj-5). */
+export type ImportState = 'current' | 'pin-unknown' | 'update' | 'updated' | 'missing'
+
 /** A row of « Importés »: what a catalogue's component brought in. */
 export type ImportRow = Pick<LibraryImport, 'catalogue' | 'name' | 'kind' | 'commit' | 'importedAt' | 'description'> & {
   readonly lock: readonly LockEntry[]
   /** `pin-unknown` when the import has no commit. */
-  readonly state?: 'current' | 'pin-unknown'
+  readonly state?: ImportState
+  /** The update the look kept, with what it changes (AD-maj-2). */
+  readonly candidate?: LibraryCandidate
+  readonly lastChange?: LibraryLastChange
+  readonly seenAt?: string
+  readonly upstream?: 'present' | 'missing'
   /** A member has no landing on this engine. */
   readonly partial?: boolean
   /** `auto`: it came with another import and is not the owner's own request. */
@@ -52,6 +63,10 @@ export interface CatalogueData {
 export interface Overview {
   readonly catalogues: readonly CatalogueData[]
   readonly imports: readonly ImportRow[]
+  /** When a catalogue last answered a look; null before any. */
+  readonly checkedAt?: string | null
+  /** How many catalogues did not answer. */
+  readonly unreachable?: number
 }
 
 /** A member of a component; the origin path may be absent on a reading. */
@@ -154,7 +169,10 @@ export interface ComponentDetail {
   readonly description: string
   readonly version?: string
   readonly import: ImportRow
-  readonly state: 'current' | 'pin-unknown'
+  readonly state: ImportState
+  readonly candidate?: LibraryCandidate
+  /** The version the waiting update's commit carries, when its manifest has one. */
+  readonly candidateVersion?: string
   readonly members: readonly { readonly kind: string; readonly name: string; readonly files: readonly LockEntry[] }[]
   readonly notLanded: readonly Member[]
   readonly tree?: readonly LibraryTreeNode[]
@@ -258,10 +276,17 @@ export function rowCounts(row: ImportRow): Record<string, number> {
   return counts
 }
 
-export type Pill = 'current' | 'partial' | 'unknown'
+export type Pill = 'current' | 'partial' | 'unknown' | 'update' | 'updated' | 'missing'
 
-/** One pill, by precedence: no pin, else a member without landing, else *À jour*. */
+/**
+ * One pill, by the precedence of AD-maj-5: an update waits, else it was updated since its page
+ * was opened, else its catalogue no longer offers it, else no pin, else a member without landing,
+ * else *À jour*.
+ */
 export function pillOf(row: Pick<ImportRow, 'state' | 'partial' | 'commit'>): Pill {
+  if (row.state === 'update') return 'update'
+  if (row.state === 'updated') return 'updated'
+  if (row.state === 'missing') return 'missing'
   if (row.state === 'pin-unknown' || (row.state === undefined && row.commit === '')) return 'unknown'
   return row.partial === true ? 'partial' : 'current'
 }
@@ -270,7 +295,84 @@ export const PILL: Readonly<Record<Pill, { readonly word: string; readonly icon:
   current: { word: 'Up to date', icon: 'check', tone: 'done' },
   partial: { word: 'Partial on this engine', icon: 'circle-slash', tone: 'low' },
   unknown: { word: 'Unknown pin', icon: 'circle-help', tone: 'late' },
+  update: { word: 'Update available', icon: 'refresh-cw', tone: 'update' },
+  updated: { word: 'Updated', icon: 'check', tone: 'new' },
+  missing: { word: 'Gone upstream', icon: 'triangle-alert', tone: 'warn' },
 }
+
+/** How many imports have an update waiting. */
+export const waiting = (imports: readonly Pick<ImportRow, 'state'>[]): number => imports.filter((row) => row.state === 'update').length
+
+/** « 1 mise à jour disponible » and its kin; empty when none waits. */
+export function updatesLine(n: number, t: (key: string) => string): string {
+  if (n === 0) return ''
+  return n === 1 ? t('1 update available') : t('%n updates available').replace('%n', String(n))
+}
+
+/** « Vérifié à l'instant », « il y a 5 min », « il y a 2 h », « hier », « le <date> »; « Jamais vérifié ». */
+export function checkedLine(checkedAt: string | null | undefined, now: number, locale: string | undefined, t: (key: string) => string): string {
+  const then = checkedAt ? Date.parse(checkedAt) : Number.NaN
+  if (Number.isNaN(then)) return t('Never checked')
+  const minutes = Math.max(0, Math.floor((now - then) / 60_000))
+  if (minutes < 1) return t('Checked just now')
+  if (minutes < 60) return t('Checked %d ago').replace('%d', `${minutes} min`)
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return t('Checked %d ago').replace('%d', `${hours} h`)
+  if (hours < 48) return t('Checked yesterday')
+  return t('Checked on %d').replace('%d', new Date(then).toLocaleDateString(locale))
+}
+
+/** « ce matin », « hier », « le <date> »: when an automatic update happened. */
+export function whenLine(at: string, now: number, locale: string | undefined, t: (key: string) => string): string {
+  const then = new Date(at)
+  if (Number.isNaN(then.getTime())) return ''
+  const today = new Date(now)
+  const day = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime()
+  const gap = Math.round((day(today) - day(then)) / 86_400_000)
+  if (gap <= 0) return t('this morning')
+  if (gap === 1) return t('yesterday')
+  return t('on %d').replace('%d', then.toLocaleDateString(locale))
+}
+
+/** One line of a change list: its sign, the name, the mark. */
+export interface ChangeEntry {
+  readonly sign: '+' | '−' | '~'
+  readonly text: string
+}
+
+/** The lines a candidate or a `lastChange` says, in the order the card draws them. */
+export function changeEntries(
+  change: {
+    readonly added: readonly string[]
+    readonly changed: readonly string[]
+    readonly removed: readonly string[]
+    readonly dependencies?: { readonly arrive: readonly string[]; readonly leave: readonly string[] }
+    readonly dependenciesGained?: readonly string[]
+    readonly dependenciesLost?: readonly string[]
+    readonly programs?: { readonly gained: readonly string[]; readonly changed: readonly string[] } | undefined
+  },
+  done: boolean,
+  t: (key: string) => string,
+): ChangeEntry[] {
+  const arrive = change.dependencies?.arrive ?? change.dependenciesGained ?? []
+  const leave = change.dependencies?.leave ?? change.dependenciesLost ?? []
+  const mark = (key: string, name: string) => t(key).replace('%s', name)
+  return [
+    ...change.added.map((name): ChangeEntry => ({ sign: '+', text: mark('%s: added', name) })),
+    ...change.removed.map((name): ChangeEntry => ({ sign: '−', text: mark('%s: removed', name) })),
+    ...change.changed.map((name): ChangeEntry => ({ sign: '~', text: mark('%s: changed', name) })),
+    ...arrive.map((name): ChangeEntry => ({ sign: '+', text: mark(done ? '%s: new dependency' : '%s: new dependency, comes with the update', name) })),
+    ...leave.map((name): ChangeEntry => ({ sign: '−', text: mark('%s: no longer a dependency', name) })),
+    ...(change.programs?.gained ?? []).map((name): ChangeEntry => ({ sign: '+', text: mark(done ? 'Program %s: arrived off, to authorise' : 'Program %s: will arrive off, to authorise', name) })),
+    ...(change.programs?.changed ?? []).map((name): ChangeEntry => ({
+      sign: '~',
+      text: mark(done ? 'Program %s: switched off, its command changed' : 'Program %s: its command changes, it stays off until you authorise it again', name),
+    })),
+  ]
+}
+
+/** What stops a candidate, in the words of E-40; the action it offers follows from the kind. */
+export type UpdateBlock = LibraryCandidateConflict
 
 /** The reason codes of the server, as the texts the owner reads (never shown raw). */
 export const REASONS: Readonly<Record<string, string>> = {

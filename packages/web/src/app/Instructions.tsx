@@ -43,14 +43,14 @@
  * `CLAUDE.md` under a heading repeating the screen's own title.
  */
 
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { EmptyState, Loading } from './ui/index.js'
 import { ReadFailure } from './ui/ReadFailure.js'
 import { Catalogues } from './library/Catalogues'
 import { ImportSheet } from './library/ImportSheet'
 import { componentAddress, type ImportRow } from './library/model'
-import { useOverview } from './library/useLibrary'
+import { useLook, useOverview } from './library/useLibrary'
 import { InstructionEditor } from './instructions/InstructionEditor'
 import { InstructionList } from './instructions/InstructionList'
 import { NamePrompt } from './instructions/NamePrompt'
@@ -92,6 +92,9 @@ export function Instructions({
 }: InstructionsProps) {
   const { files, places, supported, read, retry, announce } = useInstructionList(fetchImpl, t)
   const library = useOverview(fetchImpl, t, open === undefined)
+  const { look, run: runLook, settle } = useLook(fetchImpl, t, library.reload)
+  // « La vérification a échoué. » gives way to the previous « Vérifié … » at the next read.
+  useEffect(() => settle(), [library.data, settle])
   const [importing, setImporting] = useState(false)
   const [managing, setManaging] = useState(false)
   // E-41 → E-42 for an entry in another repository: the form opens with its address and branch.
@@ -177,6 +180,10 @@ export function Instructions({
         onCreate={(place, holds) => setNaming({ place, holds })}
         onImport={() => setImporting(true)}
         onCatalogues={() => setManaging(true)}
+        checkedAt={library.data?.checkedAt}
+        unreachable={library.data?.unreachable ?? 0}
+        look={look}
+        onLook={() => void runLook()}
         t={t}
       />
       {naming && <NamePrompt question={t(NEW[naming.holds === 'rule' ? 'instruction' : naming.holds].ask)} onName={create} onCancel={() => setNaming(undefined)} t={t} />}

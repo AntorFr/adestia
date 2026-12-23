@@ -404,6 +404,114 @@ const FR: Readonly<Record<string, string>> = {
     'Partiel sur ce moteur',
   'Unknown pin':
     'Pin inconnu',
+  'Update available':
+    'Mise à jour disponible',
+  'Updated':
+    'Mis à jour',
+  'Gone upstream':
+    'Disparu en amont',
+  '1 update available':
+    '1 mise à jour disponible',
+  '%n updates available':
+    '%n mises à jour disponibles',
+  'Never checked':
+    'Jamais vérifié',
+  'Checked just now':
+    'Vérifié à l’instant',
+  'Checked %d ago':
+    'Vérifié il y a %d',
+  'Checked yesterday':
+    'Vérifié hier',
+  'Checked on %d':
+    'Vérifié le %d',
+  'this morning':
+    'ce matin',
+  'yesterday':
+    'hier',
+  'on %d':
+    'le %d',
+  '%s: added':
+    '%s : ajoutée',
+  '%s: removed':
+    '%s : retirée',
+  '%s: changed':
+    '%s : modifiée',
+  '%s: new dependency':
+    '%s : nouvelle dépendance',
+  '%s: new dependency, comes with the update':
+    '%s : nouvelle dépendance : arrive avec la mise à jour',
+  '%s: no longer a dependency':
+    '%s : n’est plus une dépendance',
+  'Program %s: arrived off, to authorise':
+    'Programme %s : arrivé éteint, à autoriser',
+  'Program %s: will arrive off, to authorise':
+    'Programme %s : arrivera éteint, à autoriser',
+  'Program %s: switched off, its command changed':
+    'Programme %s : éteint, sa commande a changé',
+  'Program %s: its command changes, it stays off until you authorise it again':
+    'Programme %s : sa commande change, il sera éteint jusqu’à ce que vous l’autorisiez de nouveau',
+  'Changes':
+    'Changements',
+  'Binary file changed':
+    'Fichier binaire modifié',
+  'Binary file added':
+    'Fichier binaire ajouté',
+  'File added':
+    'Fichier ajouté',
+  'File removed':
+    'Fichier retiré',
+  '… and %n more lines':
+    '… et %n lignes de plus',
+  'the repository does not answer':
+    'le dépôt ne répond pas',
+  'writing failed':
+    'l’écriture a échoué',
+  'the server does not answer':
+    'le serveur ne répond pas',
+  'The update failed: %r. The old version stays in place.':
+    'La mise à jour a échoué : %r. L’ancienne version reste en place.',
+  'You already have an agent named %n: rename yours to update.':
+    'Vous avez déjà un agent nommé %n : renommez le vôtre pour mettre à jour.',
+  'You already have a rule named %n: rename yours to update.':
+    'Vous avez déjà une règle nommée %n : renommez la vôtre pour mettre à jour.',
+  'You already have a skill named %n: rename yours to update.':
+    'Vous avez déjà une skill nommée %n : renommez la vôtre pour mettre à jour.',
+  '%x shares %m with this component, in another version: remove %x first, or wait for its update.':
+    '%x partage %m avec ce composant, dans une autre version : retirez %x d’abord, ou attendez sa mise à jour.',
+  'The automatic update waits for this to be settled.':
+    'La mise à jour d’office attend que ce soit réglé.',
+  'Open %n':
+    'Ouvrir %n',
+  'Hide the changes':
+    'Masquer les changements',
+  'See the changes':
+    'Voir les changements',
+  'Updating…':
+    'Mise à jour…',
+  'Update':
+    'Mettre à jour',
+  'Updated just now.':
+    'Mis à jour à l’instant.',
+  'Followed version unknown: the next look will settle it.':
+    'Version suivie inconnue : la prochaine vérification la fixera.',
+  'The catalogue no longer offers it. Its files stay as they are; you may remove it.':
+    'Le catalogue ne le propose plus. Ses fichiers restent tels quels ; vous pouvez le retirer.',
+  'New version in %c':
+    'Nouvelle version dans %c',
+  'First version followed: %c':
+    'Première version suivie : %c',
+  'Updated by itself %w':
+    'Mis à jour d’office %w',
+  '%c installs its updates without waiting.':
+    '%c installe ses mises à jour sans attendre.',
+  'The check failed.':
+    'La vérification a échoué.',
+  '1 catalogue unreachable':
+    '1 catalogue injoignable',
+  '%n catalogues unreachable':
+    '%n catalogues injoignables',
+  'Check for updates':
+    'Vérifier les mises à jour',
   'Rule':
     'Règle',
   'Rules':

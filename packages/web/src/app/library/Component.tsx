@@ -2,22 +2,24 @@
  * E-40, the page of an imported component (`#/settings/components/<catalogue>/<kind>/<name>`):
  * what it is, what it brings to the agent, its text, and **Retirer**.
  *
- * Its dependency tree and the foot with its removal sheet are here; no access section, no update
- * card — they are absent, not empty. A member of a plugin opens a read-only file page (`…/<file>`):
+ * Its dependency tree, its access, the update cards and the foot with its removal sheet are here;
+ * a section with nothing to say is absent, not empty. A member of a plugin opens a read-only file page (`…/<file>`):
  * what the library landed is rewritten by the library, never by the owner.
  */
 
-import { Fragment, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 
 import { Icon } from '../Icon.js'
 import { InstructionEditor } from '../instructions/InstructionEditor.js'
 import { fileUrl } from '../instructions/model.js'
 import { Disclosure, EmptyState, Loading } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
+import { jsonInit, requestJson } from '../request.js'
 import { useRequest } from '../useRequest.js'
 import {
   KIND_HUE,
   KIND_ICON,
+  changeEntries,
   componentAddress,
   componentUrl,
   countsLine,
@@ -33,6 +35,7 @@ import {
   shortDate,
   shownKind,
   type ComponentDetail,
+  whenLine,
   type Program,
   type Ref,
   type Removal,
@@ -42,6 +45,7 @@ import { KindChip, Pill } from './Pill.js'
 import { Access } from './Programs.js'
 import { RemovalFoot, RemovalSheet } from './Removal.js'
 import { Tree } from './TreeRow.js'
+import { JustUpdated, UpdateCard } from './UpdateCard.js'
 import { useOverview } from './useLibrary.js'
 
 export interface ComponentProps {
@@ -123,6 +127,20 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
   // The programs as the last authorisation left them; the read's own until one happens.
   const [held, setHeld] = useState<readonly Program[] | undefined>()
   const [companionsOpen, setCompanionsOpen] = useState(false)
+  // « Mis à jour à l'instant. » after the gesture, and the automatic update's card, both kept until the page is left.
+  const [justUpdated, setJustUpdated] = useState(false)
+  const [officeLast, setOfficeLast] = useState<NonNullable<ComponentDetail['import']['lastChange']> | undefined>()
+  const [sent, setSent] = useState(false)
+  const loaded = read.status === 'ready' ? read.data : undefined
+  useEffect(() => {
+    // Opening the page is seeing what was installed since: the card stays drawn, the pill reads its next state at the next read.
+    if (sent || !loaded || !address) return
+    const last = loaded.import.lastChange
+    if (last === undefined || last.at <= (loaded.import.seenAt ?? '')) return
+    setSent(true)
+    setOfficeLast(last)
+    void requestJson<unknown>(fetchImpl, `${componentUrl(address.catalogue, address.kind, address.name)}/seen`, jsonInit('PUT'), t)
+  }, [sent, loaded, address, fetchImpl, t])
 
   if (!address || gone) return <Gone t={t} />
   if (read.status === 'loading') return <Loading t={t} />
@@ -203,6 +221,56 @@ export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, o
           <Icon name="circle-help" />
           {t('Imported before versions were tracked: Adestia does not yet know which state of the repository it comes from. Its files stay as they are.')}
         </p>
+      )}
+      {detail.state === 'pin-unknown' && detail.candidate === undefined && (
+        <p className="adestia-component__pin" role="note">{t('Followed version unknown: the next look will settle it.')}</p>
+      )}
+      {detail.state === 'missing' && (
+        <p className="adestia-component__pin" role="note">
+          <Icon name="triangle-alert" />
+          {t('The catalogue no longer offers it. Its files stay as they are; you may remove it.')}
+        </p>
+      )}
+      {justUpdated && <JustUpdated t={t} />}
+      {detail.candidate !== undefined && (
+        <UpdateCard
+          subject={address}
+          variant="update"
+          title={
+            t('New version in %c').replace('%c', detail.catalogue) +
+            (detail.version !== undefined && detail.candidateVersion !== undefined ? ` : ${detail.version} → ${detail.candidateVersion}` : '')
+          }
+          {...(row.commit === '' ? { lede: t('First version followed: %c').replace('%c', detail.catalogue) } : {})}
+          entries={changeEntries(detail.candidate, false, t)}
+          diffUrl={`${componentUrl(address.catalogue, address.kind, address.name)}/update`}
+          blocks={detail.candidate.conflicts}
+          autoWaits={detail.candidate.conflicts.length > 0 && overview.data?.catalogues.find((entry) => entry.id === address.catalogue)?.autoUpdate === true}
+          offline={offline}
+          fetchImpl={fetchImpl}
+          t={t}
+          onApplied={() => {
+            setJustUpdated(true)
+            read.retry()
+            void overview.reload()
+          }}
+          onRefused={() => read.retry()}
+          onRenamed={() => {
+            void requestJson<unknown>(fetchImpl, `${componentUrl(address.catalogue, address.kind, address.name)}/check`, jsonInit('POST'), t).then(() => read.retry())
+          }}
+        />
+      )}
+      {officeLast !== undefined && (
+        <UpdateCard
+          subject={address}
+          variant="office"
+          title={t('Updated by itself %w').replace('%w', whenLine(officeLast.at, Date.now(), locale, t))}
+          lede={t('%c installs its updates without waiting.').replace('%c', detail.catalogue)}
+          entries={changeEntries(officeLast, true, t)}
+          diffUrl={`${componentUrl(address.catalogue, address.kind, address.name)}/update?of=last`}
+          offline={offline}
+          fetchImpl={fetchImpl}
+          t={t}
+        />
       )}
 
       <section className="adestia-component__section" aria-labelledby="component-brings">
