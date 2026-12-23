@@ -16,7 +16,7 @@ export interface LandedFile {
 }
 
 /** The difference of one file between two landings; `diff` only for text that changed. */
-export interface FileChange {
+interface FileChange {
   readonly path: string
   readonly change: 'added' | 'changed' | 'removed'
   readonly member?: { readonly kind: string; readonly name: string }
@@ -97,7 +97,7 @@ function script(before: readonly string[], after: readonly string[]): Op[] {
 }
 
 /** A unified difference, 3 lines of context, cut at 2 000 lines with « … et N lignes de plus ». */
-export function unifiedDiff(path: string, before: string, after: string): string {
+function unifiedDiff(path: string, before: string, after: string): string {
   const ops = script(linesOf(before), linesOf(after))
   const out: string[] = [`--- a/${path}`, `+++ b/${path}`]
 
