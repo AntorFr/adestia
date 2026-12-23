@@ -274,7 +274,8 @@ button.adestia-tree__row:hover, button.adestia-tree__row:focus-visible { backgro
 
 /* ── Tranche mises-a-jour: State pill --update and --new, Update card, Change line, Diff block ── */
 .adestia-state--update { border-color: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--accent-text); background: var(--accent-quiet); }
-.adestia-state--new { border-color: color-mix(in srgb, var(--success) 35%, transparent); color: var(--success-text); background: color-mix(in srgb, var(--success) 12%, transparent); }
+/* Measured: the success tint falls to 4.19:1 in the light theme, so the word sits on --surface with its outline (as --warn). */
+.adestia-state--new { border-color: var(--success-text); color: var(--success-text); background: var(--surface); }
 .adestia-igroup__note { color: var(--accent-text); }
 
 .adestia-update {
