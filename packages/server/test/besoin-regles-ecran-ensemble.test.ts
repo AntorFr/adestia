@@ -255,4 +255,50 @@ describe.skipIf(!canDrive)(`E-40 and E-41 for rules${canDrive ? '' : ` (SKIPPED:
     expect(await readFile(join(workspace, '.claude/rules/securite.md'), 'utf8')).toContain('Ne journalise jamais un jeton.')
     await context.close()
   })
+  it('copilot-cli, narrow card: E-40 shows the landing path whole, wrapped only at its separators, copied as one string', async () => {
+    // red if the path is cut inside a word (« securit / e.instructions.md »), copies with a stray character
+    const PATH = '.github/instructions/securite.instructions.md'
+    await boot('copilot-cli')
+    expect((await putPlugin()).status).toBe(201)
+    const { context, page } = await visit('/settings/components/cat-regles/plugin/atelier-regles', { width: 320 })
+    await page.getByText('applyTo écrit depuis paths').waitFor()
+    await shot(page, 'e40-copilot-narrow-light')
+    const facts = await page.evaluate((path: string) => {
+      const doc = (globalThis as any).document
+      const win = globalThis as any
+      // the element that holds the whole path: the smallest one whose text is exactly it
+      const holder = [...doc.querySelectorAll('span, div, p, code, li')].filter((e: any) => e.textContent.replace(/​/g, '') === path).pop() as any
+      if (!holder) return { found: false, lines: [] as string[], copied: '', scroll: 0, viewport: 0, noteTopGap: 0 }
+      const lines: string[] = []
+      let lastTop = -1
+      const walker = doc.createTreeWalker(holder, 4)
+      let node: any
+      while ((node = walker.nextNode())) {
+        for (let i = 0; i < node.data.length; i++) {
+          const range = doc.createRange()
+          range.setStart(node, i)
+          range.setEnd(node, i + 1)
+          const rect = range.getClientRects()[0]
+          if (!rect) continue
+          if (lastTop < 0 || Math.abs(rect.top - lastTop) > 4) {
+            lines.push('')
+            lastTop = rect.top
+          }
+          lines[lines.length - 1] += node.data.charAt(i)
+        }
+      }
+      const selection = win.getSelection()
+      selection.selectAllChildren(holder)
+      const copied = selection.toString()
+      const note = [...doc.querySelectorAll('span')].find((e: any) => e.textContent.trim().endsWith('applyTo écrit depuis paths') && e.children.length === 0) as any
+      return { found: true, lines, copied, scroll: doc.documentElement.scrollWidth, viewport: win.innerWidth, noteTopGap: note ? note.getBoundingClientRect().top - holder.getBoundingClientRect().bottom : 0 }
+    }, PATH)
+    expect(facts.found).toBe(true)
+    expect(facts.lines.join('')).toBe(PATH)
+    for (const line of facts.lines.slice(0, -1)) expect(line).toMatch(/[/.\-]$/) // a break only after a separator
+    expect(facts.copied).toBe(PATH) // selected as a block, it copies whole
+    expect(facts.scroll).toBeLessThanOrEqual(facts.viewport) // no sideways scroll
+    expect(await text(page)).toContain('applyTo écrit depuis paths')
+    await context.close()
+  })
 })
