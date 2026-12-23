@@ -7,7 +7,7 @@
  * what the library landed is rewritten by the library, never by the owner.
  */
 
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 
 import { Icon } from '../Icon.js'
 import { InstructionEditor } from '../instructions/InstructionEditor.js'
@@ -89,10 +89,10 @@ function LandingLine({ files, t }: { readonly files: readonly { readonly file: s
     <span className="adestia-landing">
       <span className="adestia-landing__path">
         {first.file.split(/(?<=[/.])/).map((part, at) => (
-          <span key={at}>
+          <Fragment key={at}>
             {at > 0 && <wbr />}
             {part}
-          </span>
+          </Fragment>
         ))}
       </span>
       {note !== '' && <span className="adestia-landing__note">{` · ${note}`}</span>}
