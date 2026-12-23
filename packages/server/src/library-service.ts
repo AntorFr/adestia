@@ -22,7 +22,6 @@ import type {
   LibraryBlocked,
   LibraryComponentKind,
   LibraryImport,
-  LibraryLastChange,
   LibraryLockEntry,
   LibraryMember,
   LibraryPass,
@@ -298,7 +297,7 @@ export class LibraryService {
     }
 
     const now = new Date().toISOString()
-    const lastChange: LibraryLastChange = {
+    const lastChange: NonNullable<LibraryImport['lastChange']> = {
       commit: fresh.commit,
       ...(FULL_SHA.test(entry.commit) ? { from: entry.commit } : {}),
       added: fresh.added,
