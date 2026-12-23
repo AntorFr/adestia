@@ -285,6 +285,25 @@ describe('an unreachable catalogue', () => {
   })
 })
 
+describe('an unreachable catalogue that comes back', () => {
+  it('is looked at again: the candidate appears and checkedAt moves to the new answer', async () => {
+    await importStyle()
+    await api('POST', '/api/library/check')
+    await moveTo(maj.dir, maj.v2)
+    await rename(maj.dir, `${maj.dir}-gone`)
+    clock.advance(3_600_000)
+    const down = await api('POST', '/api/library/check')
+    expect(down.json.unreachable).toHaveLength(1)
+    expect(row(down.json, 'style').candidate).toBeUndefined()
+    await rename(`${maj.dir}-gone`, maj.dir)
+    const up = await api('POST', '/api/library/check')
+    expect(up.json.unreachable ?? []).toEqual([])
+    expect(row(up.json, 'style').state).toBe('update')
+    expect(row(up.json, 'style').candidate.commit).toBe(maj.v2)
+    expect(up.json.checkedAt).toBe('2026-12-01T09:00:00.000Z')
+  })
+})
+
 describe('time', () => {
   it('the instance has one look, on the clock the test gave: a check is stamped by it and GET shows the timer\'s look', async () => {
     await importStyle()
