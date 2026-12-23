@@ -295,13 +295,15 @@ export class ClaudeCodeDriver implements Driver {
   }
 
   /**
-   * Source of each skill or agent zone written (AD-49): the engine's page and
-   * the date it was read. Only written zones cite.
+   * Source of each skill, agent or rule zone written (AD-49, AD-regles-1): the
+   * engine's page and the date it was read. Only written zones cite. The rules
+   * zone is `.claude/rules/<n>.md`, targeted by a `paths:` list of globs.
    */
   zoneSources(): readonly { readonly path: string; readonly page: string; readonly read: string }[] {
     return [
       { path: '.claude/skills', page: 'https://code.claude.com/docs/en/skills', read: '2026-12-18' },
       { path: '.claude/agents', page: 'https://code.claude.com/docs/en/sub-agents', read: '2026-12-18' },
+      { path: '.claude/rules', page: 'https://code.claude.com/docs/en/memory', read: '2026-12-21' },
     ]
   }
 
@@ -323,6 +325,7 @@ export class ClaudeCodeDriver implements Driver {
     return [
       { path: 'CLAUDE.md', kind: 'instruction' },
       { path: '.claude/agents', kind: 'agent', entry: '<name>.md' },
+      { path: '.claude/rules', kind: 'rule', entry: '<name>.md' },
       { path: '.claude/skills', kind: 'skill', entry: '<name>/SKILL.md' },
     ]
   }

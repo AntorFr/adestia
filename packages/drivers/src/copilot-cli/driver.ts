@@ -168,13 +168,16 @@ export class CopilotDriver implements Driver {
   }
 
   /**
-   * Source of each skill or agent zone written (AD-49): the engine's page and
-   * the date it was read. Only written zones cite.
+   * Source of each skill, agent or rule zone written (AD-49, AD-regles-1): the
+   * engine's page and the date it was read. Only written zones cite. The rules
+   * zone is `.github/instructions/<n>.instructions.md`, targeted by `applyTo`,
+   * one string of comma-separated globs.
    */
   zoneSources(): readonly { readonly path: string; readonly page: string; readonly read: string }[] {
     return [
       { path: '.github/skills', page: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills', read: '2026-12-18' },
       { path: '.github/agents', page: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents', read: '2026-12-18' },
+      { path: '.github/instructions', page: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions', read: '2026-12-21' },
     ]
   }
 
@@ -208,6 +211,7 @@ export class CopilotDriver implements Driver {
       { path: 'AGENTS.md', kind: 'instruction' },
       { path: '.github/copilot-instructions.md', kind: 'instruction' },
       { path: '.github/agents', kind: 'agent', entry: '<name>.agent.md' },
+      { path: '.github/instructions', kind: 'rule', entry: '<name>.instructions.md' },
       { path: '.github/skills', kind: 'skill', entry: '<name>/SKILL.md' },
     ]
   }

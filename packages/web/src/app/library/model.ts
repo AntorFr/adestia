@@ -20,7 +20,7 @@ import type { IconName } from '../icons.js'
 export type ComponentKind = LibraryComponentKind
 
 /** A landed file, as the wire sends it (the hashes stay on the server's side of the reading). */
-export type LockEntry = Pick<LibraryLockEntry, 'file' | 'member' | 'kind' | 'originPath' | 'landedAt' | 'heldBy'>
+export type LockEntry = Pick<LibraryLockEntry, 'file' | 'member' | 'kind' | 'originPath' | 'landedAt' | 'heldBy' | 'transform'>
 
 /** A row of « Importés »: what a catalogue's component brought in. */
 export type ImportRow = Pick<LibraryImport, 'catalogue' | 'name' | 'kind' | 'commit' | 'importedAt' | 'description'> & {
@@ -124,6 +124,24 @@ export function holderOf(id: string): { readonly name: string; readonly href: st
   return { name, href: `#${componentAddress(catalogue, kind, name)}` }
 }
 
+/**
+ * What a component is called on screen. A lone rule is a component of kind `instruction`
+ * whose one member is a rule (AD-regles-2): the owner reads « Règle », not « Instruction ».
+ * A root `CLAUDE.md` / `AGENTS.md` is also a rule member of an instruction, and stays one.
+ */
+export function shownKind(kind: string, members: readonly { readonly kind: string; readonly originPath?: string | undefined }[]): string {
+  if (kind !== 'instruction' || members.length === 0) return kind
+  const lone = members.every((member) => member.kind === 'rule' && !/(^|\/)(CLAUDE|AGENTS)\.md$/i.test(member.originPath ?? ''))
+  return lone ? 'rule' : kind
+}
+
+/** Why a lone rule does not land on this engine (Codex has no rule zone), as the reason code; else none. */
+export function loneRuleReason(offer: Pick<Offer, 'kind' | 'members'>): string | undefined {
+  if (shownKind(offer.kind, offer.members) !== 'rule') return undefined
+  const landing = offer.members[0]?.landing
+  return landing !== undefined && 'reason' in landing ? landing.reason : undefined
+}
+
 /** The path the rename route takes: a skill is named by its `SKILL.md`. */
 export const renamePath = (taken: { readonly kind: string; readonly path: string }): string =>
   taken.kind === 'skill' && !/(^|\/)SKILL\.md$/i.test(taken.path) ? `${taken.path.replace(/\/$/, '')}/SKILL.md` : taken.path
@@ -183,7 +201,7 @@ export const KIND_ICON: Readonly<Record<string, IconName>> = {
   skill: 'sparkles',
   agent: 'bot',
   instruction: 'file-text',
-  rule: 'file-text',
+  rule: 'list-checks',
 }
 
 /** The kind as a word: always beside a name. */
@@ -222,7 +240,7 @@ export function landedCounts(lock: readonly LockEntry[]): Record<string, number>
   const seen = new Set<string>()
   const counts: Record<string, number> = {}
   for (const entry of lock) {
-    if (entry.kind !== 'skill' && entry.kind !== 'agent') continue
+    if (entry.kind !== 'skill' && entry.kind !== 'agent' && entry.kind !== 'rule') continue
     const key = `${entry.kind}\0${entry.member}`
     if (seen.has(key)) continue
     seen.add(key)
@@ -300,3 +318,10 @@ export const fold = (value: string): string =>
 /** What a program runs, as one line: the command and its arguments, or the address. */
 export const commandLine = (program: Program): string =>
   program.transport === 'http' ? (program.url ?? '') : [program.command ?? '', ...(program.args ?? [])].filter((part) => part !== '').join(' ')
+
+/** « <chemin> », and « · applyTo écrit depuis paths » when the key was renamed for this engine. */
+export function landingNote(entry: { readonly transform?: 'paths-to-applyTo' | 'applyTo-to-paths' | undefined }, t: (key: string) => string): string {
+  if (entry.transform === 'paths-to-applyTo') return t('applyTo written from paths')
+  if (entry.transform === 'applyTo-to-paths') return t('paths written from applyTo')
+  return ''
+}

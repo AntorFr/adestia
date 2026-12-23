@@ -472,13 +472,15 @@ export interface TurnRequest {
  * - `skill` — read only when the task matches its description. A folder of
  *   them costs nothing until one fits.
  * - `agent` — a named helper the engine hands work to, with its own brief.
+ * - `rule` — a file read only when the work touches the paths it targets
+ *   (`paths:` on Claude, `applyTo` on Copilot). Codex declares none.
  *
  * A CLI with no such notion simply declares no zone of that kind, and the
  * interface draws no group for it: Codex has skills and no agents, and a
  * heading over an empty list reads as a feature that is broken rather than
  * one that does not exist here.
  */
-export type InstructionKind = 'instruction' | 'skill' | 'agent'
+export type InstructionKind = 'instruction' | 'skill' | 'agent' | 'rule'
 
 /**
  * One declared zone, and what it holds.

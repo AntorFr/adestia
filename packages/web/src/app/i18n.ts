@@ -433,7 +433,7 @@ const FR: Readonly<Record<string, string>> = {
   'You already have a skill named %n, and this %k brings one of the same name. Two skills cannot share a name: rename yours to import.':
     'Vous avez déjà une skill nommée %n, et ce %k en apporte une du même nom. Deux skills ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
   'You already have a rule named %n, and this %k brings one of the same name. Two rules cannot share a name: rename yours to import.':
-    'Vous avez déjà une règle nommée %n, et ce %k en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
+    'Vous avez déjà une règle nommée %n, et ce %k en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer.',
   'plugin':
     'plugin',
   'component':
@@ -456,6 +456,16 @@ const FR: Readonly<Record<string, string>> = {
   'After the rename, this text will mean the imported skill.': 'Après le renommage, ce texte désignera la skill importée.',
   'Change the name there if it is yours you mean.': 'Changez-y le nom si c’est le vôtre que vous visez.',
   'Yours is now called %n.': 'Le vôtre s’appelle maintenant %n.',
+  'Yours (a rule) is now called %n.': 'La vôtre s’appelle maintenant %n.',
+  'You already have a rule named %n, and this one has the same name. Two rules cannot share a name: rename yours to import.': 'Vous avez déjà une règle nommée %n, et celle-ci porte le même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer.',
+  'Rename yours (a rule)…': 'Renommer la vôtre…',
+  'Rename your rule %n': 'Renommer votre règle %n',
+  'Rename your rule %n first.': 'Renommez d’abord votre règle %n.',
+  'After the rename, this text will mean the imported rule.': 'Après le renommage, ce texte désignera la règle importée.',
+  'applyTo written from paths': 'applyTo écrit depuis paths',
+  'paths written from applyTo': 'paths écrit depuis applyTo',
+  'Codex has no targeted rule: this rule is not put down.': 'Codex n’a pas de règle ciblée : cette règle n’est pas posée.',
+  'Read when the files they target are at hand.': 'Lues quand les fichiers qu’elles ciblent sont sous la main.',
   '%h already brings %n, in another version: remove %h first.': '%h apporte déjà %n, dans une autre version : retirez %h d’abord.',
   'Open %h': 'Ouvrir %h',
   'This component reaches too many files (over 1,000 or over 50 MB): it cannot be imported.': 'Ce composant atteint trop de fichiers (plus de 1 000 ou plus de 50 Mo) : il n’est pas importable.',

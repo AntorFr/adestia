@@ -56,11 +56,11 @@ It builds E-11 (redone: the three groups, **Importer**, the **⋯** menu with **
 - Read refusals (401/403) on E-41, E-42 and either group of E-11: the read's message without Retry, as E-11's open file; the rest of the screen stays.
 - Empty groups of E-11: « Les vôtres » — « Vous n'avez encore écrit aucune instruction. » with **+ Skill** and **+ Agent**; « Importés » — always « Aucun composant importé. « Importer » montre ce que proposent vos catalogues. » (with or without a catalogue; with none, E-41 opens on « Aucun catalogue »).
 - E-40 « Ce qu'il apporte à l'agent » is never empty: a skill, agent or instruction shows « Son texte »; a plugin whose form lists no member readable here shows « Ce plugin n'apporte rien que ce moteur sache lire. » and each member with its reason.
-- *Pin inconnu* on E-40: the line under the heading « Importé avant le suivi des versions : Adestia ne sait pas encore de quel état du dépôt il vient. Ses fichiers restent tels quels. ». *Partiel sur ce moteur*: the pill is the same on every engine; the reason is on each member, on E-40 and E-41: « non compatible avec Codex » (an agent on `codex-cli`), « Codex n'a pas de règle ciblée » (a rule on `codex-cli`), « Pas de zone de règles sur ce moteur » (a rule on `claude-code` or `copilot-cli` until `adestia-bibliotheque-regles`).
+- *Pin inconnu* on E-40: the line under the heading « Importé avant le suivi des versions : Adestia ne sait pas encore de quel état du dépôt il vient. Ses fichiers restent tels quels. ». *Partiel sur ce moteur*: the pill is the same on every engine; the reason is on each member, on E-40 and E-41: « non compatible avec Codex » (an agent on `codex-cli`), « Codex n'a pas de règle ciblée » (a rule on `codex-cli`); a driver with no rule zone at all would say « Pas de zone de règles sur ce moteur » (none of the three).
 - « Impossible de joindre le dépôt » on an E-42 row: shown when the **last fetch** of that catalogue in this server's run failed (listing its components in E-41; adding does not fetch) — `GET /api/library` gives `reachable: false` and the reason per catalogue, held in memory, not stored; a later successful fetch clears it. The row keeps **Retirer**.
 - E-9 Instructions tile, its count line: « Aucun composant importé » / « 1 composant importé » / « N composants importés ».
 - « Fournies par Adestia » is never empty on an instance (Adestia always delivers its own skills); were it empty, the group is not drawn. With a search active, an empty group reads « Rien ne correspond à « <texte> ». », never its empty text.
-- Name taken by a lone instruction: « Vous avez déjà votre propre <CLAUDE.md>, et ce catalogue en apporte un. Renommez ou retirez le vôtre pour importer. », **Importer** disabled. A rule never collides in this tranche (it does not land).
+- Name taken by a lone instruction: « Vous avez déjà votre propre <CLAUDE.md>, et ce catalogue en apporte un. Renommez ou retirez le vôtre pour importer. », **Importer** disabled. The owner's rule of the same name blocks a rule the same way, with the Notice and the rename sheet of « Renommer votre règle » below.
 - The member reason codes the server gives (`codex-incompatible`, `codex-no-targeted-rule`, `no-rule-zone`, `name-taken`) are turned into the texts above by the web, never shown raw.
 - E-40 « Ce qu'il apporte à l'agent » keeps the mockup's count line under the heading (« 1 agent · 20 skills ») **and** groups the members by kind with their count (« Skills · 20 »).
 
@@ -157,3 +157,33 @@ Matrix, the column « Calling agent » for E-41's rename: it renames by `instruc
 | (agent) | the agent renames (P-26 step 7, no screen: the conversation E-16) | B-52's « a tool for every button » covers **Renommer** (AD-56); a name taken comes back as the 409's text, which the agent says; an empty name is refused by the tool; under `ask` the confirmation card (E-17) asks first |
 
 Matrix row for the companion file page (E-40): every signed-in identity reads it; 401/403 is **refused** (message, row kept), never hidden; the calling agent reads the file directly.
+
+### The tranche `adestia-bibliotheque-regles` — what it adds to these screens
+
+It adds the rules where the engine lands them: on E-40 the **landing line** of every member, the rule members and the lone rules with their kind « Règle », the sheet « Renommer votre règle » in E-41, and the owner's rules in « Les vôtres » of E-11. Texts as shown (French; English in the locale files).
+
+**E-40, « Ce qu'il apporte à l'agent »**: under each member's name, its landing line in `--font-mono` `--text-xs` `--text-muted`, wrapping — the workspace-relative path where it landed (`.claude/rules/typescript.md`, `.github/instructions/typescript.instructions.md`, `.agents/skills/…`), or its reason in words as the plugin tranche writes them (« Codex n'a pas de règle ciblée », « non compatible avec Codex »), muted with `circle-slash`. A rule whose key was renamed adds « · applyTo écrit depuis paths » (« · paths écrit depuis applyTo »). Rules form their group « Règles · N » after skills and agents, and the counts line of the component (E-11 row, E-40 heading, E-41 row) adds them: « 1 skill · 1 règle ». A lone rule's page shows « Son texte » (read-only, as the plugin tranche's instruction) and its landing line under the heading.
+
+**E-41**: rule members in « Ce qu'il apporte » with their kind « Règle » and, on Codex, muted with their reason; a lone rule is a row of kind « Règle ». **Name taken by the owner's rule**: the Notice « Vous avez déjà une règle nommée <nom>, et ce plugin en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer. » (« … et celle-ci porte le même nom » for a lone rule), **Importer** disabled, **Renommer la vôtre…** opening the rename sheet of `adestia-bibliotheque-agent-compagnons` with the title « Renommer votre règle <nom> », the same field, mentions, states and texts (« Le vôtre » → « La vôtre s'appelle maintenant <nouveau> »); after it, **Importer** is enabled.
+
+**E-11, « Les vôtres »**: the owner's rules of the active engine's rule zone, cards of kind « Règle » that open their text (Save, as today); no **+ Règle**.
+
+**States of this tranche**
+| Given | Then |
+|---|---|
+| E-40 on `codex-cli`, a plugin with a rule | the rule muted « Codex n'a pas de règle ciblée », the pill *Partiel sur ce moteur* (plugin tranche) |
+| E-41, a lone rule on `codex-cli` | its row and detail say « Codex n'a pas de règle ciblée »; **Importer** stays enabled (nothing lands, the import is recorded) |
+| E-41, renaming the owner's rule fails / name taken / offline | the rename sheet's states (`adestia-bibliotheque-agent-compagnons`) |
+| a member path very long | the landing line wraps, never truncated |
+| phone | the landing line under the name, as on desk |
+| E-40 loading / read failure | one read for the page: the shared loading row under the back button; on failure the reason and **Réessayer** (as the plugin tranche's E-40, on its branch); rules have no state of their own |
+| a member without landing (a rule on `codex-cli`) | not a link: it has no landed file to open; its row shows the reason only |
+| a lone rule on `codex-cli`, imported | its row on E-11 carries *Partiel sur ce moteur*; its page shows, in place of « Son texte », « Codex n'a pas de règle ciblée : cette règle n'est pas posée. »; **Retirer** removes the record (nothing to delete) |
+| a rule without targeting | on Claude and Copilot it lands as written, its landing line without « · … écrit depuis … »; on Codex, like every rule, it does not land and shows « Codex n'a pas de règle ciblée » (Codex has no rule zone at all) |
+| « Les vôtres » on `codex-cli` | no rule card (no rule zone); with nothing else of the owner's, « Vous n'avez encore écrit aucune instruction. » with **+ Skill** and **+ Agent** (the plugin tranche's text) |
+| long names, many rules | every name and line wraps; « Règles · N » lists them all, the page scrolls |
+| offline | **Renommer la vôtre…** and **Importer** disabled, the E-32 banner being the reason |
+
+The agent renames the owner's rule with the same tool `instruction_rename` (AD-regles-4), shown as a tool call (E-17 under `ask`). The mockup is the epic's and draws no rule: the landing line, the rule's Notice and sheet, and the owner's rules in E-11 are judged on the texts above. The rename action is in the matrix of the companions tranche (« renommer le vôtre »), a rule included.
+
+**Components** (verdict of the design-system keeper, 2026-12-17: 7 elements, all existing, two with a gap closed here). The landing line is the `__line` of Pick row (tranche plugin) with the variant `--font-mono` and, for a reason, the icon `circle-slash`; the group « Règles · N » is the page's member group; a lone rule's page is the plugin tranche's « Son texte »; the name-taken Notice with its `__actions` Button (companions tranche); the rename sheet is `NameSheet` in rename mode (companions tranche), one word changed; the owner's rule card is `.adestia-filecard` with the kind icon `list-checks` (added to the closed list of icons, `docs/charte.md` § 2, with `circle-slash`); the kind chip « Règle » is `.adestia-state--kind`, already in the code (`settings-pages.css`), entered in the inventory with the plugin tranche's pills. The E-40 member row itself is the plugin tranche's to enter in the inventory.

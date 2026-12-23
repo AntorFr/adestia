@@ -12,18 +12,23 @@ const expected: Record<string, Record<string, string>> = {
   'claude-code': {
     '.claude/skills': 'https://code.claude.com/docs/en/skills',
     '.claude/agents': 'https://code.claude.com/docs/en/sub-agents',
+    '.claude/rules': 'https://code.claude.com/docs/en/memory',
   },
   'copilot-cli': {
     '.github/skills': 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-skills',
     '.github/agents': 'https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/invoke-custom-agents',
+    '.github/instructions': 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions',
   },
   'codex-cli': { '.agents/skills': 'https://developers.openai.com/codex/skills' },
 }
 
 describe('written zones cite their engine page and read date', () => {
   for (const [id, driver] of Object.entries(drivers)) {
-    it(`${id}: skills and agents zones written are each cited, with a page and a date`, () => {
-      const written = [driver.skillsPath?.(), driver.agentsPath?.()].filter((p): p is string => typeof p === 'string')
+    it(`${id}: skills, agents and rules zones written are each cited, with a page and a date`, () => {
+      const rules = (driver.instructionPaths?.() ?? [])
+        .filter((z): z is Exclude<typeof z, string> => typeof z !== 'string' && z.kind === 'rule')
+        .map((z) => z.path)
+      const written = [driver.skillsPath?.(), driver.agentsPath?.(), ...rules].filter((p): p is string => typeof p === 'string')
       expect(written.length).toBeGreaterThan(0)
       const sources = driver.zoneSources?.() ?? []
       for (const zone of written) {
@@ -36,6 +41,14 @@ describe('written zones cite their engine page and read date', () => {
       expect(Object.fromEntries(sources.map((s) => [s.path, s.page]))).toEqual(expected[id])
     })
   }
+
+  it('rule zones: claude-code and copilot-cli declare one and cite it; codex-cli declares none (AD-49)', () => {
+    const rules = (id: string) =>
+      (drivers[id]!.instructionPaths?.() ?? []).flatMap((z) => (typeof z !== 'string' && z.kind === 'rule' ? [z.path] : []))
+    expect(rules('claude-code')).toEqual(['.claude/rules'])
+    expect(rules('copilot-cli')).toEqual(['.github/instructions'])
+    expect(rules('codex-cli')).toEqual([])
+  })
 
   it('codex-cli: .codex/skills is read, never written, and carries no citation', () => {
     expect(drivers['codex-cli']!.skillsPath?.()).toBe('.agents/skills')

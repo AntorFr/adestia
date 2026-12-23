@@ -262,6 +262,11 @@ button.adestia-tree__row:hover, button.adestia-tree__row:focus-visible { backgro
 .adestia-nameprompt .adestia-notice { margin: var(--space-3) 0 0; }
 .adestia-filecard__name--path { font-family: var(--font-mono, monospace); font-size: var(--text-sm); font-weight: 500; overflow-wrap: anywhere; }
 
+/* The landing line of a member (E-40): where the file went, or why none did. */
+.adestia-landing { display: block; margin-top: var(--space-1); color: var(--text-muted); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: break-word; white-space: normal; text-align: left; }
+.adestia-landing__path { display: block; }
+.adestia-landing__note { display: block; font-family: inherit; }
+
 /* An imported card with its dependency row under it: the card's `height: 100%` would be the whole cell and push the
    row out below the cell, over the next group. The cell is a column; the card takes what the row leaves. */
 .adestia-filecards__imported { display: flex; flex-direction: column; min-width: 0; }

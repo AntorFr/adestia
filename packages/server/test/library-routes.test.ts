@@ -205,12 +205,12 @@ describe('listing and importing a plugin', () => {
     expect((await stored()).imports).toEqual([])
   })
 
-  it('imports the root CLAUDE.md and removes it again; the lone rule lands nowhere and says why', async () => {
+  it('imports the root CLAUDE.md and removes it again; the lone rule lands in the rules zone', async () => {
     await boot()
     await declare()
     const listed = await api('GET', '/api/library/catalogues/catalogue-test/components')
     const rule = listed.json.components.find((c: any) => c.kind === 'instruction' && c.members[0].originPath.endsWith('style.md'))
-    expect(rule.members[0].landing).toEqual({ reason: 'no-rule-zone' })
+    expect(rule.members[0].landing).toEqual({ path: '.claude/rules/style.md' })
 
     const name = listed.json.components.find((c: any) => c.kind === 'instruction' && c.members[0].originPath === 'CLAUDE.md').name
     const real = await api('PUT', `/api/library/components/catalogue-test/instruction/${encodeURIComponent(name)}`)

@@ -111,6 +111,70 @@ describe.each(CASES)('zones posées sur $id', (c) => {
   }, 60_000)
 })
 
+const REGLES = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/library/regles')
+const RULE_CASES: { id: string; driver: () => Driver; zones: string[]; rulePage?: string }[] = [
+  {
+    id: 'claude-code',
+    driver: () => new ClaudeCodeDriver({ query: (async function* () {}) as never } as never),
+    zones: ['.claude/rules', '.claude/skills'],
+    rulePage: 'https://code.claude.com/docs/en/memory',
+  },
+  {
+    id: 'copilot-cli',
+    driver: () => new CopilotDriver({ home: '/tmp/none' } as never),
+    zones: ['.github/instructions', '.github/skills'],
+    rulePage: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions',
+  },
+  { id: 'codex-cli', driver: () => new CodexDriver({ home: '/tmp/none' } as never), zones: ['.agents/skills'] },
+]
+
+describe.each(RULE_CASES)('zones de règles posées sur $id (style-ts)', (c) => {
+  it('la zone de règles où style-ts pose un fichier est citée : page du moteur et date de lecture ; Codex n’en pose aucune', async () => {
+    const workspace = join(root, 'workspace')
+    const data = join(root, 'data')
+    const repo = join(root, 'repo')
+    await mkdir(workspace, { recursive: true })
+    await mkdir(data, { recursive: true })
+    await cp(REGLES, repo, { recursive: true })
+    await git(repo, 'init', '-q', '-b', 'main')
+    await git(repo, 'add', '--force', '--', '.')
+    await git(repo, 'commit', '-q', '--no-gpg-sign', '-m', 'first')
+    const idle = join(root, 'idle.sh')
+    await writeFile(idle, '#!/bin/sh\nexec sleep 3600\n', { mode: 0o755 })
+    await writeFile(
+      join(root, 'adestia.config.yaml'),
+      `host: 127.0.0.1\nport: 0\ndataDir: ${data}\nworkspace:\n  root: ${workspace}\ndriver:\n  id: ${c.id}\n  command: ${idle}\n`,
+    )
+    instance = await start({ cwd: root, configPath: 'adestia.config.yaml', log: () => undefined })
+    const call = (method: string, path: string, body?: unknown) =>
+      fetch(new URL(path, instance!.url), {
+        method,
+        headers: body === undefined ? {} : { 'content-type': 'application/json' },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      })
+    expect((await call('POST', '/api/instruction-catalogues', { repo, ref: 'main', id: 'regles' })).status).toBe(201)
+    expect((await call('PUT', '/api/library/components/regles/plugin/style-ts')).status).toBe(201)
+
+    const landed = new Set(
+      (await walk(workspace))
+        .filter((f) => /^\.(claude|github|agents|codex)\//.test(f))
+        .map((f) => f.split('/').slice(0, 2).join('/')),
+    )
+    expect([...landed].sort()).toEqual(c.zones)
+
+    const sources = c.driver().zoneSources?.() ?? []
+    for (const zone of landed) {
+      const cite = sources.find((s) => s.path === zone)
+      expect(cite, `zone posée ${zone} sans citation`).toBeDefined()
+      expect(cite!.read).toMatch(/^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/)
+      expect(cite!.page).toMatch(/^https:\/\//)
+      expect(cite!.page).not.toMatch(/\d+\.\d+\.\d+/)
+    }
+    if (c.rulePage !== undefined) expect(sources.find((s) => /rules|instructions$/.test(s.path))?.page).toBe(c.rulePage)
+    else expect(sources.some((s) => /rules|instructions$/.test(s.path))).toBe(false)
+  }, 60_000)
+})
+
 describe('image sans moteur', () => {
   it('le Dockerfile dit que le moteur n’est pas dans l’image et n’installe aucun paquet de moteur', async () => {
     const text = await readFile(DOCKERFILE, 'utf8')

@@ -4,7 +4,7 @@
  */
 
 /** When the engine reads a file — which is the same question as what it is. */
-export type Kind = 'instruction' | 'skill' | 'agent'
+export type Kind = 'instruction' | 'skill' | 'agent' | 'rule'
 
 export interface InstructionFile {
   readonly path: string
@@ -38,7 +38,7 @@ export interface InstructionPath {
  * The order the groups are drawn in, which is the order of decreasing weight:
  * what is always read, then what may be read, then what another agent reads.
  */
-export const KINDS: readonly Kind[] = ['instruction', 'skill', 'agent']
+export const KINDS: readonly Kind[] = ['instruction', 'skill', 'agent', 'rule']
 
 /**
  * What each group is called, and the one line that says when it is read.
@@ -59,6 +59,10 @@ export const GROUPS: Readonly<Record<Kind, { readonly title: string; readonly le
     title: 'Agents',
     lede: 'A named helper the agent hands a job to, working from its own brief.',
   },
+  rule: {
+    title: 'Rules',
+    lede: 'Read when the files they target are at hand.',
+  },
 }
 
 /**
@@ -70,11 +74,14 @@ export const GROUPS: Readonly<Record<Kind, { readonly title: string; readonly le
  * and "Nouveau skill" forces a gender onto a borrowed one. `+ Skill` sidesteps
  * both and reads the same in either language.
  */
-export const NEW: Readonly<Record<Kind, { readonly label: string; readonly ask: string }>> = {
+export const NEW: Readonly<Record<Exclude<Kind, 'rule'>, { readonly label: string; readonly ask: string }>> = {
   instruction: { label: 'Instruction', ask: 'What is this instruction about?' },
   skill: { label: 'Skill', ask: 'What is this skill for?' },
   agent: { label: 'Agent', ask: 'What is this agent for?' },
 }
+
+/** A rule is never created from the screen (it is read and renamed, not written here). */
+export const creatable = (kind: Kind): kind is Exclude<Kind, 'rule'> => kind !== 'rule'
 
 export const kindOf = (file: InstructionFile): Kind => file.kind ?? 'instruction'
 
@@ -140,7 +147,7 @@ export function size(bytes: number): string {
  * no such contract and gets none: it is read whole, every turn.
  */
 export function seedFor(kind: Kind, id: string, name: string): string {
-  if (kind === 'instruction') return `# ${name}\n\n`
+  if (kind === 'instruction' || kind === 'rule') return `# ${name}\n\n`
   return `---\nname: ${id}\ndescription: ${name}\n---\n\n# ${name}\n\n`
 }
 

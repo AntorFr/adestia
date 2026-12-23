@@ -6,7 +6,7 @@ import { Icon } from '../Icon.js'
 import { Disclosure, Loading } from '../ui/index.js'
 import { ReadFailure } from '../ui/ReadFailure.js'
 import { useRequest } from '../useRequest.js'
-import { KIND_ICON, componentUrl, countsLine, pillOf, rowCounts, type ImportRow, type Ref, type TreeNode } from './model.js'
+import { KIND_ICON, componentUrl, countsLine, pillOf, rowCounts, shownKind, type ImportRow, type Ref, type TreeNode } from './model.js'
 import { KindChip, Pill } from './Pill.js'
 import { Tree } from './TreeRow.js'
 
@@ -34,6 +34,7 @@ function Unfolded({ row, tree, t }: { readonly row: ImportRow; readonly tree: No
 export function ImportedRow({ row, onOpen, tree, t }: ImportedRowProps) {
   const [unfolded, setUnfolded] = useState(false)
   const counts = countsLine(rowCounts(row), t)
+  const kind = shownKind(row.kind, row.lock)
   const deps = row.dependencies
   const about = [row.description, row.mark === 'auto' && row.cameWith ? t('came with %x').replace('%x', row.cameWith.name) : '']
     .filter((part) => part !== '')
@@ -42,14 +43,14 @@ export function ImportedRow({ row, onOpen, tree, t }: ImportedRowProps) {
     <li className="adestia-filecards__imported">
       <button type="button" className="adestia-filecard adestia-filecard--imported" onClick={() => onOpen(row)}>
         <span className="adestia-filecard__head">
-          <Icon name={KIND_ICON[row.kind] ?? 'package'} />
+          <Icon name={KIND_ICON[kind] ?? 'package'} />
           <span className="adestia-filecard__name">{row.name}</span>
           <Pill pill={pillOf(row)} t={t} />
         </span>
         {about !== '' && <span className="adestia-filecard__about">{about}</span>}
         {counts !== '' && <span className="adestia-filecard__counts">{counts}</span>}
         <span className="adestia-filecard__foot">
-          <KindChip kind={row.kind} t={t} />
+          <KindChip kind={kind} t={t} />
           <span className="adestia-filecard__source">{row.catalogue}</span>
         </span>
       </button>

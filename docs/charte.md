@@ -77,7 +77,7 @@
   key-round, lock, users, check, circle-alert, triangle-alert, info, wifi-off, refresh-cw,
   copy, external-link, loader-circle, list, paperclip, panel-right-open, archive,
   chevron-down, square, arrow-up, clock, pen-line, folder-open, file-question, search-x,
-  grip-vertical, eye, code, archive-restore (`adestia-desarchiver-conversation`: the Unarchive button of E-16's archived view; Lucide path). The chat and pages additions share the same sprite. The shell's settings and entry screens carry no emoji
+  grip-vertical, eye, code, archive-restore (Unarchive button, E-16), list-checks (kind « Règle »), circle-slash (member without landing). The chat and pages additions share the same sprite. The shell's settings and entry screens carry no emoji
   or Unicode glyph on a control any more. The chat rail uses this sprite for its
   header, tab/list tools, tool traces, MCP close, composer, permission and signature
   controls. Home and editor controls use the sprite too. The manifest `ic:` glyphs (`glyphs.ts`) and a plugin's declared
@@ -161,7 +161,7 @@ classes and the contract in `skills/plugin-author`.
 | State pill | `.adestia-state`, `--done`, `--next`, `--late`, `--planned`, `--high`, `--medium`, `--low` | `plugins/project-management/web/blocks.js` | E-31. Mono `--text-xs` pill, `--radius-pill`; a word AND an icon, never the tint alone. Next = accent quiet; late = dashed `--text-muted` outline; High = `--danger-text`; Medium neutral; Low and done plain. Never amber: amber is only the owner's *Amber*. |
 | Figure tile | `.adestia-figure`, `__value`, `__label`, `__caption`, in `.adestia-figures__row` | `plugins/project-management/web/blocks.js` | E-31 `progress`. A `--text-2xl` number over a muted label and caption on `--surface-raised`, `--radius-lg`; three tiles in a row that fold to one column by a container query (20rem of the block), not by the viewport, since the canvas narrows when the chat opens. |
 | Meter | `.adestia-meter`, `__fill` | `plugins/project-management/web/blocks.js` | E-31 `progress` (inside the Progress tile) and `progress{view=bar}`. A 10 px bar, `--surface-sunken`, `--accent` fill, `role="progressbar"` with its value in words (« 5 of 8 sub-pages done »). No danger variant. |
-| Library components | Action menu, Disclosure row, Pick row, Catalogue row, Command block (`app/ui/ActionMenu.tsx`, `app/ui/Disclosure.tsx`, `app/library/PickRow.tsx`, `app/library/CatalogueRow.tsx`, `app/library/Programs.tsx`) | — | `docs/charte-bibliotheque.md`. |
+| Library components | Action menu, Disclosure row, Pick row, Catalogue row (`app/ui/ActionMenu.tsx`, `app/ui/Disclosure.tsx`, `app/library/PickRow.tsx`, `app/library/CatalogueRow.tsx`) | — | Specs in `docs/charte-bibliotheque.md` (`adestia-bibliotheque`). |
 | Focus ring | one global `:focus-visible` rule in `tokens.css` | — | `outline: 2px solid var(--accent-text); outline-offset: 2px`. `outline: none` stays only where the same rule paints a visible replacement (a 2 px `box-shadow` ring). Mouse clicks show nothing. |
 
 ## 5. Thresholds

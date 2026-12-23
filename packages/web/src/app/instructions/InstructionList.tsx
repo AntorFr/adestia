@@ -15,6 +15,7 @@ import { fold as foldText, type ImportRow, type Ref } from '../library/model.js'
 import { ActionMenu, Button, Disclosure, EmptyState } from '../ui/index.js'
 import {
   KINDS,
+  creatable,
   NEW,
   kindOf,
   matches,
@@ -29,6 +30,7 @@ const KIND_ICON: Readonly<Record<Kind, IconName>> = {
   instruction: 'file-text',
   skill: 'sparkles',
   agent: 'bot',
+  rule: 'list-checks',
 }
 
 export interface InstructionListProps {
@@ -98,7 +100,7 @@ function Tools({ places, offline, onStart, onCreate, t }: Pick<InstructionListPr
    * listing skills before agents.
    */
   const folders = places
-    .filter((place) => place.kind === 'folder')
+    .filter((place) => place.kind === 'folder' && creatable(place.holds ?? 'instruction'))
     .slice()
     .sort((a, b) => KINDS.indexOf(a.holds ?? 'instruction') - KINDS.indexOf(b.holds ?? 'instruction'))
   return (
@@ -114,6 +116,7 @@ function Tools({ places, offline, onStart, onCreate, t }: Pick<InstructionListPr
         ))}
       {folders.map((place) => {
         const holds = place.holds ?? 'instruction'
+        if (!creatable(holds)) return null
         // Codex declares TWO skill folders: the path joins the label when, and
         // only when, it is what tells them apart. In ONE string rather than a
         // styled span beside it: a name split across elements is read back

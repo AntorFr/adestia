@@ -1,5 +1,5 @@
 /**
- * The owner's rename of one of his own agents or skills (AD-compagnons-3).
+ * The owner's rename of one of his own agents, skills or rules (AD-compagnons-3).
  *
  * An import never renames the imported component, so when a name is taken the
  * owner renames HIS file instead. That moves the file (a skill: its folder)
@@ -48,7 +48,7 @@ function slugOf(name: string): string {
 }
 
 interface Target {
-  readonly kind: 'agent' | 'skill'
+  readonly kind: 'agent' | 'skill' | 'rule'
   /** Absolute file the request named. */
   readonly file: string
   /** What moves: the file itself, or a skill's folder. */
@@ -69,8 +69,8 @@ function targetOf(context: InstructionRenameContext, requested: string): Target 
   const file = safeInstructionPath(context.workspaceRoot, context.zones, requested)
   if (!file) return answer(400, { error: 'not an instruction path' })
   const kind = instructionKindOf(context.workspaceRoot, context.zones, file)
-  if (kind !== 'agent' && kind !== 'skill') {
-    return answer(400, { error: 'only an agent or a skill can be renamed' })
+  if (kind !== 'agent' && kind !== 'skill' && kind !== 'rule') {
+    return answer(400, { error: 'only an agent, a skill or a rule can be renamed' })
   }
   const zone = context.zones
     .filter((candidate) => candidate.kind === kind)
@@ -92,7 +92,7 @@ function targetOf(context: InstructionRenameContext, requested: string): Target 
   const suffix = (zone.entry ?? '<name>.md').replace('<name>', '')
   const base = inside[0] ?? ''
   if (inside.length !== 1 || !base.endsWith(suffix) || base.length === suffix.length) {
-    return answer(400, { error: 'not an agent file of this zone' })
+    return answer(400, { error: `not ${kind === 'rule' ? 'a rule' : 'an agent'} file of this zone` })
   }
   return { kind, file, moved: file, zone, name: base.slice(0, -suffix.length), suffix }
 }
@@ -184,7 +184,8 @@ export async function renameInstruction(
   const original = await readFile(target.file, 'utf8')
   await rename(target.moved, moved)
   const landed = target.kind === 'skill' ? join(moved, basename(target.file)) : moved
-  const updated = withName(original, name)
+  // A rule has no `name` in its front matter: no byte of it changes (AD-regles-4).
+  const updated = target.kind === 'rule' ? original : withName(original, name)
   if (updated !== original) {
     try {
       await writeFile(landed, updated, 'utf8')
