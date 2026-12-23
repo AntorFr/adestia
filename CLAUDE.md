@@ -1,8 +1,8 @@
 # Working on Adestia
 
 Conventions for anyone — person or agent — writing code in this repository.
-`DESIGN.md` records why the product is shaped the way it is; this file records
-how work gets done to it.
+`docs/systemes/` records what the product is and why it is shaped so, subsystem by subsystem
+(`docs/adr/` holds the decisions); this file records how work gets done to it.
 
 ## Code and commands
 
@@ -10,9 +10,9 @@ npm workspaces: `packages/content` owns the markdown grammar; `packages/drivers`
 owns the engine contract and adapters; `packages/schemas` owns extension and wire
 contracts; `packages/server` owns boot, HTTP and turns; `packages/web` owns the
 React shell, editor and runtime plugin loader. `ARCHITECTURE.md` is the module
-map; `docs/parcours.md` and `docs/ecrans.md` describe the built journeys and screens.
+map; the pages of `docs/systemes/` describe the built journeys and screens.
 Current defects and unfinished work live in `.agent/status.md`; release history
-lives in `CHANGELOG.md`, design reasons in `DESIGN.md`.
+lives in `CHANGELOG.md`, design reasons in `docs/adr/`.
 
 After `npm ci`, from the repository root:
 
@@ -34,7 +34,7 @@ Four levels, same test names, one `resultats.xml` format:
 
 `<base>` is a commit, the feature's fork point from `main` (`git merge-base origin/main HEAD`); the chain passes it as `{base}`. `ecrans` is what a pod plays for its screens (the local level is played apart: `scripts/suite-locale.sh`), `fiche` is the proof of a feature, the suite is the epic's end; the changed files are `git diff <base> HEAD`,
 read against the map `scripts/ecrans.json`. `node scripts/niveaux.mjs --lister ecrans|fiche <base>` prints what
-a level would play and plays nothing (no `npm ci` needed: the script reads imports with its own scanner); `node scripts/niveaux.mjs --liste ecrans <base>` prints only the screen-test files `ecrans` would play, one per line; `--fichiers-ecran` prints every screen-test file (the rule `suite-locale.sh` uses: a file citing `playwright`, `chromium` or `launch.mjs`, or using `launch`/`open`/`newBrowser` from `./charte-browser`); `--verifier` checks the map; `--socle <base>` prints every test file the change can reach (`socle_liste`), which `scripts/jouer.sh <list>` (`jouer`) plays alone: typecheck, build, those files, `1..0` on an empty list. `scripts/rejouer.sh "<name>"…` replays only
+a level would play and plays nothing (no `npm ci` needed: the script reads imports with its own scanner); `node scripts/niveaux.mjs --liste ecrans <base>` prints only the screen-test files `ecrans` would play, one per line; `--fichiers-ecran` prints every screen-test file (the rule `suite-locale.sh` uses: a file citing `playwright`, `chromium` or `launch.mjs`, or using `launch`/`open`/`newBrowser` from `./charte-browser`); `--verifier` checks the map; `--socle <base>` prints every test file the change can reach (`socle_liste`), which `scripts/jouer.sh <list>` (`jouer`) plays alone: typecheck, build, those files, `1..0` on an empty list. `node scripts/tests-fichiers.mjs "<name>"…` prints `name<TAB>file` for each test file holding a named test (`fichiers`; no install); `scripts/rejouer.sh "<name>"…` replays only
 named tests (JUnit names, quoted if spaced), each with its whole file, and fails on a name that matches no test.
 `.sdlc.yaml` declares the install once (`tests.installation: npm ci`, played by the chain before `ecrans:` and `rejouer:`, which no longer start with it; `rejouer.sh` assumes it is done) and the selection tooling (`tests.outillage`, read from `origin/main`).
 The tag's check accepts only a `tests-complets` status whose description begins with « niveau » (`success niveau suite · …`); a bare `success` is refused.

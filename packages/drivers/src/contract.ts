@@ -472,13 +472,15 @@ export interface TurnRequest {
  * - `skill` — read only when the task matches its description. A folder of
  *   them costs nothing until one fits.
  * - `agent` — a named helper the engine hands work to, with its own brief.
+ * - `rule` — a file read only when the work touches the paths it targets
+ *   (`paths:` on Claude, `applyTo` on Copilot). Codex declares none.
  *
  * A CLI with no such notion simply declares no zone of that kind, and the
  * interface draws no group for it: Codex has skills and no agents, and a
  * heading over an empty list reads as a feature that is broken rather than
  * one that does not exist here.
  */
-export type InstructionKind = 'instruction' | 'skill' | 'agent'
+export type InstructionKind = 'instruction' | 'skill' | 'agent' | 'rule'
 
 /**
  * One declared zone, and what it holds.
@@ -572,6 +574,13 @@ export interface Driver {
    * for why the kind is said here rather than read off the folder's name.
    */
   instructionPaths?(): readonly (string | InstructionZone)[]
+  /**
+   * The documentation page that names each skill or agent zone this driver
+   * WRITES, and the day it was read (AD-49). The image pins no engine, so the
+   * page's date is the version a decision can rely on. A zone that is only
+   * read (`.codex/skills`) has no entry.
+   */
+  zoneSources?(): readonly { readonly path: string; readonly page: string; readonly read: string }[]
   /**
    * Environment merged UNDER the turn's own env at the single spawn site.
    * The core owns the secrets; the driver only says how to hand them over.

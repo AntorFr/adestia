@@ -205,9 +205,24 @@ export class CodexDriver implements Driver {
     return { CODEX_HOME: this.#home }
   }
 
-  /** Codex reads workspace skills from here — measured against 0.154.0. */
+  /**
+   * Source of each skill or agent zone written (AD-49): the engine's page and
+   * the date it was read. Only written zones cite.
+   */
+  zoneSources(): readonly { readonly path: string; readonly page: string; readonly read: string }[] {
+    return [
+      { path: '.agents/skills', page: 'https://developers.openai.com/codex/skills', read: '2026-12-18' },
+    ]
+  }
+
+  /**
+   * Codex reads workspace skills from `.agents/skills` (AD-49, AD-plugin-6).
+   * `.codex/skills` stays readable — and listed — for what is already there,
+   * but nothing is written in it any more; the page cited in `zoneSources` is the
+   * authority (no engine is run). `.codex/skills` is read, not written: no source.
+   */
   skillsPath(): string {
-    return '.codex/skills'
+    return '.agents/skills'
   }
 
   /**

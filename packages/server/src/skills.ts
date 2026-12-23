@@ -488,6 +488,30 @@ export async function deliverSkills(
 }
 
 /**
+ * Withdraws the managed skills an engine no longer reads from this folder.
+ *
+ * Codex moved to `.agents/skills` (AD-plugin-6): the copies Adestia delivered in
+ * `.codex/skills` are swept, and `deliverSkills` writes them again where the
+ * engine looks. Same ownership rule as everywhere: only a folder whose
+ * `SKILL.md` carries the marker, and never one a catalogue import landed.
+ */
+export async function sweepManagedSkills(
+  skillsRoot: string,
+  keep: ReadonlySet<string> = new Set(),
+): Promise<number> {
+  const root = resolve(skillsRoot)
+  let removed = 0
+  for (const entry of await readdir(root, { withFileTypes: true }).catch(() => [])) {
+    if (!entry.isDirectory() || keep.has(join(root, entry.name))) continue
+    const existing = await readFile(join(root, entry.name, 'SKILL.md'), 'utf8').catch(() => '')
+    if (!existing.includes(MANAGED_MARKER)) continue
+    await rm(join(root, entry.name), { recursive: true })
+    removed += 1
+  }
+  return removed
+}
+
+/**
  * Writes plugin subagents into the CLI's own agents directory.
  *
  * The same ownership rule as skills, one level flatter: an agent is a file,

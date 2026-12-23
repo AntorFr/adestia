@@ -1,0 +1,9 @@
+interface:
+  display_name: "Outil de documentation"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "docs-search"
+      description: "Recherche dans la documentation"
+      transport: "streamable_http"
+      url: "https://docs.example.test/mcp"

@@ -1,6 +1,6 @@
-// Feature-level tests of B-2 and B-3 (docs/parcours.md, P-15), written from the
+// Feature-level tests of B-2 and B-3 (docs/systemes/outillage.md, P-15), written from the
 // need: a developer launches Adestia with no docker and captures EVERY screen
-// (E-1 .. E-31 of docs/ecrans.md) in light and dark, at desk and phone width,
+// (E-1 .. E-31 of docs/systemes/plugins/ecrans.md) in light and dark, at desk and phone width,
 // for the default skin and for `--skin skippy`. Everything goes through the
 // commands a developer types (`node bench/launch.mjs`, `node bench/sweep.mjs`);
 // the browser is the one of the environment, as in the need. Expected values
@@ -32,7 +32,7 @@ const ready = built && hasPlaywright
 
 afterAll(cleanTmp)
 
-// A full sweep is 124 captures. Measured on ONE core (`taskset -c 0`) it takes
+// A full sweep is 132 captures (33 screens). Measured on ONE core (`taskset -c 0`) it takes
 // ~280-295 s, and a busy pod is slower still, so a ceiling near 420 s killed it
 // mid-run. The ceiling only guards against a hang: a slow screen may now cost
 // two waits of 60 s (APPEAR_MS, one retry), so it is six times the one-core
@@ -107,18 +107,20 @@ describe.skipIf(!ready)('B-3 · the sweep captures every screen, both themes, bo
   let skippy: Shot[] = []
   const results: Record<string, Awaited<ReturnType<typeof run>>> = {}
 
-  it('default skin: exits 0 and says 124/124', async () => {
+  it('default skin: exits 0 and says 132/132', async () => {
     out = await tmpDir('sweep-ensemble-')
     results.default = await run(['--out', out], FULL_SWEEP_KILL_MS)
     expect(results.default.status, said(results.default)).toBe(0)
-    expect(results.default.stdout).toContain('124/124')
+    expect(results.default.stdout).toContain('132/132')
     expect(results.default.stderr).not.toContain('FAIL')
     def = readShots(join(out, 'default'))
   }, FULL_SWEEP_TEST_MS)
 
-  it('default skin: 124 files, E-1 to E-31 each in light and dark at desk and phone', () => {
-    expect(def).toHaveLength(124)
-    for (let n = 1; n <= 31; n++) {
+  it('default skin: 132 files, E-1 to E-31 without E-12, plus E-40, E-41 and E-42, each in light and dark at desk and phone', () => {
+    expect(def).toHaveLength(132)
+    // E-12 (the catalogue pop-in) is gone; the library adds E-40, E-41 and E-42
+    expect(def.some((s) => s.screen === 12)).toBe(false)
+    for (const n of [...Array.from({ length: 31 }, (_, i) => i + 1).filter((n) => n !== 12), 40, 41, 42]) {
       const mine = def.filter((s) => s.screen === n)
       expect(mine.map((s) => `${s.theme}-${s.size}`).sort(), `E-${n}`).toEqual([
         'dark-desk',
@@ -141,7 +143,7 @@ describe.skipIf(!ready)('B-3 · the sweep captures every screen, both themes, bo
 
   it('default skin: no capture is a blank page, and dark differs from light, phone from desk', () => {
     for (const s of def) expect(s.bytes, s.file).toBeGreaterThan(8_000)
-    for (let n = 1; n <= 31; n++) {
+    for (const n of [...Array.from({ length: 31 }, (_, i) => i + 1).filter((n) => n !== 12), 40, 41, 42]) {
       for (const size of ['desk', 'phone']) {
         // E-30 desk: the fake camera stream fills the whole viewport, so the theme is not visible
         // there and two frames may coincide by chance; the proof of that screen is its selector.
@@ -163,12 +165,12 @@ describe.skipIf(!ready)('B-3 · the sweep captures every screen, both themes, bo
     }
   })
 
-  it('--skin skippy: exits 0, 124/124, under skippy/, and E-2 and E-16 are not the default skin', async () => {
+  it('--skin skippy: exits 0, 132/132, under skippy/, and E-2 and E-16 are not the default skin', async () => {
     results.skippy = await run(['--skin', 'skippy', '--out', out], FULL_SWEEP_KILL_MS)
     expect(results.skippy.status, said(results.skippy)).toBe(0)
-    expect(results.skippy.stdout).toContain('124/124')
+    expect(results.skippy.stdout).toContain('132/132')
     skippy = readShots(join(out, 'skippy'))
-    expect(skippy).toHaveLength(124)
+    expect(skippy).toHaveLength(132)
     for (const n of [2, 16]) {
       for (const theme of ['light', 'dark']) {
         for (const size of ['desk', 'phone']) {

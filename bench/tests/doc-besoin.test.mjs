@@ -1,6 +1,6 @@
 /**
  * The documentation need (B-4, B-5, P-15, AD-6) checked on the repository's files, from the
- * feature's exit criterion and docs/parcours.md. No server: the product here is the text.
+ * feature's exit criterion and the subsystem pages of docs/systemes/. No server: the product here is the text.
  *
  *   node --test bench/tests/doc-besoin.test.mjs
  *
@@ -25,6 +25,7 @@ const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8'
 const read = (p) => readFileSync(join(root, p), 'utf8')
 const tracked = git('ls-files').split('\n').filter(Boolean).filter((f) => existsSync(join(root, f)))
 const markdown = tracked.filter((f) => f.endsWith('.md'))
+const systemPages = markdown.filter((f) => /^docs\/systemes\/[^/]+\.md$/.test(f))
 
 const cmp = compare
 // Only the tags in HEAD's history: a tag laid on an unmerged epic's branch is not on main's
@@ -85,43 +86,11 @@ describe('B-4 — stale phrases and delivery state are gone', () => {
       assert.equal(out, '')
     })
   }
-
-  test('DESIGN.md has no built / not built section, no spikes section, no "unless marked" header', () => {
-    const design = read('DESIGN.md')
-    const heads = design.split('\n').filter((l) => /^#+ /.test(l))
-    assert.deepEqual(heads.filter((h) => /built|spikes/i.test(h)), [])
-    assert.doesNotMatch(design.slice(0, design.indexOf('\n## Decision log')), /not built|unless marked/i)
-  })
-
-  test('DESIGN.md decision log is in one order, oldest first', () => {
-    const design = read('DESIGN.md')
-    const log = design.slice(design.indexOf('\n## Decision log'))
-    const dates = [...log.matchAll(/^\*\*(20\d\d-\d\d-\d\d)/gm)].map((m) => m[1])
-    assert.ok(dates.length > 30, `${dates.length} dated entries`)
-    assert.deepEqual(dates, [...dates].sort())
-  })
 })
 
-describe('B-4 — every Q-n and R-n is closed or kept with its reason', () => {
-  test('docs/ecrans.md: each of the 23 Q-n carries **closed** or **kept: <reason>**', () => {
-    const text = read('docs/ecrans.md')
-    const start = text.search(/^\d+\. \*\*Q-1 /m)
-    assert.ok(start > 0, 'Q-1 not found')
-    const blocks = text.slice(start).split(/^(?=\d+\. \*\*Q-\d+ )/m)
-    const bad = []
-    const seen = []
-    for (const block of blocks) {
-      const id = /^\d+\. \*\*(Q-\d+)/.exec(block)?.[1]
-      if (!id) continue
-      seen.push(id)
-      if (!/\*\*closed\*\*|\*\*kept: ?[^*\s][^*]*\*\*|\bkept: \S+/.test(block)) bad.push(id)
-    }
-    assert.equal(seen.length, 23)
-    assert.deepEqual(bad, [])
-  })
-
-  test('ARCHITECTURE.md: each of the 15 R-n has an Outcome that closes or keeps it with a reason', () => {
-    const rows = read('ARCHITECTURE.md').split('\n').filter((l) => /^\| R-\d+ \|/.test(l))
+describe('B-4 — every R-n is closed or kept with its reason', () => {
+  test('docs/systemes/socle/qualite.md: each of the 15 R-n has a State that closes or keeps it with a reason', () => {
+    const rows = read('docs/systemes/socle/qualite.md').split('\n').filter((l) => /^\| R-\d+ \|/.test(l))
     assert.equal(rows.length, 15)
     const bad = rows.filter((row) => {
       const outcome = row.split('|').slice(1, -1).at(-1).trim()
@@ -176,9 +145,9 @@ describe('B-4 — what README, CLAUDE.md and the docs name exists', () => {
     assert.deepEqual(missing, [])
   })
 
-  test('every `bench/...` or `scripts/...` file named in README.md, CLAUDE.md, parcours and bench/README exists', () => {
+  test('every `bench/...` or `scripts/...` file named in README.md, CLAUDE.md, the subsystem pages and bench/README exists', () => {
     const missing = []
-    for (const f of ['README.md', 'CLAUDE.md', 'docs/parcours.md', 'bench/README.md']) {
+    for (const f of ['README.md', 'CLAUDE.md', ...systemPages, 'bench/README.md']) {
       for (const m of read(f).matchAll(/(?<![\w/.-])((?:bench|scripts)\/[\w./-]*\w\.(?:mjs|json|js|sh|md|yaml)(?![\w]))/g)) {
         if (m[1].includes('my-change')) continue // the README's placeholder name
         if (!existsSync(join(root, m[1]))) missing.push(`${f}: ${m[1]}`)
@@ -212,7 +181,7 @@ describe('B-4 — what README, CLAUDE.md and the docs name exists', () => {
   test('the number of skins the docs state is the number of skins there are', () => {
     const skins = readdirSync(join(root, 'skins'), { withFileTypes: true }).filter((d) => d.isDirectory()).length
     assert.equal(skins, 4)
-    assert.match(read('docs/parcours.md') + read('README.md'), /\b(four|4) (bundled )?skins\b/i)
+    assert.match(read('docs/systemes/socle.md') + read('README.md'), /\b(four|4) (bundled )?skins\b/i)
   })
 
   test('no doc calls workspace/ unignored while .gitignore ignores it', () => {
@@ -226,13 +195,13 @@ describe('B-4 — what README, CLAUDE.md and the docs name exists', () => {
     assert.deepEqual(wrong, [])
   })
 
-  test('ARCHITECTURE.md does not call the link and var(--x) checks uncommitted: the test file is committed', () => {
+  test('docs/systemes/outillage.md does not call the link and var(--x) checks uncommitted: the test file is committed', () => {
     assert.ok(tracked.includes('bench/tests/doc-besoin.test.mjs'))
     const wrong = []
-    read('ARCHITECTURE.md').split('\n').forEach((l, i) => {
+    read('docs/systemes/outillage.md').split('\n').forEach((l, i) => {
       if (/(link|var\(--)/i.test(l) && /(uncommitted|not committed|isn't committed|not in the repository|not checked in)/i.test(l)) wrong.push(`${i + 1}`)
     })
     assert.deepEqual(wrong, [])
-    assert.ok(read('ARCHITECTURE.md').includes('bench/tests/doc-besoin.test.mjs'))
+    assert.ok(read('docs/systemes/outillage.md').includes('bench/tests/doc-besoin.test.mjs'))
   })
 })

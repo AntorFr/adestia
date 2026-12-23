@@ -292,7 +292,7 @@ describe(':::list', () => {
     // Dérivées, jamais déclarées : ce produit n'a pas d'annuaire, et demander
     // à une page d'écrire les initiales à côté du nom, c'est lui demander de
     // tenir deux choses en accord.
-    expect(plates).toEqual(['AB', 'N'])
+    expect(plates).toEqual(['AG', 'N'])
     expect(screen.getByText('Antor Gram')).toBeTruthy()
     expect(screen.getByText('· arbitrage')).toBeTruthy()
   })

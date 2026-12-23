@@ -45,9 +45,12 @@
 
 import { useCallback, useState } from 'react'
 
-import { CataloguePopin } from './CataloguePopin'
 import { EmptyState, Loading } from './ui/index.js'
 import { ReadFailure } from './ui/ReadFailure.js'
+import { Catalogues } from './library/Catalogues'
+import { ImportSheet } from './library/ImportSheet'
+import { componentAddress, type ImportRow } from './library/model'
+import { useOverview } from './library/useLibrary'
 import { InstructionEditor } from './instructions/InstructionEditor'
 import { InstructionList } from './instructions/InstructionList'
 import { NamePrompt } from './instructions/NamePrompt'
@@ -64,6 +67,10 @@ export interface InstructionsProps {
   readonly fetchImpl?: typeof fetch
   readonly t?: (key: string) => string
   readonly locale?: string
+  /** The E-32 banner is up: every button that writes is disabled. */
+  readonly offline?: boolean
+  /** Opens a component's page (E-40); by default the address changes. */
+  readonly onOpenComponent?: (row: ImportRow) => void
 }
 
 /** A folder asked for a new one, and which kind it holds: the name is still to come. */
@@ -72,8 +79,23 @@ interface Naming {
   readonly holds: Kind
 }
 
-export function Instructions({ open, onOpen, fetchImpl = fetch, t = (key) => key, locale }: InstructionsProps) {
-  const { files, places, supported, read, retry, reload, announce } = useInstructionList(fetchImpl, t)
+export function Instructions({
+  open,
+  onOpen,
+  fetchImpl = fetch,
+  t = (key) => key,
+  locale,
+  offline = false,
+  onOpenComponent = (row) => {
+    location.hash = componentAddress(row.catalogue, row.kind, row.name)
+  },
+}: InstructionsProps) {
+  const { files, places, supported, read, retry, announce } = useInstructionList(fetchImpl, t)
+  const library = useOverview(fetchImpl, t, open === undefined)
+  const [importing, setImporting] = useState(false)
+  const [managing, setManaging] = useState(false)
+  // E-41 → E-42 for an entry in another repository: the form opens with its address and branch.
+  const [prefill, setPrefill] = useState<{ repo: string; ref: string } | undefined>()
   /**
    * A file being written for the first time, and its opening text.
    *
@@ -82,7 +104,6 @@ export function Instructions({ open, onOpen, fetchImpl = fetch, t = (key) => key
    * skill instead of an empty box.
    */
   const [seed, setSeed] = useState<{ path: string; text: string } | undefined>()
-  const [catalogues, setCatalogues] = useState(false)
   const [naming, setNaming] = useState<Naming | undefined>()
   const document_ = useInstructionText(open, seed, useCallback(() => setSeed(undefined), []), fetchImpl, t)
 
@@ -132,32 +153,69 @@ export function Instructions({ open, onOpen, fetchImpl = fetch, t = (key) => key
     )
   }
 
-  if (read.status === 'loading') return <Loading t={t} />
-  if (read.status === 'failed') {
-    return <ReadFailure message={read.error ?? ''} httpStatus={read.httpStatus} onRetry={retry} t={t} />
-  }
+  // One read each, drawn together: one loading row until both have answered.
+  if (read.status === 'loading' || library.read.status === 'loading') return <Loading t={t} />
+
+  const failure = (one: { error: string | undefined; httpStatus: number | undefined }, onRetry: () => void) => (
+    <ReadFailure message={one.error ?? ''} httpStatus={one.httpStatus} onRetry={onRetry} t={t} />
+  )
 
   return (
     <>
       <InstructionList
-        files={files}
+        files={read.status === 'ready' ? files : undefined}
+        imports={library.read.status === 'ready' ? library.data?.imports : undefined}
+        {...(read.status === 'failed' ? { filesFailure: failure(read, retry) } : {})}
+        {...(library.read.status === 'failed' ? { importsFailure: failure(library.read, library.retry) } : {})}
         places={places}
         locale={locale}
+        offline={offline}
         onOpen={onOpen}
+        onOpenComponent={onOpenComponent}
+        fetchImpl={fetchImpl}
         onStart={(path, kind) => start(path, kind)}
         onCreate={(place, holds) => setNaming({ place, holds })}
-        onCatalogues={() => setCatalogues(true)}
+        onImport={() => setImporting(true)}
+        onCatalogues={() => setManaging(true)}
         t={t}
       />
-      {naming && <NamePrompt question={t(NEW[naming.holds].ask)} onName={create} onCancel={() => setNaming(undefined)} t={t} />}
-      {catalogues && (
-        <CataloguePopin
-          fetchImpl={fetchImpl}
-          t={t}
-          onClose={() => setCatalogues(false)}
-          onChanged={() => void reload()}
-        />
-      )}
+      {naming && <NamePrompt question={t(NEW[naming.holds === 'rule' ? 'instruction' : naming.holds].ask)} onName={create} onCancel={() => setNaming(undefined)} t={t} />}
+      <ImportSheet
+        open={importing}
+        onClose={() => setImporting(false)}
+        onChanged={() => void library.reload()}
+        onManage={() => {
+          setImporting(false)
+          setManaging(true)
+        }}
+        onAddRepository={(address, ref) => {
+          setImporting(false)
+          setPrefill({ repo: address, ref: ref ?? 'main' })
+          setManaging(true)
+        }}
+        fetchImpl={fetchImpl}
+        offline={offline}
+        t={t}
+      />
+      <Catalogues
+        open={managing}
+        prefill={prefill}
+        onCancelPrefill={() => {
+          setPrefill(undefined)
+          setManaging(false)
+          setImporting(true)
+        }}
+        onClose={() => {
+          const back = prefill !== undefined
+          setPrefill(undefined)
+          setManaging(false)
+          if (back) setImporting(true)
+        }}
+        onChanged={() => void library.reload()}
+        fetchImpl={fetchImpl}
+        offline={offline}
+        t={t}
+      />
     </>
   )
 }

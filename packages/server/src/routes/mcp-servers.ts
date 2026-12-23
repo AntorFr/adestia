@@ -11,6 +11,7 @@ import { readMcpServer, type AdestiaConfig, type McpServerConfig } from '../conf
 import type { DiscoveredPlugin } from '../extensions.js'
 import { maskServer, unmaskServer, type McpServerView, type McpStore } from '../mcp-store.js'
 import type { McpSignIn } from '../mcp-signin.js'
+import type { LibraryService } from '../library-service.js'
 import { identityOf } from './identity.js'
 
 /** Where the callback page reports how a sign-in ended, for any page of this origin. */
@@ -24,6 +25,8 @@ interface McpServersDependencies {
   readonly mcpStore: McpStore
   readonly mcpSignIn: McpSignIn
   readonly outboundServers: () => Promise<readonly McpServerConfig[]>
+  /** Told when the owner takes over, or removes, a server a component's program wrote (AD-programmes-3). */
+  readonly library?: Pick<LibraryService, 'releaseProgram'>
 }
 
 /**
@@ -55,7 +58,7 @@ export function outboundServersOf({
 }
 
 export function registerMcpServers(app: FastifyInstance, deps: McpServersDependencies): void {
-  const { config, driver, descriptor, plugins, mcpStore, mcpSignIn, outboundServers } = deps
+  const { config, driver, descriptor, plugins, mcpStore, mcpSignIn, outboundServers, library } = deps
 
   /**
    * What the outbound MCP servers are doing.
@@ -117,6 +120,7 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
         editable: true,
         transport: server.url ? 'http' : 'stdio',
         config: maskServer(server),
+        ...(server.fromComponent ? { fromComponent: server.fromComponent } : {}),
         // A name the config or a plugin took AFTER this one was added. The
         // write path refuses a collision, so this can only happen when a
         // file was edited behind us — and a row that quietly did nothing
@@ -271,8 +275,11 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
       return reply.code(404).send({ error: `no server named "${replacing}" was added here` })
     }
 
+    // `fromComponent` is the library's to write, never a request's: saving here
+    // is what makes the server the owner's.
+    const { fromComponent: _claimed, ...offered } = proposed as Record<string, unknown>
     const issues: string[] = []
-    const filled = unmaskServer(proposed as Record<string, unknown>, previous, issues)
+    const filled = unmaskServer(offered, previous, issues)
     const server = readMcpServer(filled, 'server', issues)
     if (!server || issues.length > 0) {
       return reply.code(400).send({ error: issues.join('; ') || 'that is not a server' })
@@ -297,6 +304,7 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
 
     const kept = stored.filter((other) => other.name !== replacing)
     await mcpStore.save([...kept, server])
+    if (previous?.fromComponent) await library?.releaseProgram(previous.fromComponent, previous.name)
     return { server: maskServer(server) }
   }
 
@@ -318,6 +326,8 @@ export function registerMcpServers(app: FastifyInstance, deps: McpServersDepende
       return reply.code(404).send({ error: `no server named "${request.params.name}" was added here` })
     }
     await mcpStore.save(stored.filter((server) => server.name !== request.params.name))
+    const gone = stored.find((server) => server.name === request.params.name)
+    if (gone?.fromComponent) await library?.releaseProgram(gone.fromComponent, gone.name)
     return { removed: request.params.name }
   })
 }

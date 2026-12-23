@@ -1,7 +1,7 @@
 /**
  * Verification of B-entete-1 (P-21 step 4c; E-3 header) from the need alone, through a driven
  * browser on the bench instance (seed `verif-entete-section`). Expectations come from the fiche's
- * « Livre » and docs/parcours.md B-entete-1: 14rem title, cut between words, buttons under the
+ * « Livre » and docs/systemes/pages.md B-entete-1: 14rem title, cut between words, buttons under the
  * title when the header is too narrow, icons only under 40rem of HEADER width (not the window's),
  * same order and accessible names, read-only folder without buttons.
  * Needs `npm run build`; skipped without Playwright.

@@ -8,6 +8,7 @@ import { Icon } from '../Icon.js'
 import { beginSignIn, type McpConnection } from '../signin.js'
 import type { McpServerHealth } from '../Settings.js'
 import { Button, Field } from '../ui/index.js'
+import { componentAddress } from '../library/model.js'
 import { ConfirmRemove } from './ConfirmRemove.js'
 import { provenance, stateOf } from './health.js'
 import type { Save } from './useDeclaration.js'
@@ -44,6 +45,16 @@ function Heading({ shown, adding, t }: Pick<ServerDetailProps, 'shown' | 'adding
         <p className="adestia-chead__lede">{lede}</p>
       </div>
     </header>
+  )
+}
+
+/** « venu de suivi »: the way back to the component that authorised this server (E-40). */
+function FromComponent({ from, t }: { readonly from: NonNullable<McpServerView['fromComponent']>; readonly t: (key: string) => string }) {
+  return (
+    <p className="adestia-mcp__from">
+      <Icon name="package" />
+      <a href={`#${componentAddress(from.catalogue, from.kind, from.name)}`}>{t('from %c').replace('%c', from.name)}</a>
+    </p>
   )
 }
 
@@ -129,6 +140,8 @@ export function ServerDetail(props: ServerDetailProps) {
         <SignIn name={shown.name} connected={connection?.connected === true} t={t} />
       )}
 
+      {shown?.fromComponent && <FromComponent from={shown.fromComponent} t={t} />}
+
       {shown?.shadowed && (
         <p className="adestia-save adestia-save--error" role="alert">
           <Icon name="triangle-alert" />
@@ -154,8 +167,13 @@ export function ServerDetail(props: ServerDetailProps) {
         </Field>
       </div>
 
+      {editable && shown?.fromComponent && (
+        <p className="adestia-mcp__note">
+          {t('From %c. Saving it changed makes it yours: %c will no longer keep it.').replaceAll('%c', shown.fromComponent.name)}
+        </p>
+      )}
       {editable && <Actions {...props} removing={removing} onAskRemove={() => setConfirming(true)} />}
-      {confirming && shown && <ConfirmRemove name={shown.name} onConfirm={confirm} onCancel={() => setConfirming(false)} t={t} />}
+      {confirming && shown && <ConfirmRemove name={shown.name} from={shown.fromComponent?.name} onConfirm={confirm} onCancel={() => setConfirming(false)} t={t} />}
 
       {tone && (
         <p className="adestia-mcp__note">

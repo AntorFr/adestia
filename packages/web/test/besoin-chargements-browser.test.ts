@@ -1,5 +1,5 @@
 /**
- * B-18 seen from its need (docs/parcours.md P-16 (3), docs/ecrans.md "Loading and failure"):
+ * B-18 seen from its need (docs/systemes/chat.md P-16 (3), docs/systemes/chat.md "Loading and failure"):
  * the shell's screens E-3, E-4, E-8, E-9, E-11 and E-13 show their loading before their data, and
  * when a read fails E-4/E-8/E-11/E-13 show a message and Retry, which fetches again. E-3 and E-9
  * have no Retry. Driven through a browser against the bench instance (`bench/launch.mjs`, scripted
@@ -198,7 +198,7 @@ describe.skipIf(!playwright)('B-18 · chargement et Réessayer des écrans du sh
           const g = (page as unknown as { g: Gate }).g
           await page.evaluate((h) => (location.hash = h), screen.hash)
           await page.locator(failure).first().waitFor({ state: 'visible', timeout: T })
-          // E-4's failure is E-8, whose sentence for "the server could not" is its own (a hole: docs/ecrans.md
+          // E-4's failure is E-8, whose sentence for "the server could not" is its own (a hole: docs/systemes/pages/ecrans.md
           // does not say whether the server's `error` replaces it); E-11 and E-13 say the server's sentence.
           if (screen.id === 'E-4') expect((await page.locator(failure).first().textContent())?.length).toBeGreaterThan(10)
           else expect(await page.locator(failure).first().textContent()).toContain('bench boom')

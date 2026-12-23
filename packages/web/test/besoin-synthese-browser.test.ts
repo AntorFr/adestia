@@ -2,7 +2,7 @@
  * Feature `adestia-synthese-projets` seen from its need only (B-synthese-1 to B-synthese-5, P-synthese-1,
  * E-synthese-1, E-synthese-2, E-36 model), through a driven browser on the bench instance
  * (`--seed besoin-synthese`). Every expectation is written by hand from the feature's `Livre` and critere de
- * sortie, docs/parcours.md, docs/ecrans.md, docs/donnees.md and the mock-up, never read back from the code.
+ * sortie, docs/systemes/pages.md, docs/systemes/pages/ecrans.md, docs/systemes/pages/donnees.md and the mock-up, never read back from the code.
  * An effect (a value written in a project's page) is read back through `GET /api/pages/<path>`, the door the
  * screen writes through (`PUT /api/pages/<path>`): the feature adds no route. Needs `npm run build`.
  */

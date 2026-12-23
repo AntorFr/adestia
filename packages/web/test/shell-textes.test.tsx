@@ -9,10 +9,9 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { CataloguePopin } from '../src/app/CataloguePopin.js'
 import { translator } from '../src/app/i18n.js'
 import { Preferences, mcpLede } from '../src/app/Preferences.js'
 import { Problems } from '../src/app/Problems.js'
@@ -112,27 +111,6 @@ describe('E-19 — manifest refusal headed in the reader’s language', () => {
     expect(band('manifest is not valid JSON: x', 'fr')).toContain('manifest is not valid JSON: x')
     expect(band('see Invalid plugin manifest: x', 'fr')).toContain('see Invalid plugin manifest: x')
     expect(band(`Invalid plugin manifest:${lines}`, 'fr', 'missing-secret')).not.toContain('Manifeste de plugin invalide')
-  })
-})
-
-describe('E-12 — refresh() shows what is thrown', () => {
-  it('onChanged throwing puts its message in the pop-in and frees the button', async () => {
-    const fetchImpl = vi.fn((url: string, init?: RequestInit) => {
-      const method = init?.method ?? 'GET'
-      if (url === '/api/instructions') return reply({ files: [], paths: [] })
-      if (url === '/api/instruction-catalogues' && method === 'GET')
-        return reply({ catalogues: [{ id: 'homelab', repo: 'https://x/h.git', ref: 'main', imports: [] }] })
-      if (url === '/api/instruction-catalogues/homelab/refresh') return reply({ refreshed: [], missing: [] })
-      if (url === '/api/instruction-catalogues/homelab/items') return reply({ items: [] })
-      return reply({}, 404)
-    }) as unknown as typeof fetch
-    render(<CataloguePopin fetchImpl={fetchImpl} onClose={() => undefined} onChanged={() => { throw new Error('kaboom') }} />)
-    const dialog = await screen.findByRole('dialog')
-    fireEvent.click(await within(dialog).findByText('homelab'))
-    const button = await within(dialog).findByRole('button', { name: /Refresh/i })
-    fireEvent.click(button)
-    await waitFor(() => expect(within(dialog).queryByText(/kaboom/)).toBeTruthy())
-    await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false))
   })
 })
 

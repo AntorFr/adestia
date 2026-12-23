@@ -1,6 +1,6 @@
 /**
  * `adestia-dossiers-pieces-jointes` (B-38, P-22 step 2, AD-41), the effect at its door, written from the need only:
- * the criterion of the sheet (amended 2026-11-20), docs/parcours.md (B-38), docs/donnees.md (AD-41).
+ * the criterion of the sheet (amended 2026-11-20), docs/systemes/pages.md (B-38), docs/systemes/pages/donnees.md (AD-41).
  * A REAL instance (`start()`, real routes, real stores on disk, the repository's real `plugins/` directory, the
  * `voyages` plugin active as the bench has it) driven over HTTP: `GET /api/files?folder=<folder>`.
  * The expectations are literals written by hand. What the user sees (E-3) is in

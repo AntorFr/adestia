@@ -2,7 +2,7 @@
  * What bench/tests/shell-besoin.test.mjs proved through a browser about the spin rule and that
  * the sources say: the shell's sources and the four skins define `.adestia-icon--spin` once at
  * top level and `@keyframes adestia-icon-spin` once. Whether the icon turns on screen stays at
- * the screen. See docs/tests-ecran/bench-plugins-shell.md.
+ * the screen. See docs/systemes/outillage/tests-ecran/bench-plugins-shell.md.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'

@@ -2,7 +2,7 @@
  * `adestia-dossiers-reglages-ecran`, second pass from its need (B-39, B-40; P-23 failure paths; E-39), on the bench
  * instance of seed `besoin-dossiers-reglages-ecran` (same seed as besoin-dossiers-reglages-ecran-browser.test.ts, one
  * instance of its own here so the cases do not depend on each other's writes). Expectations are written by hand from
- * docs/parcours.md (P-23), docs/ecrans.md (E-39 « a single Tab stop, arrows choose », twelve hues plus None, six
+ * docs/systemes/pages.md (P-23), docs/systemes/pages/ecrans.md (E-39 « a single Tab stop, arrows choose », twelve hues plus None, six
  * pictograms plus None) and the sheet's criterion; the effect is read at its door (`GET /api/pages/index`).
  *
  *   P-23 f.  the settings changed meanwhile: Save says so, Reload starts again from what is saved, then Save writes

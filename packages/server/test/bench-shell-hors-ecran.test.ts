@@ -3,7 +3,7 @@
  * server refuses, and that discovery does: the two refusals of the bench seed (a manifest whose
  * description is not a string, a folder that says another name) keep the validator's own
  * line, the other plugins keep loading. The heading's language is the shell's and stays on screen.
- * See docs/tests-ecran/bench-plugins-shell.md.
+ * See docs/systemes/outillage/tests-ecran/bench-plugins-shell.md.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

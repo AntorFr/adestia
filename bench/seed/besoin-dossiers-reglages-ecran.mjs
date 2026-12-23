@@ -1,7 +1,7 @@
 /**
  * `adestia-dossiers-reglages-ecran` seen from its need (B-39, B-40; P-23; E-39, E-3, E-4): the plugins
- * instance plus folders under the pages store, written by hand from docs/parcours.md (P-23) and
- * docs/ecrans.md (E-39). None of them carries a `.folder.md` unless the case needs it.
+ * instance plus folders under the pages store, written by hand from docs/systemes/pages.md (P-23) and
+ * docs/systemes/pages/ecrans.md (E-39). None of them carries a `.folder.md` unless the case needs it.
  *
  *   chaudiere  two pages (« Résumé chaudière », « Entretien ») and a PDF, no settings   → the nominal of P-23
  *   cuisine    `.folder.md` with `page: plan.md` (a page that exists), and one other page          → opens the page; the settings clear it

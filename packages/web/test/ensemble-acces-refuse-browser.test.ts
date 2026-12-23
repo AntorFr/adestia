@@ -3,7 +3,7 @@
  * (`bench/launch.mjs --seed oidc`, fournisseur `bench/oidc-stub.mjs` : alice est dans le groupe
  * autorisé, visiteur n'y est pas).
  *
- * Besoin (message « Livre » de la fiche, docs/parcours.md P-1 étapes 3, 4 et 8, docs/ecrans.md E-1) :
+ * Besoin (message « Livre » de la fiche, docs/systemes/instance.md P-1 étapes 3, 4 et 8, docs/systemes/instance.md E-1) :
  *  - L1 un compte hors des groupes autorisés voit une page à la charte (pas le JSON brut) qui dit
  *    quel compte est connecté et qu'il n'a pas accès, avec un bouton « Se déconnecter » ;
  *  - L2 « Se déconnecter » ferme aussi la session du fournisseur : on arrive à son écran de

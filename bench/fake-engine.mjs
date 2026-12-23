@@ -14,7 +14,14 @@
  *           for a script that must hold a turn open
  *
  * The `result` event is appended when the script does not end with one.
+ *
+ *   afterStop  `'throw'`: once the turn is stopped and its stopped `result` is
+ *              out, the engine throws "Claude Code returned an error result…",
+ *              as the real SDK does after an interruption. Without it nothing
+ *              follows the result, as before.
  */
+
+const AFTER_STOP_ERROR = 'Claude Code returned an error result: [ede_diagnostic] error_during_execution'
 
 /** The scripts every run has. Seeds add their own, in front of these. */
 export const DEFAULT_SCRIPTS = [
@@ -71,6 +78,7 @@ const ZONES = [
   { path: 'CLAUDE.md', kind: 'instruction' },
   { path: '.claude/agents', kind: 'agent', entry: '<name>.md' },
   { path: '.claude/skills', kind: 'skill', entry: '<name>/SKILL.md' },
+  { path: '.claude/rules', kind: 'rule', entry: '<name>.md' },
 ]
 
 /**
@@ -142,6 +150,7 @@ export function createFakeEngine({
       for await (const event of events) {
         if (request.signal?.aborted) {
           yield { type: 'result', sessionId: request.sessionId ?? 'fake-session', stopped: true }
+          if (script?.afterStop === 'throw') throw new Error(AFTER_STOP_ERROR)
           return
         }
         if (event.type === 'result') ended = true
@@ -154,6 +163,7 @@ export function createFakeEngine({
           stopped: Boolean(request.signal?.aborted),
           usage: { inputTokens: 100, outputTokens: 20, contextTokens: 1000 },
         }
+        if (request.signal?.aborted && script?.afterStop === 'throw') throw new Error(AFTER_STOP_ERROR)
       }
     },
   }

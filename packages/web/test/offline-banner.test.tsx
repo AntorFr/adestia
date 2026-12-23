@@ -162,8 +162,8 @@ describe('the screen under the banner', () => {
 })
 
 describe('doc and sheet', () => {
-  it('docs/ecrans.md names .adestia-offline and the sheet defines it, imported by the shell sheet', () => {
-    const doc = readFileSync(join(repo, 'docs/ecrans.md'), 'utf8')
+  it('docs/systemes/socle.md names .adestia-offline and the sheet defines it, imported by the shell sheet', () => {
+    const doc = readFileSync(join(repo, 'docs/systemes/socle.md'), 'utf8')
     expect(doc).toContain('.adestia-offline')
     expect(doc).toContain('styles/offline.css')
     const css = readFileSync(join(repo, 'packages/web/src/app/styles/offline.css'), 'utf8')

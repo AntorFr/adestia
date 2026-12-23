@@ -1,7 +1,7 @@
 /**
  * `adestia-pages-blocs-formulaires`, the cases the other ensemble files leave out (B-27, E-35; AD-33), driven in a
  * browser on `bench/launch.mjs --seed complement-formulaires`. Every expected line is written by hand from
- * docs/ecrans.md ("E-35 as built", "States of E-6, E-34 and E-35"); the reference files are in
+ * docs/systemes/pages/ecrans.md ("E-35 as built", "States of E-6, E-34 and E-35"); the reference files are in
  * `fixtures/complement-formulaires/`.
  *
  * PLAN (besoin · cas · attendu)

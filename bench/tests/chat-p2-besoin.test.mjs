@@ -1,7 +1,7 @@
 /**
  * P-2 steps the first chat suite (chat-besoin.test.mjs) leaves out, and the « no function over 250
  * lines » criterion run with the tool's real interface. Every expectation is written by hand from
- * docs/parcours.md › P-2 and the feature's exit criterion; the scripted engine answers by word
+ * docs/systemes/chat.md › P-2 and the feature's exit criterion; the scripted engine answers by word
  * (bench/seed/_scripts.mjs).
  *
  *   npm run build && node --test bench/tests/chat-p2-besoin.test.mjs

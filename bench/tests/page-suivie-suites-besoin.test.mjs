@@ -5,7 +5,7 @@
  *   npm run build && node --test bench/tests/page-suivie-suites-besoin.test.mjs
  *
  * Same instance (seed `page-suivie`, scripted engine) and variables (`BESOIN_SKINS`, `BESOIN_LOCALES`) as
- * page-suivie-besoin.test.mjs. Expected words are written by hand from docs/parcours.md and docs/ecrans.md.
+ * page-suivie-besoin.test.mjs. Expected words are written by hand from docs/systemes/pages.md and docs/systemes/pages/ecrans.md.
  */
 import { spawn } from 'node:child_process'
 import { readFileSync } from 'node:fs'

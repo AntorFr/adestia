@@ -83,6 +83,11 @@ function Zone({ fetchImpl }: { fetchImpl: typeof fetch }) {
   )
 }
 
+/** « Provided by Adestia » is folded behind « N files the agent reads… — Show » (E-11 redone): the delivered rows appear once it is opened. */
+async function unfold() {
+  fireEvent.click(await screen.findByRole('button', { name: /files the agent reads, nothing to set/ }))
+}
+
 describe('the instruction screen', () => {
   it('names a skill by its folder, not by SKILL.md', async () => {
     // Every one of them is called SKILL.md; the folder is what tells them
@@ -107,7 +112,8 @@ describe('the instruction screen', () => {
     render(<Zone fetchImpl={server()} />)
     await screen.findByText('mes-regles')
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } })
-    expect(await screen.findByText('Nothing matches that.')).toBeTruthy()
+    // each group says it alone (docs/ecrans.md « Texts and states of this tranche »): Yours and Imported
+    expect(await screen.findAllByText('Nothing matches “zzz”.')).toHaveLength(2)
   })
 
   it('opens a file and shows what is on disk', async () => {
@@ -164,6 +170,7 @@ describe('the instruction screen', () => {
         })}
       />,
     )
+    await unfold()
     fireEvent.click(await screen.findByText('todo'))
     const area = (await screen.findByRole('textbox')) as HTMLTextAreaElement
     expect(area.readOnly).toBe(true)
@@ -173,7 +180,8 @@ describe('the instruction screen', () => {
     ).toBeTruthy()
   })
 
-  it('shows where an imported item came from, next to its delivered badge', async () => {
+  it('a file that came from a catalogue is not listed as a file of the owner or of Adestia: its component is a row of Imported', async () => {
+    // E-11 redone: an imported component is ONE row under Importés; its landed files are not drawn a second time
     render(
       <Zone
         fetchImpl={server({
@@ -190,9 +198,10 @@ describe('the instruction screen', () => {
         })}
       />,
     )
-    const line = await screen.findByText('homelab @ v1.2')
-    expect(line.getAttribute('title')).toBe('https://git.example/homelab.git')
-    expect(screen.getByText('delivered')).toBeTruthy()
+    expect(await screen.findByText('You have not written any instruction yet.')).toBeTruthy()
+    expect(screen.queryByText('revue')).toBeNull()
+    expect(screen.queryByText('homelab @ v1.2')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Provided by Adestia/ })).toBeNull()
   })
 
   it('draws no provenance line for a plugin-delivered or local file', async () => {
@@ -206,6 +215,7 @@ describe('the instruction screen', () => {
         })}
       />,
     )
+    await unfold()
     await screen.findByText('todo')
     expect(screen.getByText('delivered')).toBeTruthy()
     expect(screen.queryByText(/@/)).toBeNull()
@@ -243,7 +253,7 @@ describe('the instruction screen', () => {
 
   it('invites writing when the zone is simply empty', async () => {
     render(<Zone fetchImpl={server({ files: [] })} />)
-    expect(await screen.findByText('Nothing here yet — write one, or ask the agent to.')).toBeTruthy()
+    expect(await screen.findByText('You have not written any instruction yet.')).toBeTruthy()
   })
 
   it('offers somewhere to write the first one', async () => {
@@ -371,20 +381,26 @@ describe('what kind of prose it is', () => {
     },
   ]
 
-  it('heads a group with what it is and says when it is read', async () => {
-    render(<Zone fetchImpl={server({ files: MIXED })} />)
-    expect(await screen.findByRole('heading', { name: 'Skills' })).toBeTruthy()
-    expect(screen.getByRole('heading', { name: 'Agents' })).toBeTruthy()
-    // The heading keeps the engine's word; the line under it is the meaning.
-    expect(screen.getByText('Read at the start of every turn, whatever it is about.')).toBeTruthy()
+  it('sorts by origin, not by kind: Yours, Imported components, and Provided by Adestia when something is delivered', async () => {
+    // E-11 redone: the groups say where a file comes from; no heading names a kind any more
+    const files = [...MIXED, { path: '.claude/skills/todo/SKILL.md', modified: '', bytes: 900, managed: true, kind: 'skill' }]
+    render(<Zone fetchImpl={server({ files })} />)
+    expect(await screen.findByRole('heading', { name: /Yours/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Imported components/ })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: /Provided by Adestia/ })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Skills' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Agents' })).toBeNull()
+    // the three files of the owner are under Yours, the delivered one is folded
+    expect(screen.getByText('factures')).toBeTruthy()
+    expect(screen.getByText('relecteur')).toBeTruthy()
+    expect(screen.queryByText('todo')).toBeNull()
   })
 
-  it('draws no group for a kind this engine does not have', async () => {
-    // Codex declares skills and no subagent folder. A heading over an empty
-    // list reads as a feature that is broken, not one that is absent here.
-    render(<Zone fetchImpl={server({ files: MIXED.filter((file) => file.kind !== 'agent') })} />)
-    await screen.findByRole('heading', { name: 'Skills' })
-    expect(screen.queryByRole('heading', { name: 'Agents' })).toBeNull()
+  it('draws no « Provided by Adestia » group when nothing is delivered', async () => {
+    // A heading over nothing reads as a broken screen
+    render(<Zone fetchImpl={server({ files: MIXED })} />)
+    await screen.findByText('factures')
+    expect(screen.queryByRole('heading', { name: /Provided by Adestia/ })).toBeNull()
   })
 
   it('does not head a lone group, which would only repeat the screen title', async () => {

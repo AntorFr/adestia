@@ -38,8 +38,13 @@ import type { ShellToolOutcome, ShellToolSpec, ShellToolsHandle } from '@antorfr
 import type { ConversationStore } from './conversations.js'
 import { folderSettingsOf, writeFolderSettings } from './folder-settings.js'
 import { parseFrontmatter } from './frontmatter.js'
+import type { Answer } from './library-catalogues.js'
+import { renameInstruction, type InstructionRenameContext } from './instruction-rename.js'
+import type { LibraryService } from './library-service.js'
 import { titleOf } from './pages.js'
 import { listAll, type Store } from './stores.js'
+
+const answerOf = (status: number, body: unknown): Answer => ({ status, body })
 
 /** A failure worded for the AGENT — anything else is logged, not forwarded. */
 class ShellToolError extends Error {}
@@ -83,6 +88,9 @@ const MAX_TITLE = 120
  * says how many there are and what would narrow them — which is an answer.
  */
 const MAX_ROWS = 60
+
+/** Archived conversations listed at most; the rest is counted, not shown. */
+const MAX_ARCHIVED_ROWS = 30
 
 /** Named in the tool's own description, so the agent sees the canon. */
 const TYPE_HINT = 'fiche, projet, tache, machine, espace, achat, savoir-faire, contact'
@@ -140,6 +148,17 @@ interface ShellToolsOptions {
    * answers that this instance carries no memory, rather than throwing.
    */
   readonly stores?: readonly Store[]
+  /**
+   * The library (AD-56): the tools below are the buttons of the screen, on the
+   * same service as its routes. Absent, they are not registered.
+   */
+  readonly library?: LibraryService
+  /**
+   * The owner's instruction zones, for `instruction_rename` (AD-compagnons-5):
+   * read at each call because the active engine decides the zones. Absent, the
+   * tool is not registered.
+   */
+  readonly instructions?: () => InstructionRenameContext
   /** Orders the answer the way the page list is ordered. */
   readonly locale?: string | undefined
   readonly log?: (message: string) => void
@@ -210,6 +229,70 @@ export class ShellToolsService {
         await this.#conversations.rename(ctx.userId, ctx.conversationId, title)
         this.#renamed.add(`${ctx.userId}/${ctx.conversationId}`)
         return `Conversation renamed to "${title}".`
+      },
+    })
+
+    this.#register({
+      spec: {
+        name: 'find_archived_conversations',
+        description:
+          'List the conversations the user has archived, most recent first. Use it when the user '
+          + 'archived a conversation by mistake and asks for it back: it answers a line per '
+          + 'conversation with its id, title and last activity. The id it gives is the one '
+          + '`unarchive_conversation` takes.',
+        params: [
+          {
+            name: 'what',
+            description:
+              'Words to find in the archived conversations\' titles — accents and case ignored, '
+              + 'and EVERY word must match. Absent, every archived conversation is listed.',
+            optional: true,
+          },
+        ],
+      },
+      handler: async (ctx, args) => {
+        const archived = (await this.#conversations.list(ctx.userId, true)).filter((c) => c.archived)
+        const what = (args['what'] ?? '').trim()
+        if (archived.length === 0) return 'You have no archived conversation.'
+        const words = fold(what).split(/\s+/).filter((w) => w !== '')
+        const found = archived.filter((c) => {
+          const title = fold(c.title)
+          return words.every((w) => title.includes(w))
+        })
+        if (found.length === 0) {
+          return `No archived conversation's title matches "${what}"; ${archived.length} are archived — call again without \`what\` to see them.`
+        }
+        const rows = found
+          .slice(0, MAX_ARCHIVED_ROWS)
+          .map((c) => `${c.id} — "${c.title}" — last activity ${c.updatedAt.slice(0, 10)}`)
+        if (found.length > MAX_ARCHIVED_ROWS) rows.push(`… and ${found.length - MAX_ARCHIVED_ROWS} more`)
+        return rows.join('\n')
+      },
+    })
+
+    this.#register({
+      spec: {
+        name: 'unarchive_conversation',
+        description:
+          'Bring an archived conversation back into the user\'s list. Use it when the user '
+          + 'archived a conversation by mistake and asks for it back. The id comes from '
+          + '`find_archived_conversations`.',
+        params: [
+          {
+            name: 'id',
+            description: 'The conversation\'s id, as `find_archived_conversations` gave it.',
+          },
+        ],
+      },
+      handler: async (ctx, args) => {
+        const id = (args['id'] ?? '').trim()
+        const existing = await this.#conversations.read(ctx.userId, id)
+        if (!existing) throw new ShellToolError(`no conversation of yours has the id "${id}"`)
+        if (!existing.archived) {
+          return `Conversation "${existing.title}" is not archived; it is already in the list.`
+        }
+        await this.#conversations.archive(ctx.userId, id, false)
+        return `Conversation "${existing.title}" is back in the list.`
       },
     })
 
@@ -293,6 +376,182 @@ export class ShellToolsService {
         ],
       },
       handler: (_ctx, args) => this.#folderSettings(args),
+    })
+
+    if (options.library) this.#registerLibraryTools(options.library)
+    if (options.instructions) this.#registerInstructionTools(options.instructions)
+  }
+
+  /**
+   * The library's tools (AD-56, AD-plugin-8). No gesture is reserved to the
+   * person: the engine's posture (`open` or `ask`) decides whether a call asks,
+   * as for every other tool. Each returns the route's JSON answer, or says the
+   * route's refusal.
+   */
+  #registerLibraryTools(library: LibraryService): void {
+    const said = (outcome: Answer): string => {
+      const body = outcome.body === undefined ? '' : JSON.stringify(outcome.body)
+      if (outcome.status >= 400) throw new ShellToolError(`refused (${outcome.status}): ${body}`)
+      return body === '' ? `done (${outcome.status})` : body
+    }
+    const tool = (
+      name: string,
+      description: string,
+      params: ShellToolSpec['params'],
+      handler: (args: Readonly<Record<string, string>>) => Promise<Answer>,
+    ): void => {
+      this.#register({ spec: { name, description, params }, handler: async (_ctx, args) => said(await handler(args)) })
+    }
+    const catalogue = { name: 'catalogue', description: 'The catalogue id, as `library_catalogues` lists it.' }
+    const kind = {
+      name: 'kind',
+      description: 'The component kind: `plugin`, `skill`, `agent` or `instruction`.',
+    }
+    const name = { name: 'name', description: 'The component name, as `library_components` lists it.' }
+    const flag = (value: string | undefined): boolean | undefined =>
+      value === undefined || value.trim() === '' ? undefined : value.trim() === 'true' ? true : value.trim() === 'false' ? false : undefined
+    const flagged = (value: string | undefined, label: string): void => {
+      if (value !== undefined && value.trim() !== '' && flag(value) === undefined) {
+        throw new ShellToolError(`${label} must be "true" or "false"`)
+      }
+    }
+
+    tool(
+      'library_catalogues',
+      'List the catalogues of plugins, skills and agents this instance can import from, with their address, branch and whether updates install by themselves. Never returns a token.',
+      [],
+      async () => {
+        const overview = await library.overview()
+        const body = overview.body as { catalogues: unknown }
+        return answerOf(200, { catalogues: body.catalogues })
+      },
+    )
+    tool(
+      'library_components',
+      'List what one catalogue offers (plugins, skills, agents, instructions), each with its members, whether it is already imported and whether a file of the owner holds a member\'s name. Fetches the catalogue when it was never fetched.',
+      [catalogue],
+      (args) => library.components(args['catalogue'] ?? ''),
+    )
+    tool(
+      'library_import',
+      'Import one component of a catalogue into the workspace: its files are unpacked where the engine reads them, pinned to the commit just fetched, and what it depends on is installed with it (the answer\'s `pass` says what). Importing a dependency that came by itself makes it yours. Refused when a file of the owner holds a name, or when it is already imported. A program the component brings (an MCP server that would run on this machine) stays off unless named in `programs`; one whose name is taken is reported in the answer, the component being imported without it.',
+      [
+        catalogue,
+        kind,
+        name,
+        {
+          name: 'programs',
+          description: 'Comma-separated server names of the component\'s programs to authorise with the import, as `library_components` lists them.',
+          optional: true,
+        },
+      ],
+      (args) => {
+        const programs = (args['programs'] ?? '')
+          .split(',')
+          .map((entry) => entry.trim())
+          .filter((entry) => entry !== '')
+        return library.import(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', programs.length > 0 ? { programs } : {})
+      },
+    )
+    tool(
+      'library_program_set',
+      'Authorise or withdraw one program of an imported component: an MCP server the component brings, which runs on this machine with the owner\'s rights only once authorised. Authorising writes it among the MCP servers; withdrawing takes it and its files away. Refused when a server of that name already exists, or when the declaration is unreadable.',
+      [
+        catalogue,
+        kind,
+        name,
+        { name: 'server', description: 'The program\'s server name, as `library_components` lists it.' },
+        { name: 'authorised', description: '`true` to authorise, `false` to withdraw.' },
+      ],
+      (args) => {
+        flagged(args['authorised'], 'authorised')
+        const authorised = flag(args['authorised'])
+        if (authorised === undefined) throw new ShellToolError('authorised must be "true" or "false"')
+        return library.setProgram(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', args['server'] ?? '', authorised)
+      },
+    )
+    tool(
+      'library_tree',
+      'Read the dependency tree of a component: what its plugin dependencies, its agents\' `skills:` and its skills\' `agent:` resolve to (present, yours, conflict, arrive, missing), and for an imported one what needs it. A component not yet imported gives the tree its import would bring.',
+      [catalogue, kind, name],
+      (args) => library.tree(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
+      'library_removal',
+      'Read what removing an imported component would do: with `dependencies` `remove`, which components leave with it and which stay (and who needs them); with `keep`, which dependencies stay, now yours. `blockedBy` names what refuses the removal: a component or a file of the owner that links to it.',
+      [catalogue, kind, name],
+      (args) => library.removal(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
+      'library_remove',
+      'Remove an imported component: every file it landed goes. `dependencies` `remove` also removes the dependencies that came with it and nothing else needs; `keep` (the default) keeps them, now yours. Refused (in-use, with `by`) while a component or a file of the owner links to what would go.',
+      [catalogue, kind, name, { name: 'dependencies', description: '`remove` or `keep` (default `keep`).', optional: true }],
+      (args) => {
+        const mode = args['dependencies']?.trim()
+        if (mode !== undefined && mode !== '' && mode !== 'remove' && mode !== 'keep') {
+          throw new ShellToolError('dependencies must be "remove" or "keep"')
+        }
+        return library.remove(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', mode === '' ? undefined : mode)
+      },
+    )
+    tool(
+      'library_catalogue_add',
+      'Declare a catalogue: a git repository and the ref (branch or tag) to read. The ref has no default. `autoUpdate` is "true" or "false" (default false).',
+      [
+        { name: 'repo', description: 'The repository address.' },
+        { name: 'ref', description: 'The branch or tag to read.' },
+        { name: 'token', description: 'An access token for a private repository.', optional: true },
+        { name: 'autoUpdate', description: '`true` to install updates by itself; default `false`.', optional: true },
+      ],
+      async (args) => {
+        flagged(args['autoUpdate'], 'autoUpdate')
+        const auto = flag(args['autoUpdate'])
+        return library.addCatalogue({
+          repo: args['repo'],
+          ref: args['ref'],
+          ...(args['token'] !== undefined ? { token: args['token'] } : {}),
+          ...(auto !== undefined ? { autoUpdate: auto } : {}),
+        })
+      },
+    )
+    tool(
+      'library_catalogue_remove',
+      'Remove a declared catalogue. Refused while a component imported from it is still there.',
+      [{ name: 'id', description: 'The catalogue id.' }],
+      (args) => library.removeCatalogue(args['id'] ?? ''),
+    )
+    tool(
+      'library_catalogue_set',
+      'Set whether a catalogue installs its updates by itself.',
+      [
+        { name: 'id', description: 'The catalogue id.' },
+        { name: 'autoUpdate', description: '`true` or `false`.' },
+      ],
+      (args) => {
+        flagged(args['autoUpdate'], 'autoUpdate')
+        return library.setCatalogue(args['id'] ?? '', { autoUpdate: flag(args['autoUpdate']) })
+      },
+    )
+  }
+
+  /** `instruction_rename` (AD-compagnons-5): the route's rename, its answer carrying the mentions. */
+  #registerInstructionTools(context: () => InstructionRenameContext): void {
+    this.#register({
+      spec: {
+        name: 'instruction_rename',
+        description:
+          'Rename one of the owner\'s own agents, skills or rules: the file (for a skill, its folder; for an agent or a skill, its `name` too; a rule keeps every byte) . Other files are never rewritten; the answer lists those that still name the old one (`mentions`, `total`) so you can tell the owner. Refused when the name is taken or the file is delivered by the product.',
+        params: [
+          { name: 'path', description: 'The workspace path of the agent or rule file, or of the skill\'s SKILL.md, as the instructions list gives it.' },
+          { name: 'name', description: 'The new name; it is turned into a slug.' },
+        ],
+      },
+      handler: async (_ctx, args) => {
+        const outcome = await renameInstruction(context(), args['path'] ?? '', args['name'])
+        const body = outcome.body === undefined ? '' : JSON.stringify(outcome.body)
+        if (outcome.status >= 400) throw new ShellToolError(`refused (${outcome.status}): ${body}`)
+        return body
+      },
     })
   }
 
