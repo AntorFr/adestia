@@ -433,7 +433,7 @@ const FR: Readonly<Record<string, string>> = {
   'You already have a skill named %n, and this %k brings one of the same name. Two skills cannot share a name: rename yours to import.':
     'Vous avez déjà une skill nommée %n, et ce %k en apporte une du même nom. Deux skills ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
   'You already have a rule named %n, and this %k brings one of the same name. Two rules cannot share a name: rename yours to import.':
-    'Vous avez déjà une règle nommée %n, et ce %k en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
+    'Vous avez déjà une règle nommée %n, et ce %k en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer.',
   'plugin':
     'plugin',
   'component':
