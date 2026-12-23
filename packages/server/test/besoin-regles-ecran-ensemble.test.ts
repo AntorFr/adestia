@@ -110,13 +110,13 @@ async function visit(route: string, options: { width?: number; scheme?: 'light' 
   await page.waitForSelector('.adestia-shell')
   if (options.width && options.width < 500) {
     // on a phone the shell opens on the chat: the canvas, where the settings live, is one tap away
-    if ((await page.evaluate(() => document.querySelector('.adestia-shell')?.getAttribute('data-screen'))) !== 'canvas') {
+    if ((await page.evaluate(() => (globalThis as any).document.querySelector('.adestia-shell')?.getAttribute('data-screen'))) !== 'canvas') {
       await page.evaluate(() => {
-        const buttons = [...document.querySelectorAll<HTMLElement>('.adestia-chat__header .adestia-ib')]
+        const buttons = [...(globalThis as any).document.querySelectorAll('.adestia-chat__header .adestia-ib')] as any[]
         buttons[buttons.length - 1]?.click()
       })
     }
-    await page.waitForFunction(() => document.querySelector('.adestia-shell')?.getAttribute('data-screen') === 'canvas')
+    await page.waitForFunction(() => (globalThis as any).document.querySelector('.adestia-shell')?.getAttribute('data-screen') === 'canvas')
   }
   return { context, page }
 }
@@ -246,7 +246,7 @@ describe.skipIf(!canDrive)(`E-40 and E-41 for rules${canDrive ? '' : ` (SKIPPED:
     await sheet.getByRole('button', { name: 'Renommer', exact: true }).click()
     expect((await renamed).status()).toBe(200)
     await pick.getByText('La vôtre s’appelle maintenant ma-securite.').waitFor()
-    await page.waitForFunction(() => !(Array.from(document.querySelectorAll('button')).find((b) => b.textContent === 'Importer') as HTMLButtonElement | undefined)?.disabled)
+    await page.waitForFunction(() => !((Array.from((globalThis as any).document.querySelectorAll('button')) as any[]).find((b) => b.textContent === 'Importer'))?.disabled)
     const imported = page.waitForResponse((r: any) => r.url().includes('/api/library/components/') && r.request().method() === 'PUT')
     await pick.getByRole('button', { name: 'Importer', exact: true }).click()
     expect((await imported).status()).toBe(201)
