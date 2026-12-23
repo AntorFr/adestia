@@ -10,7 +10,6 @@ import type {
   LibraryCandidateConflict,
   LibraryComponentKind,
   LibraryImport,
-  LibraryLastChange,
   LibraryLockEntry,
   LibraryMember,
   LibraryNeededBy,
@@ -35,7 +34,7 @@ export type ImportRow = Pick<LibraryImport, 'catalogue' | 'name' | 'kind' | 'com
   readonly state?: ImportState
   /** The update the look kept, with what it changes (AD-maj-2). */
   readonly candidate?: LibraryCandidate
-  readonly lastChange?: LibraryLastChange
+  readonly lastChange?: LibraryImport['lastChange']
   readonly seenAt?: string
   readonly upstream?: 'present' | 'missing'
   /** A member has no landing on this engine. */
