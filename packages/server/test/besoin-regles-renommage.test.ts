@@ -90,6 +90,25 @@ describe('renaming a rule (AD-regles-4)', () => {
     expect(await readFile(join(workspace, '.claude/rules/livree.md'), 'utf8')).toBe(marked)
   })
 
+  it('slugs a hostile or decorated name: no escape from .claude/rules, a taken name in another case is still taken', async () => {
+    await boot()
+    // Upper case collides with pris.md once slugged.
+    const clash = await rename('.claude/rules/commits.md', 'PRIS')
+    expect(clash.status).toBe(409)
+    expect(clash.json.error).toBe('name-taken')
+    // A path in the name cannot leave the zone: it becomes a flat slug.
+    const out = await rename('.claude/rules/commits.md', '../../evil')
+    expect(out.status).toBe(200)
+    expect(out.json).toMatchObject({ path: '.claude/rules/evil.md' })
+    expect(await exists(join(workspace, 'evil.md'))).toBe(false)
+    expect(await readFile(join(workspace, '.claude/rules/evil.md'), 'utf8')).toBe(COMMITS)
+    // A typed suffix is not kept as a suffix: one `.md`, never `.md.md`.
+    const again = await rename('.claude/rules/evil.md', 'final.md')
+    expect(again.status).toBe(200)
+    expect(again.json.path).toMatch(/^\.claude\/rules\/final(-md)?\.md$/)
+    expect(await exists(join(workspace, '.claude/rules/evil.md'))).toBe(false)
+  })
+
   it('still refuses CLAUDE.md, which is an instruction and not a rule', async () => {
     await boot()
     expect((await rename('CLAUDE.md', 'x')).status).toBe(400)
