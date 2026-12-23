@@ -135,6 +135,13 @@ export function shownKind(kind: string, members: readonly { readonly kind: strin
   return lone ? 'rule' : kind
 }
 
+/** Why a lone rule does not land on this engine (Codex has no rule zone), as the reason code; else none. */
+export function loneRuleReason(offer: Pick<Offer, 'kind' | 'members'>): string | undefined {
+  if (shownKind(offer.kind, offer.members) !== 'rule') return undefined
+  const landing = offer.members[0]?.landing
+  return landing !== undefined && 'reason' in landing ? landing.reason : undefined
+}
+
 /** The path the rename route takes: a skill is named by its `SKILL.md`. */
 export const renamePath = (taken: { readonly kind: string; readonly path: string }): string =>
   taken.kind === 'skill' && !/(^|\/)SKILL\.md$/i.test(taken.path) ? `${taken.path.replace(/\/$/, '')}/SKILL.md` : taken.path

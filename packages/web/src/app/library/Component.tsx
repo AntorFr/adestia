@@ -87,7 +87,14 @@ function LandingLine({ files, t }: { readonly files: readonly { readonly file: s
   const note = landingNote(first, t)
   return (
     <span className="adestia-landing">
-      <span className="adestia-landing__path">{first.file}</span>
+      <span className="adestia-landing__path">
+        {first.file.split(/(?<=[/.])/).map((part, at) => (
+          <span key={at}>
+            {at > 0 && <wbr />}
+            {part}
+          </span>
+        ))}
+      </span>
       {note !== '' && <span className="adestia-landing__note">{` · ${note}`}</span>}
     </span>
   )

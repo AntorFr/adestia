@@ -25,7 +25,9 @@ import {
   firstBlock,
   fold,
   holderOf,
+  loneRuleReason,
   normalizeAddress,
+  reasonText,
   renamePath,
   shownKind,
   type Elsewhere,
@@ -298,6 +300,11 @@ export function ImportSheet({ open, onClose, onChanged, onManage, onAddRepositor
           <p className="adestia-import__renamed" role="status">
             <Icon name="check" />
             {t(offer.nameTaken[0]?.kind === 'rule' ? 'Yours (a rule) is now called %n.' : 'Yours is now called %n.').replace('%n', renamed[key] ?? '')}
+          </p>
+        )}
+        {loneRuleReason(offer) !== undefined && (
+          <p className="adestia-import__about adestia-member--muted">
+            <Icon name="circle-slash" /> {reasonText(loneRuleReason(offer) ?? '', t)}
           </p>
         )}
         <OfferTree key={`${key}/${offer.imported}`} catalogue={catalogue} kind={offer.kind} name={offer.name} imports={overview.data?.imports ?? []} fetchImpl={fetchImpl} t={t} />
