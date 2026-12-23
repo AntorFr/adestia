@@ -27,9 +27,9 @@ import { LibraryTooLarge, plan, takenMembers } from './library-land.js'
 import { type World } from './library-pass.js'
 import type { LibraryStore } from './library-store.js'
 
-export const LOOK_INTERVAL_MS = 24 * 60 * 60 * 1000
+const LOOK_INTERVAL_MS = 24 * 60 * 60 * 1000
 /** After boot, not during it: the boot's own ceiling is not spent on the look. */
-export const FIRST_LOOK_DELAY_MS = 5_000
+const FIRST_LOOK_DELAY_MS = 5_000
 
 /** What the look needs of time: now, and a timer that can be cancelled. */
 export interface WatchClock {
@@ -47,7 +47,7 @@ export const systemClock: WatchClock = {
 }
 
 /** What the look takes of the service; the service owns the clones and the store. */
-export interface WatchHost {
+interface WatchHost {
   readonly store: LibraryStore
   readonly workspaceRoot: string
   readonly log: (message: string) => void
@@ -61,7 +61,7 @@ export interface WatchHost {
   afterLook?(outcome: LookOutcome): Promise<void>
 }
 
-export interface LookOutcome {
+interface LookOutcome {
   readonly checkedAt: string | undefined
   readonly answered: readonly string[]
   readonly unreachable: readonly { readonly catalogue: string; readonly reason: string }[]
@@ -108,7 +108,7 @@ const nameOf = (id: string): string => id.slice(id.indexOf('\0') + 1)
 const kindOf = (id: string): string => id.slice(0, id.indexOf('\0'))
 
 /** What one import's look found. */
-export type Verdict =
+type Verdict =
   | { readonly state: 'missing' }
   | { readonly state: 'same'; readonly commit: string }
   | { readonly state: 'candidate'; readonly candidate: LibraryCandidate }
@@ -118,7 +118,7 @@ export type Verdict =
  * The candidate of one import at the head `commit` of its catalogue, or why
  * there is none. `others` are the other imports, for members they share.
  */
-export async function examine(
+async function examine(
   host: WatchHost,
   world: World,
   catalogue: LibraryCatalogue,
