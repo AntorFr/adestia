@@ -57,7 +57,7 @@ interface WatchHost {
   hasCommit(catalogue: LibraryCatalogue, commit: string): Promise<boolean>
   /** A world over the clones as they stand now. */
   world(store: LibraryStoreFile): World
-  /** After a look, with what it found; where `autoUpdate` will take hold (task -appliquer). */
+  /** After a look, with what it found: where `autoUpdate` takes hold (AD-maj-4). */
   afterLook?(outcome: LookOutcome): Promise<void>
 }
 
@@ -301,6 +301,23 @@ export class LibraryWatch {
     })
     this.#running = made
     return made
+  }
+
+  /**
+   * The import's candidate at `commit` as the disk and the store stand NOW, for the
+   * gesture that applies it (AD-maj-3: the conflicts are re-checked at that moment).
+   * `undefined` when the update changes nothing any more or the component is gone.
+   */
+  async recheck(entry: LibraryImport, commit: string): Promise<LibraryCandidate | undefined> {
+    const host = this.#host
+    const catalogue = (await host.store.catalogues()).find((declared) => declared.id === entry.catalogue)
+    if (!catalogue) return undefined
+    const snapshot = await host.store.read()
+    const current = snapshot.imports.find((other) => keyOf(other) === keyOf(entry)) ?? entry
+    const others = snapshot.imports.filter((other) => keyOf(other) !== keyOf(entry))
+    const stamp = new Date(this.#clock.now()).toISOString()
+    const verdict = await examine(host, host.world(snapshot), catalogue, current, commit, others, stamp)
+    return verdict.state === 'candidate' ? verdict.candidate : undefined
   }
 
   async #look(only: string | undefined): Promise<LookOutcome> {

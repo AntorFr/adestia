@@ -368,6 +368,40 @@ async function pruneEmpty(workspaceRoot: string, start: string): Promise<void> {
   }
 }
 
+/**
+ * The bytes (and mode) of workspace files as they stand now, so that `restore`
+ * puts every one back as it was: a file that was not there is removed again, a
+ * file that was is written with its old bytes, empty folders left behind go.
+ * An update holds one before it writes (AD-maj-3: a failure leaves the old pin's files).
+ */
+export async function snapshotFiles(
+  workspaceRoot: string,
+  files: Iterable<string>,
+): Promise<{ restore(): Promise<void> }> {
+  const root = resolve(workspaceRoot)
+  const kept = new Map<string, { bytes: Buffer; mode: number } | undefined>()
+  for (const file of files) {
+    const path = resolve(root, file)
+    if (path === root || !path.startsWith(root + sep) || kept.has(path)) continue
+    const info = await stat(path).catch(() => undefined)
+    kept.set(path, info?.isFile() ? { bytes: await readFile(path), mode: info.mode & 0o777 } : undefined)
+  }
+  return {
+    async restore(): Promise<void> {
+      for (const [path, before] of kept) {
+        if (before === undefined) {
+          await rm(path, { force: true }).catch(() => undefined)
+          await pruneEmpty(root, dirname(path))
+          continue
+        }
+        await mkdir(dirname(path), { recursive: true }).catch(() => undefined)
+        await writeFile(path, before.bytes).catch(() => undefined)
+        await chmod(path, before.mode).catch(() => undefined)
+      }
+    },
+  }
+}
+
 /** A lock entry no marker guards: a shared copy, or a file an authorised program runs. */
 const alwaysOurs = (entry: LibraryLockEntry): boolean => entry.kind === 'companion' || entry.kind === 'program-file'
 

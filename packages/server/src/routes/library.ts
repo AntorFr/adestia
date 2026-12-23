@@ -62,6 +62,21 @@ export function registerLibrary(app: FastifyInstance, { library }: { readonly li
     sendAnswer(reply, await library.check(request.params)),
   )
 
+  app.post<Address>(`${path}/apply`, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    return sendAnswer(reply, await library.apply(catalogue, kind, name))
+  })
+
+  app.put<Address>(`${path}/seen`, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    return sendAnswer(reply, await library.seen(catalogue, kind, name))
+  })
+
+  app.get<Address & { Querystring: { of?: string } }>(`${path}/update`, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    return sendAnswer(reply, await library.update(catalogue, kind, name, request.query.of))
+  })
+
   app.get<Address>(`${path}/removal`, async (request, reply) => {
     const { catalogue, kind, name } = request.params
     return sendAnswer(reply, await library.removal(catalogue, kind, name))

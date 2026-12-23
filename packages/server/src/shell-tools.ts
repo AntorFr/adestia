@@ -492,6 +492,22 @@ export class ShellToolsService {
       },
     )
     tool(
+      'library_update',
+      'Read what a waiting update would change in an imported component: the candidate (members added, changed, removed; dependencies that arrive or leave; programs gained or changed; conflicts) and, per file, the unified difference (a binary file reads `binary`). With `of` set to `last`, what the last installed update changed instead. Refused when no update waits.',
+      [catalogue, kind, name, { name: 'of', description: '`last` for the change the last update made; omit for the waiting update.', optional: true }],
+      (args) => {
+        const of = args['of']?.trim()
+        if (of !== undefined && of !== '' && of !== 'last') throw new ShellToolError('of must be "last" or omitted')
+        return library.update(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', of === '' ? undefined : of)
+      },
+    )
+    tool(
+      'library_apply',
+      'Install the waiting update of an imported component: the new files replace the old, the files of removed members go, a program whose command changed is switched off again and a new one stays off, dependencies are settled. Refused (409) while an update would take a name of the owner\'s file or change a member another component shares; an unreachable repository leaves the old version in place (502).',
+      [catalogue, kind, name],
+      (args) => library.apply(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
       'library_removal',
       'Read what removing an imported component would do: with `dependencies` `remove`, which components leave with it and which stay (and who needs them); with `keep`, which dependencies stay, now yours. `blockedBy` names what refuses the removal: a component or a file of the owner that links to it.',
       [catalogue, kind, name],

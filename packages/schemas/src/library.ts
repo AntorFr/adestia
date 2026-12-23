@@ -113,6 +113,10 @@ export interface LibraryProgram {
 
 export interface LibraryLastChange {
   readonly commit: string
+  /** The pin it replaced: the old side of « Voir les changements » (AD-maj-6). */
+  readonly from?: string
+  /** Programs the update brought (off) or changed (switched off again), by server. */
+  readonly programs?: { readonly gained: readonly string[]; readonly changed: readonly string[] }
   readonly added: readonly string[]
   readonly changed: readonly string[]
   readonly removed: readonly string[]
