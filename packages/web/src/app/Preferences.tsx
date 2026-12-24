@@ -173,7 +173,7 @@ export function Preferences({
         className="adestia-prefs adestia-prefs__page"
         style={{ '--tile-color': 'var(--adestia-hue-bleu, var(--accent))' } as Record<string, string>}
       >
-        <Component item={item ?? ''} fetchImpl={fetchImpl} t={t} offline={offline} {...(locale ? { locale } : {})} />
+        <Component key={item ?? ''} item={item ?? ''} fetchImpl={fetchImpl} t={t} offline={offline} {...(locale ? { locale } : {})} />
       </div>
     )
   }
