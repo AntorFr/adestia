@@ -321,6 +321,453 @@ const FR: Readonly<Record<string, string>> = {
     'Ce moteur garde ses instructions ailleurs.',
   'Search instructions': 'Rechercher une instruction',
   'Nothing matches that.': 'Aucun résultat.',
+  // The library: E-11 sorted by origin, E-40, E-41, E-42 (`adestia-bibliotheque`).
+  'What the agent knows, and where it comes from.':
+    'Ce que l’agent sait, et d’où ça vient.',
+  'Manage catalogues…':
+    'Gérer les catalogues…',
+  'Yours':
+    'Les vôtres',
+  'Written by hand or by the agent. Saved exactly as typed.':
+    'Écrites à la main ou par l’agent. Enregistrées telles que saisies.',
+  'You have not written any instruction yet.':
+    'Vous n’avez encore écrit aucune instruction.',
+  'Nothing matches “%q”.':
+    'Rien ne correspond à « %q ».',
+  'Imported components':
+    'Importés',
+  'Came from a catalogue, with what they need. At start, Adestia puts back what is missing.':
+    'Venus d’un catalogue, avec ce dont ils ont besoin. Au démarrage, Adestia remet ce qui manque.',
+  'No component imported. “Import” shows what your catalogues offer.':
+    'Aucun composant importé. « Importer » montre ce que proposent vos catalogues.',
+  "Run the program %s?":
+    "Lancer le programme %s ?",
+  "The plugin brings it so the agent can use it as a tool. It would run on this machine, with your rights. Without your agreement it is not started and the rest of the plugin is imported without it.":
+    "Le plugin l’apporte pour que l’agent s’en serve comme d’un outil. Il tournerait sur cette machine, avec vos droits. Sans votre accord, il n’est pas lancé et le reste du plugin est importé sans lui.",
+  "The skill brings it so the agent can use it as a tool. It would run on this machine, with your rights. Without your agreement it is not started and the rest of the skill is imported without it.":
+    "La skill l’apporte pour que l’agent s’en serve comme d’un outil. Il tournerait sur cette machine, avec vos droits. Sans votre accord, il n’est pas lancé et le reste de la skill est importé sans lui.",
+  "The agent brings it so the agent can use it as a tool. It would run on this machine, with your rights. Without your agreement it is not started and the rest of the agent is imported without it.":
+    "L’agent l’apporte pour que l’agent s’en serve comme d’un outil. Il tournerait sur cette machine, avec vos droits. Sans votre accord, il n’est pas lancé et le reste de l’agent est importé sans lui.",
+  "See the command":
+    "Voir la commande",
+  "Authorise %s":
+    "Autoriser %s",
+  "Unreadable declaration: %m. This program cannot be authorised.":
+    "Déclaration illisible : %m. Ce programme ne pourra pas être autorisé.",
+  "Hook %e%m — not installed: Adestia does not run a component’s hooks.":
+    "Hook %e%m — non installé : Adestia ne lance pas les hooks d’un composant.",
+  "Imported without the program %s: a server of that name already exists among your MCP servers.":
+    "Importé sans le programme %s : un serveur de ce nom existe déjà dans vos serveurs MCP.",
+  "A server named %s already exists among your MCP servers. Rename or remove it on the MCP servers page.":
+    "Un serveur nommé %s existe déjà dans vos serveurs MCP. Renommez-le ou retirez-le sur la page des serveurs MCP.",
+  "You do not have access to this action: %m.":
+    "Vous n’avez pas accès à ce geste : %m.",
+  "Authorisation failed: %r.":
+    "L’autorisation a échoué : %r.",
+  "Withdrawing the authorisation failed: %r.":
+    "Le retrait de l’autorisation a échoué : %r.",
+  "Access":
+    "Accès",
+  "Program %s":
+    "Programme %s",
+  "Authorised: it runs on this machine and the agent uses it as a tool.":
+    "Autorisé : il tourne sur cette machine et l’agent s’en sert comme d’un outil.",
+  "Not authorised: it is not started, the plugin is there without it.":
+    "Pas autorisé : il n’est pas lancé, le plugin est là sans lui.",
+  "Withdraw authorisation":
+    "Retirer l’autorisation",
+  "Authorise":
+    "Autoriser",
+  ", and access to %s":
+    ", et l’accès à %s",
+  "from %c":
+    "venu de %c",
+  "From %c. Saving it changed makes it yours: %c will no longer keep it.":
+    "Venu de %c. L’enregistrer modifié en fait le vôtre : %c ne le tiendra plus.",
+  "The component %c had authorised it; it stays imported, without this program.":
+    "Le composant %c l’avait autorisé ; il reste importé, sans ce programme.",
+  'Take out':
+    'Retirer',
+  'Provided by Adestia':
+    'Fournies par Adestia',
+  'Delivered with Adestia and its plugins. Read-only.':
+    'Livrées avec Adestia et ses plugins. En lecture seule.',
+  '%n files the agent reads, nothing to set':
+    '%n fichiers que l’agent lit, sans rien à régler',
+  'Show':
+    'Afficher',
+  'Hide':
+    'Masquer',
+  'Up to date':
+    'À jour',
+  'Partial on this engine':
+    'Partiel sur ce moteur',
+  'Unknown pin':
+    'Pin inconnu',
+  'Update available':
+    'Mise à jour disponible',
+  'Updated':
+    'Mis à jour',
+  'Gone upstream':
+    'Disparu en amont',
+  '1 update available':
+    '1 mise à jour disponible',
+  '%n updates available':
+    '%n mises à jour disponibles',
+  'Never checked':
+    'Jamais vérifié',
+  'Checked just now':
+    'Vérifié à l’instant',
+  'Checked %d ago':
+    'Vérifié il y a %d',
+  'Checked yesterday':
+    'Vérifié hier',
+  'Checked on %d':
+    'Vérifié le %d',
+  'this morning':
+    'ce matin',
+  'yesterday':
+    'hier',
+  'on %d':
+    'le %d',
+  '%s: added':
+    '%s : ajoutée',
+  '%s: removed':
+    '%s : retirée',
+  '%s: changed':
+    '%s : modifiée',
+  '%s: new dependency':
+    '%s : nouvelle dépendance',
+  '%s: new dependency, comes with the update':
+    '%s : nouvelle dépendance : arrive avec la mise à jour',
+  '%s: no longer a dependency':
+    '%s : n’est plus une dépendance',
+  'Program %s: arrived off, to authorise':
+    'Programme %s : arrivé éteint, à autoriser',
+  'Program %s: will arrive off, to authorise':
+    'Programme %s : arrivera éteint, à autoriser',
+  'Program %s: switched off, its command changed':
+    'Programme %s : éteint, sa commande a changé',
+  'Program %s: its command changes, it stays off until you authorise it again':
+    'Programme %s : sa commande change, il sera éteint jusqu’à ce que vous l’autorisiez de nouveau',
+  'Changes':
+    'Changements',
+  'Binary file changed':
+    'Fichier binaire modifié',
+  'Binary file added':
+    'Fichier binaire ajouté',
+  'File added':
+    'Fichier ajouté',
+  'File removed':
+    'Fichier retiré',
+  '… and %n more lines':
+    '… et %n lignes de plus',
+  'the repository does not answer':
+    'le dépôt ne répond pas',
+  'writing failed':
+    'l’écriture a échoué',
+  'the server does not answer':
+    'le serveur ne répond pas',
+  'The update failed: %r. The old version stays in place.':
+    'La mise à jour a échoué : %r. L’ancienne version reste en place.',
+  'You already have an agent named %n: rename yours to update.':
+    'Vous avez déjà un agent nommé %n : renommez le vôtre pour mettre à jour.',
+  'You already have a rule named %n: rename yours to update.':
+    'Vous avez déjà une règle nommée %n : renommez la vôtre pour mettre à jour.',
+  'You already have a skill named %n: rename yours to update.':
+    'Vous avez déjà une skill nommée %n : renommez la vôtre pour mettre à jour.',
+  '%x shares %m with this component, in another version: remove %x first, or wait for its update.':
+    '%x partage %m avec ce composant, dans une autre version : retirez %x d’abord, ou attendez sa mise à jour.',
+  'The automatic update waits for this to be settled.':
+    'La mise à jour d’office attend que ce soit réglé.',
+  'Open %n':
+    'Ouvrir %n',
+  'Hide the changes':
+    'Masquer les changements',
+  'See the changes':
+    'Voir les changements',
+  'Updating…':
+    'Mise à jour…',
+  'Update':
+    'Mettre à jour',
+  'Updated just now.':
+    'Mis à jour à l’instant.',
+  'Followed version unknown: the next look will settle it.':
+    'Version suivie inconnue : la prochaine vérification la fixera.',
+  'The catalogue no longer offers it. Its files stay as they are; you may remove it.':
+    'Le catalogue ne le propose plus. Ses fichiers restent tels quels ; vous pouvez le retirer.',
+  'New version in %c':
+    'Nouvelle version dans %c',
+  'First version followed: %c':
+    'Première version suivie : %c',
+  'Updated by itself %w':
+    'Mis à jour d’office %w',
+  '%c installs its updates without waiting.':
+    '%c installe ses mises à jour sans attendre.',
+  'The check failed.':
+    'La vérification a échoué.',
+  '1 catalogue unreachable':
+    '1 catalogue injoignable',
+  '%n catalogues unreachable':
+    '%n catalogues injoignables',
+  'Check for updates':
+    'Vérifier les mises à jour',
+  'Rule':
+    'Règle',
+  'Rules':
+    'Règles',
+  '%n rule':
+    '%n règle',
+  '%n rules':
+    '%n règles',
+  'not compatible with Codex':
+    'non compatible avec Codex',
+  'Codex has no targeted rule':
+    'Codex n’a pas de règle ciblée',
+  'No rules zone on this engine':
+    'Pas de zone de règles sur ce moteur',
+  'a file of yours has this name':
+    'un de vos fichiers porte ce nom',
+  'No component imported':
+    'Aucun composant importé',
+  '1 component imported':
+    '1 composant importé',
+  '%n components imported':
+    '%n composants importés',
+  'You already have your own %f, and this catalogue brings one. Rename or remove yours to import.':
+    'Vous avez déjà votre propre %f, et ce catalogue en apporte un. Renommez ou retirez le vôtre pour importer.',
+  'You already have an agent named %n, and this %k brings one of the same name. Two agents cannot share a name: rename yours to import.':
+    'Vous avez déjà un agent nommé %n, et ce %k en apporte un du même nom. Deux agents ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
+  'You already have a skill named %n, and this %k brings one of the same name. Two skills cannot share a name: rename yours to import.':
+    'Vous avez déjà une skill nommée %n, et ce %k en apporte une du même nom. Deux skills ne peuvent pas porter le même nom : renommez le vôtre pour importer.',
+  'You already have a rule named %n, and this %k brings one of the same name. Two rules cannot share a name: rename yours to import.':
+    'Vous avez déjà une règle nommée %n, et ce %k en apporte une du même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer.',
+  'plugin':
+    'plugin',
+  'component':
+    'composant',
+  'Rename yours…': 'Renommer le vôtre…',
+  'Rename your agent %n': 'Renommer votre agent %n',
+  'Rename your skill %n': 'Renommer votre skill %n',
+  'Rename your agent %n first.': 'Renommez d’abord votre agent %n.',
+  'Rename your skill %n first.': 'Renommez d’abord votre skill %n.',
+  'New name': 'Nouveau nom',
+  'for example: %n-pages': 'par exemple : %n-pages',
+  'A name is required.': 'Il faut un nom.',
+  'This name is already taken.': 'Ce nom est déjà pris.',
+  'Could not read your files.': 'Impossible de lire vos fichiers.',
+  'None of your other files names it.': 'Aucun de vos autres fichiers ne le nomme.',
+  'names it': 'le nomme',
+  'name it': 'le nomment',
+  'and %n others': 'et %n autres',
+  'After the rename, this text will mean the imported agent.': 'Après le renommage, ce texte désignera l’agent importé.',
+  'After the rename, this text will mean the imported skill.': 'Après le renommage, ce texte désignera la skill importée.',
+  'Change the name there if it is yours you mean.': 'Changez-y le nom si c’est le vôtre que vous visez.',
+  'Yours is now called %n.': 'Le vôtre s’appelle maintenant %n.',
+  'Yours (a rule) is now called %n.': 'La vôtre s’appelle maintenant %n.',
+  'You already have a rule named %n, and this one has the same name. Two rules cannot share a name: rename yours to import.': 'Vous avez déjà une règle nommée %n, et celle-ci porte le même nom. Deux règles ne peuvent pas porter le même nom : renommez la vôtre pour importer.',
+  'Rename yours (a rule)…': 'Renommer la vôtre…',
+  'Rename your rule %n': 'Renommer votre règle %n',
+  'Rename your rule %n first.': 'Renommez d’abord votre règle %n.',
+  'After the rename, this text will mean the imported rule.': 'Après le renommage, ce texte désignera la règle importée.',
+  'applyTo written from paths': 'applyTo écrit depuis paths',
+  'paths written from applyTo': 'paths écrit depuis applyTo',
+  'Codex has no targeted rule: this rule is not put down.': 'Codex n’a pas de règle ciblée : cette règle n’est pas posée.',
+  'Read when the files they target are at hand.': 'Lues quand les fichiers qu’elles ciblent sont sous la main.',
+  '%h already brings %n, in another version: remove %h first.': '%h apporte déjà %n, dans une autre version : retirez %h d’abord.',
+  'Open %h': 'Ouvrir %h',
+  'This component reaches too many files (over 1,000 or over 50 MB): it cannot be imported.': 'Ce composant atteint trop de fichiers (plus de 1 000 ou plus de 50 Mo) : il n’est pas importable.',
+  'Companion files': 'Fichiers compagnons',
+  'shared with': 'partagé avec',
+  'Companion file of %c. Read-only: it changes with its update.': 'Fichier compagnon de %c. En lecture seule : il change avec sa mise à jour.',
+  'Search components':
+    'Rechercher un composant',
+  'All catalogues':
+    'Tous les catalogues',
+  'No component found in this repository.':
+    'Aucun composant trouvé dans ce dépôt.',
+  'No component matches.':
+    'Aucun composant ne correspond.',
+  'No catalogue':
+    'Aucun catalogue',
+  'Add a catalogue':
+    'Ajouter un catalogue',
+  'What it brings':
+    'Ce qu’il apporte',
+  'Before importing':
+    'Avant d’importer',
+  'Back':
+    'Retour',
+  'Imported':
+    'Importé',
+  'You already have a skill of this name: %p uses yours.':
+    'Vous avez déjà une skill de ce nom : %p se sert de la vôtre.',
+  'You already have an agent of this name: %p uses yours.':
+    'Vous avez déjà un agent de ce nom : %p se sert du vôtre.',
+  'You already have a plugin of this name: %p uses yours.':
+    'Vous avez déjà un plugin de ce nom : %p se sert du vôtre.',
+  'in %p':
+    'dans %p',
+  'Arriving':
+    'Arrive',
+  'Already there':
+    'Déjà là',
+  'Your own':
+    'À vous',
+  'Conflict':
+    'Conflit',
+  'Not found':
+    'Introuvable',
+  'Not put down yet: at the next start.':
+    'Pas encore posé : au prochain démarrage.',
+  'In none of your catalogues.':
+    'Dans aucun de vos catalogues.',
+  'Could not be put down: %r.':
+    'N’a pas pu être posé : %r.',
+  'version %v':
+    'version %v',
+  'Your agent %y uses it':
+    'Votre agent %y s’en sert',
+  'Your skill %y uses it':
+    'Votre skill %y s’en sert',
+  'its header names this skill: remove it from its header first.':
+    'son en-tête la nomme. Retirez-la de son en-tête d’abord.',
+  'its header names this component: remove it from its header first.':
+    'son en-tête le nomme. Retirez-le de son en-tête d’abord.',
+  'Came with %x, which uses it: this skill leaves with it.':
+    'Venue avec %x, qui s’en sert : elle partira avec lui.',
+  'Came with %x, which uses it: it leaves with it.':
+    'Venu avec %x, qui s’en sert : il partira avec lui.',
+  '%x uses it: remove it first.':
+    '%x s’en sert : retirez-le d’abord.',
+  'Open %y':
+    'Ouvrir %y',
+  'and %n other':
+    'et %n autre',
+  'Removing %x takes it away from the agent, with the %n component that came with it. Your files are not touched.':
+    'Retirer %x l’enlève à l’agent, avec le composant venu avec lui. Vos fichiers ne sont pas touchés.',
+  'Removing %x takes it away from the agent, with the %n components that came with it. Your files are not touched.':
+    'Retirer %x l’enlève à l’agent, avec les %n composants venus avec lui. Vos fichiers ne sont pas touchés.',
+  'Removing %x takes it away from the agent. Your files are not touched.':
+    'Retirer %x l’enlève à l’agent. Vos fichiers ne sont pas touchés.',
+  'Remove %n':
+    'Retirer %n',
+  'stays: it was there before':
+    'reste : était là avant',
+  'stays: your agent %y uses it':
+    'reste : votre agent %y s’en sert',
+  'stays: your skill %y uses it':
+    'reste : votre skill %y s’en sert',
+  'stays: %y uses it':
+    'reste : %y s’en sert',
+  'Remove %n, keep its dependencies':
+    'Retirer %n, garder ses dépendances',
+  'Remove with its dependency':
+    'Retirer avec sa dépendance',
+  'Remove with its %n dependencies':
+    'Retirer avec ses %n dépendances',
+  '%n component came with it.':
+    '%n composant est venu avec lui.',
+  '%n components came with it.':
+    '%n composants sont venus avec lui.',
+  'They leave with it, except those another still uses. Kept, they become yours, as if you had imported them.':
+    'Ils partent avec lui, sauf ceux dont un autre se sert encore. Gardés, ils deviennent les vôtres, comme si vous les aviez importés.',
+  'Leaves with it':
+    'Part avec lui',
+  'with':
+    'avec',
+  'Dependencies':
+    'Dépendances',
+  'came with %x':
+    'venu avec %x',
+  '1 dependency':
+    '1 dépendance',
+  '%n dependencies':
+    '%n dépendances',
+  '1 conflict':
+    '1 conflit',
+  '%n conflicts':
+    '%n conflits',
+  'Its dependencies':
+    'Ses dépendances',
+  '%n: a name already taken by your files. It will not arrive; the import goes through, marked “conflict”, and is settled by renaming yours.':
+    '%n : un nom déjà pris par vos fichiers. Il n’arrivera pas ; l’import se fait, marqué « conflit », et se règle en renommant le vôtre.',
+  '%n: names already taken by your files. They will not arrive; the import goes through, marked “conflict”, and is settled by renaming yours.':
+    '%n : des noms déjà pris par vos fichiers. Ils n’arriveront pas ; l’import se fait, marqué « conflit », et se règle en renommant les vôtres.',
+  '%n: not found in your catalogues. The import goes through without it.':
+    '%n : introuvable dans vos catalogues. L’import se fait sans.',
+  '%n: not found in your catalogues. The import goes through without them.':
+    '%n : introuvables dans vos catalogues. L’import se fait sans.',
+  'Imported, with 1 dependency.':
+    'Importé, avec 1 dépendance.',
+  'Imported, with %n dependencies.':
+    'Importé, avec %n dépendances.',
+  'In another repository: %a':
+    'Dans un autre dépôt : %a',
+  'In another repository, already in your catalogues: %a':
+    'Dans un autre dépôt, déjà dans vos catalogues : %a',
+  'Add this repository as a catalogue':
+    'Ajouter ce dépôt comme catalogue',
+  'Importing…':
+    'Import…',
+  'The import failed: %r. Nothing was put down.':
+    'L’import a échoué : %r. Rien n’a été posé.',
+  'The repositories to look in for components to import.':
+    'Les dépôts où chercher des composants à importer.',
+  'No catalogue declared.':
+    'Aucun catalogue déclaré.',
+  'Access token':
+    'Jeton d’accès',
+  'Optional.':
+    'Facultatif.',
+  'Branch':
+    'Branche',
+  'Install updates by themselves':
+    'Installer les mises à jour d’office',
+  'Otherwise Adestia flags them, and you choose when to install them.':
+    'Sinon Adestia les signale, et vous choisissez quand les installer.',
+  'A repository address is needed, for example github.com/team/catalogue.':
+    'Il faut l’adresse d’un dépôt, par exemple github.com/equipe/catalogue.',
+  'Updates installed by themselves':
+    'Mises à jour installées d’office',
+  'Updates flagged, installed when you choose':
+    'Mises à jour signalées, installées quand vous voulez',
+  'Cannot reach the repository':
+    'Impossible de joindre le dépôt',
+  '1 imported component comes from it':
+    '1 composant importé en vient',
+  '%n imported components come from it':
+    '%n composants importés en viennent',
+  'Imported components come from it: %l. Remove them first.':
+    'Des composants importés en viennent : %l. Retirez-les d’abord.',
+  'This component is no longer imported.':
+    'Ce composant n’est plus importé.',
+  'Back to instructions':
+    'Retour aux instructions',
+  'Imported on %d':
+    'Importé le %d',
+  'Imported before versions were tracked: Adestia does not yet know which state of the repository it comes from. Its files stay as they are.':
+    'Importé avant le suivi des versions : Adestia ne sait pas encore de quel état du dépôt il vient. Ses fichiers restent tels quels.',
+  'What it brings to the agent':
+    'Ce qu’il apporte à l’agent',
+  'This plugin brings nothing this engine can read.':
+    'Ce plugin n’apporte rien que ce moteur sache lire.',
+  'Its text':
+    'Son texte',
+  'It changes with its updates.':
+    'Il change avec ses mises à jour.',
+  'Nothing landed on this engine.':
+    'Rien n’a été posé sur ce moteur.',
+  'Remove %n?':
+    'Retirer %n ?',
+  'The agent loses %c. Your own instructions stay as they are. You can import it again from %k.':
+    'L’agent perd %c. Vos propres instructions restent telles quelles. Vous pourrez le réimporter depuis %k.',
+  'The removal failed: %r.':
+    'Le retrait a échoué : %r.',
+  'Comes from %c. Read-only: it changes with its update.':
+    'Vient de %c. En lecture seule : il change avec sa mise à jour.',
+  'Plugins imported from a catalogue are in Instructions':
+    'Les plugins importés d’un catalogue sont dans Instructions',
   delivered: 'fournie',
   'Delivered with the product and rewritten at every start — shown, not edited.':
     'Fournie avec le produit et réécrite à chaque démarrage — affichée, pas modifiable.',

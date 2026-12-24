@@ -592,8 +592,9 @@ describe('what the driver says about itself', () => {
   it('names the folders this CLI actually reads', async () => {
     const driver = new CodexDriver({ home: await home() })
     // Measured against 0.154.0: five candidates planted, these are the ones
-    // codex picked up.
-    expect(driver.skillsPath()).toBe('.codex/skills')
+    // codex picked up. Adestia writes to `.agents/skills` (AD-49, AD-plugin-6);
+    // `.codex/skills` stays listed for what is already there.
+    expect(driver.skillsPath()).toBe('.agents/skills')
     expect(driver.instructionPaths()).toEqual([
       { path: 'AGENTS.md', kind: 'instruction' },
       { path: '.codex/skills', kind: 'skill', entry: '<name>/SKILL.md' },

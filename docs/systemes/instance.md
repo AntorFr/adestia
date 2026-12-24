@@ -12,6 +12,10 @@ shows, the clock's switch. Stable identifiers: `B-n` needs, `P-n` journeys, `E-n
 |---|---|
 | `docs/systemes/instance/mcp.md` | outbound MCP servers (layers, authentication, health, per-person sign-in), inbound MCP and delegation, the shell tools, their entities and files |
 | `docs/systemes/instance/instructions.md` | instructions and workspace, catalogues, memory stores, the agent's name, their entities and files |
+| `docs/systemes/instance/bibliotheque-ecrans.md` | the library's screens: E-11 redone, E-40 to E-42, states, pills (`adestia-bibliotheque`) |
+| `docs/systemes/instance/bibliotheque-parcours.md` | the library's needs B-42 to B-53 and journeys P-25 to P-29 |
+| `docs/systemes/instance/bibliotheque-donnees.md` | the library's entities, store at schema 2, files, migration |
+| `docs/systemes/instance/bibliotheque-decisions.md` | AD-45 to AD-56 and the tranches' decisions of the library |
 
 | ADR | Decision |
 |---|---|
@@ -131,6 +135,7 @@ The owner wires the servers the agent may call, and each person connects to the 
 4. Servers declared in `mcp.servers` or by a plugin are shown read-only. On a name conflict the configuration file wins.
 5. For a server declared `identity: user` with `signIn: oauth`, the user presses **Connect** on the server's page or on the card in the chat ("… asks you to connect before it can act for you"). A window runs `GET /api/mcp/signin/:name`, the provider, then `/api/mcp/signin/callback`; the person's refresh key goes to `<dataDir>/mcp-signin.json`. **Not now** hides the chat card in this browser. A plugin may send the window to `/api/mcp/signin/:name?then=/path` to carry on to a page of this site after a successful connection; every end page announces its outcome to the other pages of the site on the `adestia.mcp-signin` channel.
 6. A person who has not connected, or a turn with no person behind it (a schedule or a delegation), does not see that server at all. A plain `identity: user` server uses the person's OIDC token minted from `auth.oidc.reboundAudience`.
+7. *(`adestia-bibliotheque`)* A server authorised from an imported component is listed with « from <component> » (a link to E-40). Editing it makes it the owner's; removing it (E-33, with its extra line) withdraws the authorisation, the component stays imported without that program.
 
 ### P-9 — Edit the agent's instructions and import from catalogues
 The owner reads and corrects what the agent is told, and imports skills from git repositories.
@@ -138,9 +143,9 @@ The owner reads and corrects what the agent is told, and imports skills from git
 1. The owner opens **Instructions** (E-11, `#/settings/instructions`, a tile of the Settings mosaic E-9; `#/instructions` redirects there). It shows one card per file in the engine's own folders (`GET /api/instructions`), grouped by when the engine reads them (standing instructions, `skills`, `agents`), with a search field.
 2. Opening a card (`#/settings/instructions/<path>`) shows the plain text, which is saved byte for byte (**Save**, `PUT /api/instructions/<path>`). A button per place creates a new instruction there.
 3. Files delivered by the product (core skills, plugin skills, the generated `this-instance`, catalogue imports) carry a **delivered** badge and have no Save; the server refuses writing them too. They are rewritten at every start.
-4. **Catalogues** opens E-12 (`CataloguePopin`). The owner declares a repository (address, required ref, optional token — `POST /api/instruction-catalogues`), then opens it to list what it holds (`GET …/:id/items`).
-5. **Import** copies one item into the folder the active engine reads (`PUT …/:id/items/<path>`), and **Remove** deletes only that copy. An item the engine has no folder for is listed with its button disabled.
-6. **Refresh** fetches the repository again and re-copies what was imported from it (`POST …/:id/refresh`). The same happens at boot, within a 20 s limit (`instruction-catalogues-refresh.ts`). The list is kept in `<dataDir>/instruction-catalogues.json`, not in the configuration file.
+4. **Importer** (E-41) and the menu **Gérer les catalogues…** (E-42) replace **Catalogues** (`adestia-bibliotheque`): catalogues are declared in E-42 (address, required ref, optional token, the automatic-update setting — `POST /api/instruction-catalogues`), components are imported, updated and removed from E-11, E-41 and E-40 (P-25 to P-29). E-12 and its item routes are gone.
+5. E-11 sorts by origin (**Les vôtres**, **Importés**, **Fournies par Adestia**); an imported component opens its page E-40 and stays delivered (no Save, no delete of a member).
+6. A restart re-lands each component at its pinned commit (B-46), within the 20 s limit kept from before; it never brings an upstream change except an automatic update a catalogue's own setting allows. Adestia looks for updates itself (B-47).
 
 ### P-10 — Edit the configuration from the browser and restart
 The owner changes a setting of the instance without a shell on the machine.
@@ -181,14 +186,17 @@ The image's PID 1 is `tini`, which reaps the orphans of the `web` tool's browser
 | E-n | Name | Route or where it opens | Component file(s) | What it is for | Journeys |
 |---|---|---|---|---|---|
 | E-1 | Gates | instead of the shell, before `/api/instance` answers or when it refuses | `app/Gates.tsx` (`RefusedGate`, `SignInGate`, `FatalGate`, `LoadingGate`), `useInstance.ts` | Say why the shell is not there: loading, sign in (OIDC 401), not allowed (an OIDC account in no allowed group, shown with its name), could not start | P-1 |
-| E-9 | Settings mosaic | `#/settings` | `app/Preferences.tsx`, `Tile.tsx` | Tiles: MCP servers, Instructions, Configuration, Delegations, with counts; a fifth, Plugins, with "N active of M found" | P-8, P-9, P-10, P-13, P-plugins-1 |
-| E-10 | MCP servers | `#/settings/mcp[/<name>]` | `app/McpServers.tsx`, `Settings.tsx` (`useMcpServers`), `styles/settings.css` | List servers with health; open one: state, per-person OAuth connect, JSON declaration editor, Save, Remove (opens E-33), add; loading and fetch-failed with Retry | P-8 |
-| E-11 | Instructions | `#/settings/instructions[/<path>]` | `app/Instructions.tsx`, `styles/tiles.css` | Grouped file cards (instructions, skills, agents), search, `+` create buttons, open one in a monospace textarea, Save; delivered files read-only | P-9 |
-| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh | P-9 |
+| E-9 | Settings mosaic | `#/settings` | `app/Preferences.tsx`, `Tile.tsx` | Four tiles: MCP servers, Instructions, Configuration, Delegations, with counts; a fifth, Plugins, with "N active of M found" (`adestia-plugins-reglages`); the Instructions tile counts imported components and updates (`adestia-bibliotheque`) | P-8, P-9, P-10, P-13, P-plugins-1, P-25 |
+| E-10 | MCP servers (a server authorised from a component carries « from <component> » linking to E-40, `adestia-bibliotheque`) | `#/settings/mcp[/<name>]` | `app/McpServers.tsx`, `Settings.tsx` (`useMcpServers`), `styles/settings.css` | List servers with health; open one: state, per-person OAuth connect, JSON declaration editor, Save, Remove (opens E-33), add; loading and fetch-failed with Retry (`adestia-ajouts-mcp`) | P-8 |
+| E-11 | Instructions | `#/settings/instructions[/<path>]` | `app/Instructions.tsx`, `app/instructions/`, `styles/tiles.css` | Redone by `adestia-bibliotheque`: **Les vôtres**, **Importés** (components with state pills and dependency trees), **Fournies par Adestia**; **Importer**, the **⋯** menu; open one of yours in a textarea, Save | P-9, P-25 to P-28 |
+| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `app/CataloguePopin.tsx` (`.adestia-sheet`) | Add a git repository of instructions, list its items, import, Refresh; **removed** (`adestia-bibliotheque-plugin`), replaced by E-11 (redone), E-41 and E-42 | P-9 |
 | E-13 | Delegations | `#/settings/delegations[/<id>]` | `app/Delegations.tsx` | Tasks other agents delegated, grouped by caller, with state chips; open one | P-13 |
 | E-14 | Configuration and restart | `#/settings/config` | `app/Configuration.tsx`, `styles/settings-pages.css` | Form of `adestia.config.yaml` from the settings catalogue; read-only notice; Save/Discard; restart bar once a restart-bound value is written | P-10 |
 | E-15 | Cog menu | ⚙ in the canvas header, any screen | `app/SettingsMenu.tsx`, `Settings.tsx` (credential panel), `styles/settings.css` | Agent token state and arming flow, theme (System/Light/Dark), sign out (OIDC), build version | P-1, P-7 |
-| E-33 | Remove-server confirmation | **Remove** on E-10 | `app/mcp/ConfirmRemove.tsx`, `app/mcp/ServerDetail.tsx`, `app/ui/Sheet.tsx` | Name the server and ask; **Cancel** / **Remove** (B-20) | P-16 |
+| E-33 | Remove-server confirmation (for a server « from <component> » it adds one line: « Le composant X l'avait autorisé ; il reste importé, sans ce programme. ») | **Remove** on E-10 | `app/mcp/ConfirmRemove.tsx`, `app/mcp/ServerDetail.tsx`, `app/ui/Sheet.tsx` | Name the server and ask; **Cancel** / **Remove** (`adestia-ajouts`, B-20) | P-16 |
+| E-40 | Component page | `#/settings/components/<catalogue>/<kind>/<name>`; a row of E-11 | `app/library/Component.tsx` (`adestia-bibliotheque`) | What the component brings, dependencies, access (programs, hooks), text, update, **Retirer** with its sheet | P-25, P-27, P-28, P-29 |
+| E-41 | Import sheet | **Importer** on E-11 | `app/library/ImportSheet.tsx`, the shared sheet (`adestia-bibliotheque`) | Browse components, detail, name taken (notice, **Importer** disabled; the rename sheet and dependency tree come with later tranches; « Avant d'importer », the program consent, is built by `adestia-bibliotheque-programmes`), **Importer** | P-25, P-26 |
+| E-42 | Catalogues window | **Gérer les catalogues…** in the **⋯** menu of E-11; **Ajouter ce dépôt comme catalogue** in E-41 | `app/library/Catalogues.tsx`, the shared sheet (`adestia-bibliotheque`) | Add, remove, the automatic-update setting | P-25 |
 
 Routes: `#/settings/mcp[/<server>]` E-10, `#/settings/instructions[/<path>]` E-11 (E-12 opens over
 it), `#/settings/delegations[/<conversation>]` E-13, `#/settings/config` E-14,
@@ -205,7 +213,12 @@ and nothing more. A **calling agent** is a peer reaching `/mcp`.
 | E-1 | sees gates | sees gates | — | — |
 | E-9 | open tiles | same | — | its delegations are counted |
 | E-10 | add/edit/remove servers, connect | same (connect is per person) | uses the servers; health reported after a turn | — |
-| E-11, E-12 | write, import, refresh | same | may write instruction files | — |
+| E-11 (redone, `adestia-bibliotheque`) | write their own files, **Importer** (opens E-41), **Gérer les catalogues…** (opens E-42) | same | may write instruction files; imports by its tools | — |
+| E-40 | read, **Retirer** (later tranches add apply, authorise, and the refusal when something needs it) | same | removes by its tool | — |
+| E-41 | browse, **Importer** — disabled with its reason when a name is taken | same | lists and imports by its tools | — |
+| E-42 | add, remove (refused with the list while a component comes from it), set the automatic-update setting | same | adds, removes, sets by its tools | — |
+| (all four, offline) | buttons that write are disabled, the E-32 banner says why; reading stays | same | — | — |
+| (all four, 401/403) | **refused**, not hidden: the read shows its message without Retry | same | — | — |
 | E-13 | read | same | runs the delegated turns | creates the rows through inbound MCP `ask_<name>` |
 | E-14 | edit, save, restart — only when the server got a `configPath`; else "does not expose its configuration" (the tile is still shown) | same | — | — |
 | E-15 | arm the token, theme, sign out | same (token is the instance's) | — | — |
@@ -225,7 +238,7 @@ read-only `lock`.
 | E-9 | normal, tiles with Lucide icons (plug, book-open, sliders-horizontal, handshake); counts absent when unreadable; loading (the shared row above the tiles until its four reads have answered or failed, tiles drawn throughout, no Retry; the Plugins tile's count is not waited for) |
 | E-10 | list, empty ("None wired yet…", shared empty state), health tones each with an icon, needs-auth, connected/not, shadowed, read-only declaration, saving/saved/failed; loading (the shared row under the heading, no tiles, no "None wired yet", no "Add a server"); fetch-failed with **Retry** (first fetch only; a refetch after Save or Remove never shows loading and fails silently; health, `/api/mcp/status`, has neither); **Remove** opens E-33 |
 | E-11 | list, empty, no match, file open, delivered (read-only, lock icon), saving/saved/failed, the name sheet for a new skill or agent; loading and fetch-failed with **Retry** for the list and for the open file (404 on the list is "this engine has no such folder"; 404 and 401/403 on a file have the message, no Retry) |
-| E-12 | no catalogue, reading the repository, nothing importable, error, items; in the shared sheet (Escape, focus kept and returned, bottom sheet on a phone) |
+| E-12 | no catalogue, reading the repository, nothing importable, error, items; in the shared sheet (Escape, focus kept and returned, bottom sheet on a phone) (removed by `adestia-bibliotheque`; states of the new screens in « The library ») | — |
 | E-13 | list by caller, empty (shared empty state), state chips with an icon, open conversation (read-only text, no signature card); loading and fetch-failed with **Retry** for the list and for the open conversation (404 and 401/403 on a conversation have the message, no Retry) |
 | E-14 | loading (a spinner row), read error, not exposed (404), read-only, edited/default badges, saving/saved/failed, stale file, restart pending/asking/waiting/blocked/failed, each restart state with an icon; the "Simultaneous turns" field (number, min 1, max 16) in a group of its own with the "restart needed" mark; the offline banner E-32 and the restart-needed state are independent, both may show |
 | E-15 | token states (stored, none, refused, arming flow, failed) with an icon, theme chosen (three-icon switch), signed in, version |
@@ -310,7 +323,7 @@ Escape, Cancel, an empty name or one `slug()` reduces to nothing closes the shee
 nothing. The editor textarea is `.adestia-textarea`; "Save" accent; delivered files keep their
 read-only mark with a lock icon.
 
-**E-12 Catalogue pop-in.** `<Sheet>` (Escape, focus trap and return, bottom sheet on a phone);
+**E-12 Catalogue pop-in — removed by `adestia-bibliotheque-plugin`** (`CataloguePopin.tsx` is gone; E-41 and E-42 replace it). What follows is its history. `<Sheet>` (Escape, focus trap and return, bottom sheet on a phone);
 the repository field is a `.adestia-field`; "Import" and "Refresh" are buttons; an error shows
 in the field's error slot, translated.
 

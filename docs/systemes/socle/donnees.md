@@ -70,7 +70,7 @@ subject.
 | `D/mcp-servers.json` | `{"servers":[McpServerConfig…]}` — `name`, `cliName?`, `identity?`, `signIn?`, `background?`, `command?`, `args?`, `url?`, `env?`, `headers?`, `auth?{tokenUrl,clientId,clientSecret?,refreshToken?,scope?,audience?}`, secrets in clear; 2-space indent + `\n` | 0600 | `McpStore.save` | `McpStore.list` (boot, routes, each turn via cache) | add / edit / delete on E-10 MCP servers |
 | `D/mcp-signin.json` | `{"registrations":{"<server>":{clientId,clientSecret?,authorizationEndpoint,tokenEndpoint,redirectUri}},"keys":{"user\|<server>\|<userhash>":"<refresh token>"}}`, 2-space + `\n` | 0600 | `McpSignIn` | `McpSignIn` | first sign-in to a server, each completed sign-in, each rotation |
 | `D/user-tokens.json` | `{"<subject>":{"refreshToken","accessToken?","expiresAt?"}}` (`expiresAt` epoch ms, already early by 60 s), 1-space indent, no final newline. Access tokens are written too, and the module note says so | 0600 (temp created 0600) | `UserTokens` | `UserTokens` | login (`remember`), each refresh, drop on a refused refresh. Only in `oidc` mode with `reboundAudience` |
-| `D/instruction-catalogues.json` | `{"catalogues":[{"id","repo","ref","token?","imports":[{"itemPath","kind":"instruction"\|"skill"\|"agent","landedAt"}]}]}`, 2-space + `\n`; `token` in clear | 0600 | `InstructionCataloguesStore` | same; `start.ts` (imports kept from the sweep) | declare, import, withdraw, delete a catalogue |
+| `D/mcp-servers.json` (existing, E-10's) | one more writer: `library-pass.ts`, through `mcp-store.ts` | as today | `mcp-store.ts` | E-10 and the engine | authorise, withdraw, update that changes a program, removal |
 | `D/catalogues/<id>/` | shallow git clone at `ref` (`git init`, `fetch --depth 1`, `reset --hard FETCH_HEAD`) | default | `fetchSources` | `scanCatalogue`, `materializeItem` | first listing of items, Refresh, boot. Not removed when the catalogue is deleted |
 | `D/extensions/<sourceName(repo)>/` | shallow git clone at `ref`; name derived from the whole URL | default | `fetchSources` | plugin and skin discovery | every boot; a failed fetch keeps the cached copy |
 | `D/schedule-state.json` | `{"lastRun":{"<note id>": <epoch ms>}}`, 2-space, no final newline | default | `writeState` (`Clock`) | `Clock`, planif plugin (E-23) | when a note is first seen, runs, or is reported missed |
@@ -93,7 +93,7 @@ subject.
 | `W/memory/missions/<note id>.md` | markdown log, free form | default | the agent | the agent | each mission run |
 | `W/<skills zone>/<name>/SKILL.md` + assets | `.claude/skills` (Claude Code), `.github/skills` (Copilot), `.codex/skills` (Codex). `MANAGED_MARKER` inserted after the frontmatter by `stamped`. Names: core skills as shipped (`collections`, `copy-block`, `page-author`, `persona-author`, `plugin-author`, `schedule-author`, `skin-author`), `this-instance`, `memory-stores` (several stores only), `<plugin id>-<name>` | default; assets keep their source mode | `deliverSkills` | the engine, E-11 Instructions | every boot: managed folders not wanted any more are removed, wanted ones emptied and rewritten; hand-written folders untouched |
 | `W/.claude/agents/<plugin id>-<name>.md` | subagent markdown, stamped | default | `deliverAgents` (Claude Code only; other drivers declare no `agentsPath`) | the engine, E-11 Instructions | every boot; a hand-written file of the same name is kept and logged |
-| catalogue imports in a zone | stamped copy of the item (skill: whole folder, `SKILL.md` stamped, other files byte for byte); single-file zone (`CLAUDE.md`, `AGENTS.md`) only if absent | default | `materializeItem` | the engine, E-11 Instructions | import, Refresh, boot; spared by the boot sweep via `instruction-catalogues.json` |
+| catalogue imports in a zone | stamped copy of each member (skill: whole folder, `SKILL.md` stamped, other files byte for byte, links rewritten); single-file zone (`CLAUDE.md`, `AGENTS.md`) only if absent; shared files of a plugin in `.adestia/library/<catalogue>/<name>/`, outside any zone | default | `library-land.ts` | the engine, E-11 Instructions | import, boot (re-landing at the pin); spared by the boot sweep via the lock |
 | `W/<instruction zone files>` | prose; `CLAUDE.md` / `AGENTS.md` / `.github/copilot-instructions.md`, plus agent and skill files not managed | default | the user (`writeInstruction`), the agent | the engine | E-11 Instructions save |
 | `adestia.config.yaml` | YAML; the product writes only catalogue keys | as the file is, but a rename replaces it with a default-mode file | `applyChanges` / `replaceContents` | `loadConfigFile` | E-14 Configuration save; boot and restart read it |
 
@@ -142,7 +142,7 @@ subject.
 ## Robustness and evolution
 
 - **Readers that tolerate damage.** `ConversationStore.read` skips a line that does not
-  parse (a crash mid-append). `McpStore.list` and `InstructionCataloguesStore.list` read an
+  parse (a crash mid-append). `McpStore.list` and `LibraryStore.list` read an
   unreadable or corrupt file as empty and drop entries that do not validate — the next save
   writes back only what parsed. `McpSignIn` and `UserTokens` read absent or corrupt as
   empty, and their next write replaces the file. `readState` (schedule) reads corrupt as no
@@ -153,7 +153,7 @@ subject.
   invalid JSON as absent. The config file is the exception: invalid YAML or values refuse
   the boot, and E-14 Configuration refuses to write a file that no longer parses.
 - **Atomic writes (temporary file then `rename`).** `SecretStore.write`, `McpStore.save`,
-  `FileRefreshStore.save`, `McpSignIn`, `UserTokens`, `InstructionCataloguesStore`,
+  `FileRefreshStore.save`, `McpSignIn`, `UserTokens`, `LibraryStore`,
   `writeState`, `ConversationStore.compact`, the pages route and `PagesService.write`
   (temporary `.<name>.<uuid>.tmp` beside the target, same store), `replaceContents` for the
   config (falls back to an in-place write on `EBUSY`/`EXDEV`, a single-file mount), and

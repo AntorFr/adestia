@@ -2,7 +2,7 @@
 
 Part of `docs/systemes/instance.md`. What the agent is told (instructions, skills, subagents),
 who may edit it, where it comes from (the workspace, a catalogue), and how the memory is
-composed of several places. Screens: E-11, E-12; journey P-9; the pages themselves belong to
+composed of several places. Screens: E-11, E-12 (removed by `adestia-bibliotheque`; E-40 to E-42 replace it, in `docs/systemes/instance/bibliotheque-ecrans.md`); journey P-9; the pages themselves belong to
 `docs/systemes/pages.md`.
 
 ## Instructions and workspace
@@ -57,6 +57,8 @@ notes, co-edited by the human and the agent.
   generic, the workspace owns the specific.
 
 ### Instruction catalogues
+
+*On the epic `adestia-bibliotheque` this section is redone by the library: components, pinned imports, locks, updates and dependencies. Screens, journeys, entities and decisions are in `docs/systemes/instance/bibliotheque-ecrans.md`, `bibliotheque-parcours.md`, `bibliotheque-donnees.md` and `bibliotheque-decisions.md`; what follows is the earlier text, kept until the epic is delivered.*
 
 Items copied from a git repository, never linked. **Catalogues** on E-11 opens E-12, which
 declares repositories (address, ref, optional token never sent back to the browser) and lists
@@ -172,10 +174,14 @@ read as `agent`.
   file carrying `MANAGED_MARKER` is refused for edit (409). The core rewrites its own and every
   active plugin's skills and subagents at each boot (`deliverSkills`, `deliverAgents`); the
   agent may edit any of them with its tools.
-- **Instruction catalogue and import** — a git repository declared from E-12 (`id`, `repo`, `ref`,
-  optional `token`) and the items imported from it; each import is a stamped copy written in the
-  driver's zone for its kind. Re-copied by Refresh and at every boot; withdrawn by the user, or
-  with the catalogue.
+- **Instruction catalogue and library import** — a git repository declared from E-42 (`id`, `repo`,
+  `ref`, optional `token`, `autoUpdate`) and the components imported from it
+  (`adestia-bibliotheque-plugin`); stored at schema 2 in `instruction-catalogues.json`
+  (`docs/systemes/instance/bibliotheque-donnees.md`). Each import is pinned to a commit, lands its
+  members as stamped files in the driver's zones and holds a lock entry per landed file;
+  re-landed at the pin at every boot (20 s ceiling), a drifted file repaired; withdrawn by the
+  owner (E-40), which removes every landed file; a catalogue is refused removal (409) while a
+  component comes from it.
 - **Agent name** — see above.
 
 | File | Format | Mode | Written by | When |

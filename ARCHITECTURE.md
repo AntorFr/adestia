@@ -79,9 +79,13 @@ Outside `packages/`:
 - **Frontmatter** — `frontmatter.ts` (`splitFrontmatter` delegates fences to `content`; `parseFrontmatter` and `field` keep the server's shallow scalar reader, AD-7, AD-25 d).
 - **Instructions and skills** — `skills.ts` (`collectSkills`, `deliverSkills`,
   `deliverAgents`, `MANAGED_MARKER`, `stamped`), `instructions.ts`,
-  `routes/instructions.ts`, `instruction-catalogues.ts` (scan, `copyMarkedTree`),
-  `instruction-catalogues-store.ts`, `instruction-catalogues-refresh.ts`,
-  `routes/instruction-catalogues.ts`.
+  `routes/instructions.ts`, `instruction-catalogues.ts` (scan helpers),
+  and the library (`adestia-bibliotheque-plugin`, AD-plugin-1 to 9): `library.ts` (scan by
+  manifests then by shape, components, members), `library-land.ts` (landing, link rewriting,
+  lock), `library-store.ts` (`instruction-catalogues.json` at schema 2, migration),
+  `library-catalogues.ts` (clones, fetch at a commit), `library-service.ts` (import, remove,
+  boot re-landing), `routes/library.ts` (`/api/library…`), `routes/instruction-catalogues.ts`
+  (declare, `autoUpdate`, remove a catalogue; the item routes are gone). The rules tranche (`adestia-bibliotheque-regles`, AD-regles-1 to 5) adds the `rule` kind, the drivers' rule zones and `library-rules.ts` (the `paths:` ↔ `applyTo` rewrite and the lock's `transform`). The companions tranche (`adestia-bibliotheque-agent-compagnons`, AD-compagnons-1 to 5, in `docs/systemes/instance/bibliotheque-decisions.md`) adds the companions walk and shared members to `library-land.ts` and `library-service.ts`, and `instruction-rename.ts` (the owner's rename and `…/mentions`, served by `routes/instructions.ts`). The dependencies tranche (`adestia-bibliotheque-dependances`, AD-dependances-1 to 7, same file) adds `library-links.ts` (the three declared links, read from disk) and `library-pass.ts` (resolution, the pass after each gesture and at boot, the removal simulation, `GET …/removal`), and the elsewhere entries of the scan. The updates tranche (`adestia-bibliotheque-mises-a-jour`, AD-maj-1 to 8, same file) adds `library-watch.ts` (the look after boot and every 24 h through an injected clock, the candidate kept per import, the automatic update of a catalogue with `autoUpdate`) and `library-update.ts` (the simulated landing at the head and the text difference); `library-service.ts` gains `check`, `apply` and `seen`, served by `POST /api/library/check`, `POST …/:name/check`, `GET …/:name/update`, `POST …/:name/apply` and `PUT …/:name/seen`.
 - **Pages, files, stores, watch** — `stores.ts` (`resolveStores`, `pagesService`,
   `foreignRoots`), `pages.ts` (`titleOf`, `revisionOf`, `safePagePath`), `routes/pages.ts` (`registerPages`),
   `files.ts` (`kindOf`, `attachmentsOf`), `routes/files.ts` (`registerFiles`), `watch.ts`
@@ -92,7 +96,7 @@ Outside `packages/`:
   `routes/restart.ts`, `routes/instance.ts` (`/api/instance`, `buildVersion`).
 - **Attachments** — `attachments.ts` (`AttachmentInbox`, `inboxDir`), `routes/upload.ts`.
 - **Shell tools** — `shell-tools.ts` (`ShellToolsService`: `rename_conversation`, `find_archived_conversations`, `unarchive_conversation`, `new_id`,
-  `find_pages`, `folder_settings`, unix socket plus bridge script).
+  `find_pages`, `folder_settings`, the library tools `library_catalogues`, `library_components`, `library_import`, `library_program_set`, `library_remove`, `library_tree`, `library_removal`, `library_check`, `library_update`, `library_apply`, `library_catalogue_add`, `library_catalogue_remove`, `library_catalogue_set`, and `instruction_rename`; unix socket plus bridge script).
 - **PWA** — `webmanifest.ts` (`baseManifest`, `mergeSkinManifest`, `withInstanceName`),
   served by `static.ts`.
 
@@ -134,7 +138,7 @@ Outside `packages/`:
 `mcpServersFor` → `AskDesk` (ask posture) → `buildDriver` (or `driverFactory`) →
 `assertConformance` → `ShellToolsService.start` → `interactivePermissions` check → stored credential loaded →
 `runSetups` → if `skillsPath`: `collectSkills`, `deliverSkills`, `deliverAgents`,
-`refreshCataloguesAtBoot` → `findWebRoot` → `UserTokens` → `buildApp` → `listen` → `Clock`.
+`library.relandAtBoot` → `findWebRoot` → `UserTokens` → `buildApp` → `listen` → `Clock`.
 Every problem before `listen` is either a boot-log line or a `ConfigError` that refuses to start.
 
 ### Driver contract

@@ -489,6 +489,7 @@ describe('driver', () => {
       // `.agent.md`, not `.md`: the shape is the CLI's, which is why the
       // zone carries it instead of the interface guessing.
       { path: '.github/agents', kind: 'agent', entry: '<name>.agent.md' },
+      { path: '.github/instructions', kind: 'rule', entry: '<name>.instructions.md' },
       { path: '.github/skills', kind: 'skill', entry: '<name>/SKILL.md' },
     ])
   })

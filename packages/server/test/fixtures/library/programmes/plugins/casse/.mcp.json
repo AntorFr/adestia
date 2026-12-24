@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "casse": { "args": ["--sans-commande-ni-adresse"] }
+  }
+}

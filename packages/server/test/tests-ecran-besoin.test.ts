@@ -70,21 +70,21 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
     for (const g of GRAPPES) expect(read(`docs/systemes/outillage/tests-ecran/${g}.md`), g).toMatch(/^Statut : complet$/m)
   })
 
-  it('chacun des 1066 tests d\'écran existants a une ligne, et une seule', () => {
+  it('chacun des 1043 tests d\'écran existants a une ligne, et une seule', () => {
     const attendus = existants()
-    expect(attendus).toHaveLength(1066)
+    expect(attendus).toHaveLength(1043)
     const comptes = new Map<string, number>()
     for (const l of lignes()) comptes.set(l.test, (comptes.get(l.test) ?? 0) + 1)
     const manquants = attendus.filter((t) => !comptes.has(t))
     expect(manquants).toEqual([])
     const doubles = [...comptes].filter(([, n]) => n > 1).map(([t]) => t)
     expect(doubles).toEqual([])
-    expect(lignes()).toHaveLength(1066)
+    expect(lignes()).toHaveLength(1043)
   })
 
-  it('les 44 fichiers d\'écran des grappes existent, et aucun fichier qui nomme le navigateur n\'est hors inventaire', () => {
+  it('les 40 fichiers d\'écran des grappes existent, et aucun fichier qui nomme le navigateur n\'est hors inventaire', () => {
     const classes = new Set(lignes().map((l) => l.fichier))
-    expect(classes.size).toBe(44)
+    expect(classes.size).toBe(40)
     for (const f of classes) expect(existsSync(join(root, f)), f).toBe(true)
     const suivis = execFileSync('git', ['ls-files', '--', 'packages', 'bench/tests', 'plugins'], { cwd: root, encoding: 'utf8' })
       .split('\n')
@@ -93,7 +93,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
     const horsInventaire = nomment.filter((f) => !classes.has(f))
     // the declared exceptions: files that name the browser without driving a screen (a guard of the
     // suite; two tests of scripts/niveaux.mjs that only carry it in a fixture string; the screen tests
-    // born after the inventory (epic/adestia-pages, feature adestia-coller-tableau), listed in docs/systemes/outillage/tests-ecran/README.md and still to classify)
+    // born after the inventory (epic/adestia-pages, features adestia-coller-tableau and adestia-bibliotheque-programmes), listed in docs/systemes/outillage/tests-ecran/README.md and still to classify)
     expect(horsInventaire).toEqual([
       'bench/tests/bench-once.test.mjs',
       'bench/tests/folders-migration-ensemble.test.mjs',
@@ -101,11 +101,15 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
       'bench/tests/niveaux-ensemble.test.mjs',
       'bench/tests/planif-interrupteur-besoin.test.mjs',
       'packages/server/test/besoin-dossiers-pieces-jointes-ecran-ensemble.test.ts',
+      'packages/server/test/besoin-regles-ecran-ensemble.test.ts',
+      'packages/web/test/besoin-bibliotheque-browser.test.ts',
+      'packages/web/test/besoin-bibliotheque-compagnons-browser.test.ts',
       'packages/web/test/besoin-chat-arret-attente-browser.test.ts',
       'packages/web/test/besoin-coller-tableau-browser.test.ts',
       'packages/web/test/besoin-creer-dossier-browser.test.ts',
       'packages/web/test/besoin-creer-dossier-complement-browser.test.ts',
       'packages/web/test/besoin-decouverte-plugins-browser.test.ts',
+      'packages/web/test/besoin-dependances-browser.test.ts',
       'packages/web/test/besoin-desarchiver-bords-browser.test.ts',
       'packages/web/test/besoin-desarchiver-ecran-browser.test.ts',
       'packages/web/test/besoin-dossiers-reglages-browser.test.ts',
@@ -116,6 +120,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
       'packages/web/test/besoin-nouvelle-page-browser.test.ts',
       'packages/web/test/besoin-pages-structure-browser.test.ts',
       'packages/web/test/besoin-popover-bandeau-tardif-browser.test.ts',
+      'packages/web/test/besoin-programmes-ecrans-ensemble.test.ts',
       'packages/web/test/besoin-renommer-browser.test.ts',
       'packages/web/test/besoin-rouge-23-spinner-config.test.ts',
       'packages/web/test/besoin-rouge-25-menu-rouage-browser.test.ts',
@@ -131,6 +136,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
       'packages/web/test/pages-structure-edition-browser.test.ts',
       'packages/web/test/recette-formulaires-browser.test.ts',
       'packages/web/test/reglages-undo-browser.test.ts',
+      'packages/web/test/revue-dependances-browser.test.ts',
       'packages/web/test/verif-entete-section-browser.test.ts',
       'packages/web/test/verify-formulaires-browser.test.ts',
       'packages/web/test/version-hors-image-ecran-browser.test.ts',
@@ -148,7 +154,7 @@ describe('tests d\'écran hors écran — inventaire (docs/systemes/outillage/te
 
   it('un attendu d\'effet cite un test vert hors écran qui existe, dans un fichier qui ne pilote pas de navigateur', () => {
     const cites = lignes().filter((l) => l.classe === 'effet' || l.classe === 'scindé')
-    expect(cites.length).toBe(309)
+    expect(cites.length).toBe(294)
     for (const l of cites) {
       const i = l.horsEcran.indexOf(' > ')
       expect(i, `${l.test}: « Hors écran » vide ou sans nom`).toBeGreaterThan(0)

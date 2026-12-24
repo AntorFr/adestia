@@ -78,6 +78,7 @@ const ZONES = [
   { path: 'CLAUDE.md', kind: 'instruction' },
   { path: '.claude/agents', kind: 'agent', entry: '<name>.md' },
   { path: '.claude/skills', kind: 'skill', entry: '<name>/SKILL.md' },
+  { path: '.claude/rules', kind: 'rule', entry: '<name>.md' },
 ]
 
 /**

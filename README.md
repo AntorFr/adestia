@@ -151,18 +151,27 @@ Adestia's own interface.
   the MCP servers and what each is doing, the plugins the instance found (switch
   one on or off, then restart), the theme, and the instructions you
   gave the agent, edited on a screen rather than in a box.
-- **Instruction catalogues**: declare a git repository of skills, agents or
-  instructions from Instructions › Catalogues, browse what it holds (found by
-  the shape of the files, wherever they sit), and import item by item. An
-  import is a copy in the folder the active engine reads, marked as delivered
-  and read-only, with its repository and ref shown on its card. *Refresh*
-  re-fetches a repository and re-copies what was imported from it (the same
-  happens at boot, within a 20 s ceiling); removing an
-  item removes only its copy, while *Remove catalogue* (on the repository list)
-  forgets the repository and withdraws everything imported from it. A skill's links and special files are never
-  copied, and a repository address or ref starting with `-` is refused. An item whose kind the active engine has no
-  folder for is listed but cannot be imported. The list lives in
+- **Instruction library**: declare a git repository (Instructions › **⋯** ›
+  *Gérer les catalogues…*), browse what it holds with **Importer** (plugins, agents,
+  skills and instructions, found by manifests then by the shape of the files; a plugin
+  published in several forms is one component), and import one in a gesture. Its skills and
+  agent land in the folders the active engine reads, marked as delivered and read-only,
+  every relative link rewritten to a file that exists; the import is pinned to a commit and
+  re-landed at that pin at boot (20 s ceiling), a hand-edited file being repaired.
+  Imports are listed under *Importés*; the component's page lists its members and
+  **Retirer** removes every file it landed. A member the engine has no folder for (an
+  agent on Codex, a rule on Codex) is listed with its reason and does not land; a name
+  held by one of your own files blocks the import: **Renommer le vôtre…** renames your agent, skill or rule (the files that mention it are quoted, never rewritten), then **Importer** goes through. An agent comes with its companions, the files its markdown links reach (up to 1 000 files or 50 MB), landed under `.adestia/library/` with the links rewritten; two components bringing the same skill share it when the bytes are equal. A catalogue still holding a component
+  cannot be removed, and a repository address or ref starting with `-` is refused.
+  An import brings what it needs: a plugin's `dependencies`, an agent's `skills:` and a skill's `agent:`
+  that a declared catalogue offers are installed too, marked *auto* (the tree — Arrive, Déjà là, Conflit,
+  À vous, Introuvable — shows before **Importer**, and under *Importés* as « N dépendances »); a name held by
+  one of your own files is never overwritten. **Retirer** asks « Retirer X ? »: its dependencies leave with
+  it or stay, and a component that something still names is refused (« X s'en sert »). A marketplace entry
+  in another repository is greyed, with **Ajouter ce dépôt comme catalogue**.
+  The agent has tools for the same gestures (it reads the tree, removes with or without dependencies). A **program** a component brings (an MCP server: `.mcp.json`, `mcp.json`, a plugin's `mcpServers`, a skill's Codex `dependencies.tools`) stays off until you authorise it: the switch under *Avant d'importer* is off by default, **Autoriser** on the component's page does it later and **Retirer l'autorisation** undoes it; an authorised program is a server of the MCP list, marked *from <component>*, and editing it there makes it yours. Hooks a component declares are listed and never installed. The list lives in
   `<dataDir>/instruction-catalogues.json`, not in the config file.
+  Upstream updates are looked at after boot and once a day (**⋯** › **Vérifier les mises à jour** looks at once): a pill says *Mise à jour disponible* or *Disparu en amont*, and the component's page lists what arrives, leaves or changes (**Voir les changements** shows the text difference) before **Mettre à jour** applies it; a name taken or a changed shared member blocks it. A catalogue with *autoUpdate* on installs its updates itself (*Mis à jour*, then a card says what changed); a program an update adds arrives off, and one whose command changed is switched off again. The agent can look, read and apply an update.
 - **Copy boxes in the chat**: when the agent writes a text for you to paste elsewhere (an email, a message), it sets it in a fenced block `copy`; the reply draws a framed box with a copy button (`copy-block` skill, AD-copie-1). Any other code block, and a `copy` block on a page, stays plain code.
 - **Three ways in**: none (local), a trusted proxy header, or any OIDC issuer.
   No local accounts, ever.

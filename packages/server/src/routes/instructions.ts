@@ -5,7 +5,7 @@
 
 import { readFile, stat } from 'node:fs/promises'
 
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply } from 'fastify'
 import { type Driver, instructionZones } from '@antorfr/adestia-drivers'
 
 import {
@@ -16,7 +16,8 @@ import {
   safeInstructionPath,
   writeInstruction,
 } from '../instructions.js'
-import type { InstructionCataloguesStore } from '../instruction-catalogues-store.js'
+import { instructionMentions, renameInstruction } from '../instruction-rename.js'
+import { type LibraryStore, lockedPaths } from '../library-store.js'
 import { MANAGED_MARKER } from '../skills.js'
 
 export function registerInstructions(
@@ -29,7 +30,7 @@ export function registerInstructions(
     readonly driver: Driver
     readonly workspaceRoot: string
     /** Where imported items are remembered; absent, no file carries a source. */
-    readonly catalogues?: InstructionCataloguesStore
+    readonly catalogues?: LibraryStore
   },
 ): void {
   /**
@@ -49,10 +50,11 @@ export function registerInstructions(
     // Provenance lives in the store, not in the file (see ARCHITECTURE.md): a
     // file is an import's when it IS its landing path, or sits inside it for
     // a skill's folder. A local file matches nothing and carries no `source`.
-    const declared = catalogues ? await catalogues.list() : []
-    const owners = declared.flatMap((catalogue) =>
-      catalogue.imports.map((entry) => ({ landedAt: entry.landedAt, catalogue })),
-    )
+    const declared = catalogues ? await catalogues.read() : undefined
+    const owners = (declared?.imports ?? []).flatMap((entry) => {
+      const catalogue = declared?.catalogues.find((candidate) => candidate.id === entry.catalogue)
+      return catalogue ? entry.lock.map((lock) => ({ landedAt: lock.landedAt, catalogue })) : []
+    })
     return {
       files: files.map((file) => {
         const owner = owners.find(
@@ -73,7 +75,21 @@ export function registerInstructions(
     }
   })
 
+  const context = () => ({
+    workspaceRoot,
+    zones: instructionZones(driver),
+    ...(catalogues
+      ? { imported: async () => lockedPaths(await catalogues.read(), workspaceRoot) }
+      : {}),
+  })
+  const send = async (reply: FastifyReply, outcome: { status: number; body?: unknown }) => {
+    await reply.code(outcome.status).send(outcome.body)
+    return reply
+  }
+
   app.get<{ Params: { '*': string } }>('/api/instructions/*', async (request, reply) => {
+    const mentions = /^(.+)\/mentions$/.exec(request.params['*'])
+    if (mentions) return send(reply, await instructionMentions(context(), mentions[1] ?? ''))
     const zones = instructionZones(driver)
     const file = safeInstructionPath(workspaceRoot, zones, request.params['*'])
     if (!file) return reply.code(400).send({ error: 'not an instruction path' })
@@ -96,6 +112,15 @@ export function registerInstructions(
       return reply.code(404).send({ error: 'no such instruction' })
     }
   })
+
+  app.post<{ Params: { '*': string }; Body: { name?: unknown } }>(
+    '/api/instructions/*',
+    async (request, reply) => {
+      const rename = /^(.+)\/rename$/.exec(request.params['*'])
+      if (!rename) return reply.code(404).send({ error: 'no such route' })
+      return send(reply, await renameInstruction(context(), rename[1] ?? '', request.body?.name))
+    },
+  )
 
   app.put<{ Params: { '*': string }; Body: { markdown?: unknown } }>(
     '/api/instructions/*',

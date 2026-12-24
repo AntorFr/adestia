@@ -9,8 +9,7 @@ import { join } from 'node:path'
 import { instructionZones } from '@antorfr/adestia-drivers'
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { importCatalogueItem, materializeItem, type CatalogueItem } from '../src/instruction-catalogues.js'
-import { InstructionCataloguesStore } from '../src/instruction-catalogues-store.js'
+import { materializeItem, type CatalogueItem } from '../src/instruction-catalogues.js'
 import { driverWith } from './support/driver.js'
 import { cleanTmp, tmpDir } from './support/tmp.js'
 
@@ -62,14 +61,12 @@ describe('links inside a skill folder', () => {
     expect([...skipped].sort()).toEqual(['broken', 'leak-dir', 'leak-top', 'refs/deep/leak-deep'])
   })
 
-  it('leave no secret anywhere in the workspace, and importCatalogueItem reports them', async () => {
+  it('leave no secret anywhere in the workspace', async () => {
     const { root } = await cloneWithLinks()
     const workspaceRoot = await tmp('adestia-lk-ws-')
-    const store = new InstructionCataloguesStore(join(await tmp('adestia-lk-store-'), 'c.json'))
-    await store.save([{ id: 'c', repo: 'https://example.org/c', ref: 'main', imports: [] }])
-    const result = await importCatalogueItem(store, 'c', root, workspaceRoot, instructionZones(SKILL), item)
-    expect(result.landedAt).toBe('.claude/skills/a')
-    expect([...(result.skipped ?? [])].sort()).toEqual(['broken', 'leak-dir', 'leak-top', 'refs/deep/leak-deep'])
+    await materializeItem({
+      workspaceRoot, zones: instructionZones(SKILL), catalogueRoot: root, item, catalogueId: 'c',
+    })
     for (const f of await allFiles(workspaceRoot)) {
       expect(await readFile(join(workspaceRoot, f), 'utf8')).not.toContain('SECRET')
     }

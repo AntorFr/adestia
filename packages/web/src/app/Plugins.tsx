@@ -91,6 +91,11 @@ export function Plugins({
         </div>
       </header>
 
+      {/* Two notions: what this instance found on disk (here) and what a catalogue brought (E-11). */}
+      <p className="adestia-plugins__imported">
+        <a href="#/settings/instructions">{t('Plugins imported from a catalogue are in Instructions')}</a>
+      </p>
+
       {locked && (
         <p className="adestia-config__locked" role="status">
           <Icon name="lock" />

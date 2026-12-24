@@ -284,6 +284,11 @@ export interface McpServerConfig {
   readonly env?: Readonly<Record<string, string>> | undefined
   readonly headers?: Readonly<Record<string, string>> | undefined
   /**
+   * Set only by the library on a server it wrote when a component's program was
+   * authorised; the owner's edit or removal on E-10 clears it (AD-programmes-3).
+   */
+  readonly fromComponent?: { readonly catalogue: string; readonly kind: string; readonly name: string } | undefined
+  /**
    * Credentials for a hub that wants a short-lived OAuth token.
    *
    * The product mints and refreshes it per turn. Declared here rather than

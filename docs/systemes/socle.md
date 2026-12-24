@@ -228,7 +228,8 @@ each message as "where the reader is" (`screenView`).
 | `#/page/<path>[?store=<id>]` | E-4 Page (an address naming a folder and no page opens the folder route instead: no page stands for its folder) (E-7 when `type: collection`, E-29 when `type: meals`, a plugin layout for other claimed types); E-8 when the server refuses |
 | `#/settings` | E-9 Settings mosaic |
 | `#/settings/mcp[/<server>]` | E-10 MCP servers |
-| `#/settings/instructions[/<path>]` | E-11 Instructions (E-12 opens over it) |
+| `#/settings/instructions[/<path>]` | E-11 Instructions, sorted by origin (E-12 is removed) |
+| `#/settings/components/<catalogue>/<kind>/<name>` | E-40 Component page (E-41 Import and E-42 Catalogues open over E-11) (`adestia-bibliotheque`) |
 | `#/settings/delegations[/<conversation>]` | E-13 Delegations |
 | `#/settings/config` | E-14 Configuration |
 | `#/settings/plugins` | E-37 Plugins |
@@ -270,8 +271,11 @@ Every screen has one line; its component files, its states and its details are i
 | E-8 | Missing page | `#/page/<path>` refused (404, 401/403, other) | `docs/systemes/pages/ecrans.md` |
 | E-9 | Settings mosaic | `#/settings` | `docs/systemes/instance.md` |
 | E-10 | MCP servers | `#/settings/mcp[/<name>]` | `docs/systemes/instance.md` |
-| E-11 | Instructions | `#/settings/instructions[/<path>]` | `docs/systemes/instance.md` |
-| E-12 | Catalogue pop-in | `Catalogues` button in E-11 | `docs/systemes/instance.md` |
+| E-11 | Instructions, redone (`adestia-bibliotheque`) | `#/settings/instructions[/<path>]` | `docs/systemes/instance.md`, `docs/systemes/instance/bibliotheque-ecrans.md` |
+| E-12 | Catalogue pop-in, removed (`adestia-bibliotheque-plugin`) | `Catalogues` button in E-11 | `docs/systemes/instance.md` |
+| E-40 | Component page | `#/settings/components/<catalogue>/<kind>/<name>` | `docs/systemes/instance/bibliotheque-ecrans.md` |
+| E-41 | Import sheet | **Importer** on E-11 | `docs/systemes/instance/bibliotheque-ecrans.md` |
+| E-42 | Catalogues window | **Gérer les catalogues…** in the **⋯** menu of E-11 | `docs/systemes/instance/bibliotheque-ecrans.md` |
 | E-13 | Delegations | `#/settings/delegations[/<id>]` | `docs/systemes/instance.md` |
 | E-14 | Configuration and restart | `#/settings/config` | `docs/systemes/instance.md` |
 | E-15 | Cog menu | ⚙ in the canvas header, any screen | `docs/systemes/instance.md` |

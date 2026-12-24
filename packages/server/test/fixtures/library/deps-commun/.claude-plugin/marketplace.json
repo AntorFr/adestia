@@ -1,0 +1,6 @@
+{
+  "name": "deps-commun",
+  "plugins": [
+    { "name": "conventions-git", "source": "./plugins/conventions-git", "description": "Les conventions de commit" }
+  ]
+}

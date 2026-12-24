@@ -12,7 +12,7 @@ import { mkdir, readFile, stat } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { AskDesk, assertConformance, type AuthManagement, type Driver } from '@antorfr/adestia-drivers'
+import { AskDesk, assertConformance, type AuthManagement, type Driver, instructionZones } from '@antorfr/adestia-drivers'
 import type { FastifyInstance } from 'fastify'
 
 import { buildApp, type AppDependencies } from './app.js'
@@ -20,6 +20,7 @@ import { buildDriver } from './drivers.js'
 import { inboxDir } from './attachments.js'
 import { ConfigError, parseConfig, type AdestiaConfig } from './config.js'
 import { ConversationStore } from './conversations.js'
+import type { InstructionRenameContext } from './instruction-rename.js'
 import { ShellToolsService } from './shell-tools.js'
 import { Clock, scheduleStatePath } from './clock.js'
 import {
@@ -39,9 +40,10 @@ import { UserTokens } from './user-tokens.js'
 import { SecretStore } from './secrets.js'
 import { fetchSources } from './sources.js'
 import { baseManifest, mergeSkinManifest, withInstanceName, type WebManifest } from './webmanifest.js'
-import { refreshCataloguesAtBoot } from './instruction-catalogues-refresh.js'
-import { InstructionCataloguesStore } from './instruction-catalogues-store.js'
-import { collectSkills, deliverAgents, deliverSkills } from './skills.js'
+import { engineOf, heldAbove, LibraryService } from './library-service.js'
+import { LibraryStore, lockedPaths } from './library-store.js'
+import type { WatchClock } from './library-watch.js'
+import { collectSkills, deliverAgents, deliverSkills, sweepManagedSkills } from './skills.js'
 import { foreignRoots, resolveStores, type Store } from './stores.js'
 
 const DEFAULT_CONFIG_FILE = 'adestia.config.yaml'
@@ -55,6 +57,8 @@ export interface StartOptions {
   /** Injected in tests; production builds the driver from the config. */
   readonly driverFactory?: (config: AdestiaConfig) => Driver | Promise<Driver>
   readonly log?: (message: string) => void
+  /** The library's look runs on this clock (AD-maj-1); a test supplies one it moves by hand. */
+  readonly libraryClock?: WatchClock
   /**
    * Asks the caller for a fresh instance, in this same process.
    *
@@ -319,6 +323,8 @@ async function startShellTools(
   config: AdestiaConfig,
   dataDir: string,
   stores: readonly Store[],
+  library: LibraryService,
+  instructions: () => InstructionRenameContext,
   log: BootLog,
 ) {
   // The instance's own tools: one registry, hosted in-process by a driver
@@ -331,6 +337,8 @@ async function startShellTools(
     // The same stores the pages API answers for, so `find_pages` and the
     // browser's index can never disagree about what memory contains.
     stores,
+    library,
+    instructions,
     ...(config.locale ? { locale: config.locale } : {}),
     log,
   })
@@ -386,6 +394,7 @@ async function deliverContracts(
   plugins: readonly DiscoveredPlugin[],
   shellTools: ShellToolsService,
   mcpServers: readonly McpServer[],
+  library: LibraryService,
   log: BootLog,
 ) {
   // Contracts are refreshed at every boot rather than installed once: a
@@ -439,12 +448,20 @@ async function deliverContracts(
     // Copies a catalogue import wrote carry the same marker as a delivered
     // contract, so the sweep below would take them for stale ones and delete
     // them at every restart while the state file still lists them.
-    const catalogues = await new InstructionCataloguesStore(dataDir).list()
-    const imported = new Set(
-      catalogues.flatMap((catalogue) => catalogue.imports.map((entry) => resolve(workspaceRoot, entry.landedAt))),
-    )
+    // Reading is what migrates a schema 1 store, once; a newer schema throws
+    // here and stops the boot with the file untouched.
+    const imported = lockedPaths(await library.store.read(), workspaceRoot)
     const { written, removed } = await deliverSkills(join(workspaceRoot, skillsPath), skills, imported)
     log(`${written} agent contract(s) delivered${removed > 0 ? `, ${removed} withdrawn` : ''}`)
+
+    // The other skill zones the engine still reads (Codex: `.codex/skills`) no
+    // longer receive anything: what Adestia delivered there is swept, the copies
+    // above stand where the engine looks (AD-plugin-6).
+    for (const zone of instructionZones(driver)) {
+      if (zone.kind !== 'skill' || resolve(workspaceRoot, zone.path) === resolve(workspaceRoot, skillsPath)) continue
+      const swept = await sweepManagedSkills(join(workspaceRoot, zone.path), imported)
+      if (swept > 0) log(`${swept} delivered skill(s) moved out of ${zone.path}`)
+    }
 
     // Subagents ride with the skills that name them. Run even when no plugin
     // ships one, so an agent whose plugin was turned off is withdrawn.
@@ -468,12 +485,12 @@ async function deliverContracts(
           `${agents.map((agent) => agent.path).join(', ')} not delivered`,
       )
     }
-
-    // Imports are copies, so a repository that moved on since the last boot
-    // is only seen by asking it. Last, and within a ceiling: the instance
-    // comes up with yesterday's copies if the repository does not answer.
-    await refreshCataloguesAtBoot(catalogues, { driver, workspaceRoot, dataDir, log })
   }
+
+  // Last, and within a ceiling: what an import wrote is put back from its pin
+  // where the disk no longer says what the lock says (AD-47). The sweeps above
+  // spared every locked file; the pin, not the head of the ref, is read.
+  await library.relandAtBoot()
 }
 
 async function mountBootApp(
@@ -559,6 +576,9 @@ async function mountBootApp(
     mcpStore,
     ...(asks ? { asks } : {}),
     shellTools,
+    // The one service of the instance: the routes, the timer and the agent
+    // tool must share one look and one clock (AD-maj-1).
+    ...(deps.library ? { library: deps.library } : {}),
     ...(activeSkin
       ? {
           skin: {
@@ -651,7 +671,27 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
   // naming the driver and each gap, rather than surfacing as an empty panel.
   assertConformance(driver, await driver.describe())
 
-  const shellTools = await startShellTools(config, dataDir, stores, log)
+  const library = new LibraryService({
+    store: new LibraryStore({ dataDir, workspaceRoot }),
+    workspaceRoot,
+    dataDir,
+    engine: () => engineOf(driver, config.driver.id),
+    log,
+    ...(options.libraryClock ? { clock: options.libraryClock } : {}),
+    mcp: { store: mcpStore, held: heldAbove(config, plugins) },
+  })
+  const shellTools = await startShellTools(
+    config,
+    dataDir,
+    stores,
+    library,
+    () => ({
+      workspaceRoot,
+      zones: instructionZones(driver),
+      imported: async () => lockedPaths(await library.store.read(), workspaceRoot),
+    }),
+    log,
+  )
   await checkPermissions(config, driver, log)
   const secrets = await restoreCredentials(config, driver, dataDir, log)
 
@@ -661,7 +701,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
   for (const problem of setupProblems) log(`extension "${problem.id}": ${problem.reason}`)
 
   await deliverContracts(
-    config, driver, workspaceRoot, dataDir, stores, plugins, shellTools, mcpServers, log,
+    config, driver, workspaceRoot, dataDir, stores, plugins, shellTools, mcpServers, library, log,
   )
   const { app, resolved } = await mountBootApp(
     options, cwd, workspaceRoot, configPath,
@@ -674,11 +714,13 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
       mcpStore,
       ...(asks ? { asks } : {}),
       shellTools,
+      library,
     },
     activeSkin, webManifest, log,
   )
   const url = await listen(app, resolved, log)
   const clock = startClock(app, resolved, workspaceRoot, dataDir, log)
+  library.startWatching()
 
   return {
     app,
@@ -687,6 +729,7 @@ export async function start(options: StartOptions = {}): Promise<StartedInstance
     clock,
     close: async () => {
       clock?.stop()
+      library.stopWatching()
       await app.close()
       await shellTools.close()
     },

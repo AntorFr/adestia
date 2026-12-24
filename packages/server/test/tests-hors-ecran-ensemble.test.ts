@@ -99,15 +99,15 @@ describe('B-1 · every existing screen test is classified in an inventory of the
     expect(GRAPPES.map((g) => `${g}: ${de(g).statut}`)).toEqual(GRAPPES.map((g) => `${g}: complet`))
   })
 
-  it('gives each of the 1066 screen tests of the list taken before the work exactly one row, in the cluster that holds its file', () => {
-    expect(existants).toHaveLength(1066)
+  it('gives each of the 1043 screen tests of the list taken before the work exactly one row, in the cluster that holds its file', () => {
+    expect(existants).toHaveLength(1043)
     const comptes = new Map<string, number>()
     for (const l of toutes) comptes.set(l.test, (comptes.get(l.test) ?? 0) + 1)
     const sansLigne = existants.filter((e) => !comptes.has(e))
     expect(sansLigne).toEqual([])
     const doubles = [...comptes].filter(([, n]) => n > 1).map(([t]) => t)
     expect(doubles).toEqual([])
-    expect(toutes).toHaveLength(1066)
+    expect(toutes).toHaveLength(1043)
   })
 
   it('puts every row in one of the four classes, and only the test it names in a file of its cluster', () => {
@@ -158,8 +158,8 @@ describe('B-2 · every effect expectation is found in an out-of-screen test (C2)
     expect(aReporter.filter((l) => !['gardé', 'allégé', 'retiré'].includes(l.alEcran)).map((l) => `${l.test} → « ${l.alEcran} »`)).toEqual([])
   })
 
-  it('has at least 300 effect rows, and out-of-screen test files that have a real test body (the proof exists, not only a title)', () => {
-    expect(aReporter.length).toBeGreaterThanOrEqual(300)
+  it('has at least 290 effect rows, and out-of-screen test files that have a real test body (the proof exists, not only a title)', () => {
+    expect(aReporter.length).toBeGreaterThanOrEqual(290)
     const fichiers = [...new Set(aReporter.map((l) => fichierDe(l.horsEcran)))]
     const sansAssertion = fichiers.filter((f) => !/expect\(|assert\.|assert\(/.test(lire(f)))
     expect(sansAssertion).toEqual([])
