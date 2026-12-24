@@ -12,6 +12,8 @@ import { sendAnswer } from './instruction-catalogues.js'
 export function registerLibrary(app: FastifyInstance, { library }: { readonly library: LibraryService }): void {
   app.get('/api/library', async (_request, reply) => sendAnswer(reply, await library.overview()))
 
+  app.post('/api/library/check', async (_request, reply) => sendAnswer(reply, await library.check()))
+
   app.get<{ Params: { id: string } }>('/api/library/catalogues/:id/components', async (request, reply) =>
     sendAnswer(reply, await library.components(request.params.id)),
   )
@@ -54,6 +56,25 @@ export function registerLibrary(app: FastifyInstance, { library }: { readonly li
       return reply.code(400).send({ error: 'server (a name) and authorised (true or false) are required' })
     }
     return sendAnswer(reply, await library.setProgram(catalogue, kind, name, body.server, body.authorised))
+  })
+
+  app.post<Address>(`${path}/check`, async (request, reply) =>
+    sendAnswer(reply, await library.check(request.params)),
+  )
+
+  app.post<Address>(`${path}/apply`, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    return sendAnswer(reply, await library.apply(catalogue, kind, name))
+  })
+
+  app.put<Address>(`${path}/seen`, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    return sendAnswer(reply, await library.seen(catalogue, kind, name))
+  })
+
+  app.get<Address & { Querystring: { of?: string } }>(`${path}/update`, async (request, reply) => {
+    const { catalogue, kind, name } = request.params
+    return sendAnswer(reply, await library.update(catalogue, kind, name, request.query.of))
   })
 
   app.get<Address>(`${path}/removal`, async (request, reply) => {

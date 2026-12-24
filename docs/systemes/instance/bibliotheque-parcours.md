@@ -79,6 +79,20 @@ Needs: B-42, B-43, B-44, B-50, B-51
 
 Needs: B-44, B-45, B-46, B-47, B-49, B-50, B-52
 
+**What the tranche `adestia-bibliotheque-mises-a-jour` plays of these journeys.** P-27 entirely, P-29 step 3 (on the files, per driver, AD-maj-8: no engine runs). Its own steps, numbered for a tester, on the test catalogue `maj` (AD-maj-8) moved from v1 to v2:
+
+1. A restart changes no landed file; E-11 still shows *À jour*.
+2. **⋯** › **Vérifier les mises à jour**: « Vérification… », then `style` reads *Mise à jour disponible*; the menu reads « Vérifié à l'instant »; E-9's tile « 1 mise à jour disponible ».
+3. On `style`'s page, the card lists « ~ formater : modifiée », « − ancien : retirée », « + conventions-git : nouvelle dépendance : arrive avec la mise à jour », « + Programme audit : arrivera éteint … », « ~ Programme fmt-serveur : sa commande change … »; **Voir les changements** shows the difference of `formater` and becomes **Masquer les changements**.
+4. **Mettre à jour**: « Mis à jour à l'instant. »; E-11 shows `style` *À jour* with « 1 dépendance »; **Accès** reads `audit` and `fmt-serveur` « Pas autorisé », `lint-serveur` still « Autorisé ». *Failure*: the repository does not answer — « La mise à jour a échoué : le dépôt ne répond pas. L'ancienne version reste en place. », **Mettre à jour** enabled again.
+5. With the owner's own skill named like a member v2 adds: **Mettre à jour** disabled with its advice and **Renommer la vôtre…**.
+6. With **Installer les mises à jour d'office** on for `maj`: after a look, `style` reads *Mis à jour* on E-11; its page shows « Mis à jour d'office … » with what changed and **Voir les changements**; back on E-11 it reads *À jour*. With a name taken as in step 5, the automatic update waits: *Mise à jour disponible*, and the page adds « La mise à jour d'office attend que ce soit réglé. »
+7. A component the catalogue no longer offers reads *Disparu en amont*; its files stay.
+8. With `outils` imported (it shares `nommer` with `style`) and the ref moved to v3: `style`'s card reads « outils partage nommer avec ce composant, dans une autre version : … », **Mettre à jour** disabled, **Ouvrir outils** opens its page.
+9. A catalogue that does not answer during a look: the menu reads « Vérifié à l'instant · 1 catalogue injoignable »; its components keep their pill; E-42's row says « Impossible de joindre le dépôt ».
+10. A migrated import *Pin inconnu*: its page reads « Version suivie inconnue : la prochaine vérification la fixera. »; after a look it is *À jour* (files identical to the head) or *Mise à jour disponible* with « Première version suivie : maj ».
+11. The agent looks, reads the update and applies it by its tools (B-52): E-17 shows the three tool calls.
+
 ### P-28 — Remove a component without breaking another
 *(`adestia-bibliotheque`)* The owner no longer wants a plugin that brought two dependencies.
 

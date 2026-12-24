@@ -113,6 +113,10 @@ export interface LibraryProgram {
 
 export interface LibraryLastChange {
   readonly commit: string
+  /** The pin it replaced: the old side of « Voir les changements » (AD-maj-6). */
+  readonly from?: string
+  /** Programs the update brought (off) or changed (switched off again), by server. */
+  readonly programs?: { readonly gained: readonly string[]; readonly changed: readonly string[] }
   readonly added: readonly string[]
   readonly changed: readonly string[]
   readonly removed: readonly string[]
@@ -140,17 +144,30 @@ export interface LibraryImport {
   readonly seenAt?: string
 }
 
-/** A pending update, stored beside the import, keyed `<catalogue>/<kind>/<name>`. */
+/** Why an update cannot be applied as it stands (AD-maj-2). */
+export type LibraryCandidateConflict =
+  /** A member the update adds has the name of a file the owner wrote (AD-54): `path` is that file. */
+  | { readonly reason: 'name-taken'; readonly member: string; readonly kind: LibraryMemberKind; readonly path: string }
+  /** A member another import also reaches would change its bytes (AD-45): `holder` is that import's name, `holderRef` its `<catalogue>/<kind>/<name>`. */
+  | {
+      readonly reason: 'shared-member'
+      readonly member: string
+      readonly kind: LibraryMemberKind
+      readonly holder: string
+      readonly holderRef: string
+    }
+
+/** A pending update, stored beside the import, keyed `<catalogue>/<kind>/<name>` (AD-maj-2). */
 export interface LibraryCandidate {
   readonly commit: string
   readonly checkedAt: string
+  /** Members by name (a member's identity is its kind and its name). */
   readonly added: readonly string[]
   readonly changed: readonly string[]
   readonly removed: readonly string[]
-  readonly arrive: readonly string[]
-  readonly leave: readonly string[]
-  readonly programs: readonly string[]
-  readonly conflicts: readonly string[]
+  readonly dependencies: { readonly arrive: readonly string[]; readonly leave: readonly string[] }
+  readonly programs: { readonly gained: readonly string[]; readonly changed: readonly string[] }
+  readonly conflicts: readonly LibraryCandidateConflict[]
 }
 
 /** The whole store at schema 2. */

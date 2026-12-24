@@ -53,11 +53,14 @@ import {
   removeImport,
   removeProgramFiles,
   repairImport,
+  snapshotFiles,
   takenMembers,
 } from './library-land.js'
 import { cameWith, countTree, describeRemoval, LinkReader, neededBy, type PassEnv, settle, simulateRemoval, treeOf, World } from './library-pass.js'
 import type { LibraryStore } from './library-store.js'
 import { fetchSources, gitEnv } from './sources.js'
+import { changesBetween, type LandedFile } from './library-update.js'
+import { LibraryWatch, systemClock, type WatchClock } from './library-watch.js'
 
 const exec = promisify(execFile)
 const GIT_TIMEOUT_MS = 60_000
@@ -76,6 +79,8 @@ interface LibraryServiceOptions {
   /** Read at each call: the active engine. */
   readonly engine: () => Engine
   readonly log?: (message: string) => void
+  /** The look's time (AD-maj-1): a test supplies its own and moves it by hand. */
+  readonly clock?: WatchClock
   /**
    * What authorising a program needs (AD-programmes-2): the shell's MCP layer, the
    * only writer of `mcp-servers.json`, and who holds a name in the layers above it
@@ -119,6 +124,7 @@ export class LibraryService {
   readonly #partials = new Map<string, boolean>()
   /** What the last pass could not place (« Introuvable », « En attente »); held in memory until the next pass. */
   #unplaced: ReadonlyMap<string, string> = new Map()
+  readonly #watch: LibraryWatch
 
   constructor(options: LibraryServiceOptions) {
     this.store = options.store
@@ -127,6 +133,358 @@ export class LibraryService {
     this.#engine = options.engine
     this.#log = options.log ?? (() => undefined)
     this.#mcp = options.mcp
+    this.#watch = new LibraryWatch(
+      {
+        store: this.store,
+        workspaceRoot: this.#workspaceRoot,
+        log: this.#log,
+        fetch: async (catalogue) => {
+          const synced = await this.#sync(catalogue, true)
+          if ('failure' in synced) return synced
+          // A clone left as it stood because the repository did not answer is not an answer.
+          const reach = this.#reach.get(catalogue.id)
+          return reach?.reachable === false ? { failure: reach.reason ?? 'could not be fetched' } : synced
+        },
+        hasCommit: (catalogue, commit) => this.#hasCommit(catalogue, commit),
+        world: (store) => this.#world(store),
+        afterLook: (outcome) => this.#installAutomatically(outcome.answered),
+      },
+      options.clock ?? systemClock,
+    )
+  }
+
+  // ── the look (AD-47, AD-maj-1) ───────────────────────────────────────────
+
+  /** The first look after boot, then one every 24 h. */
+  startWatching(): void {
+    this.#watch.start()
+  }
+
+  stopWatching(): void {
+    this.#watch.stop()
+  }
+
+  /**
+   * `POST /api/library/check` (all catalogues) and `POST …/:catalogue/:kind/:name/check`
+   * (the import's catalogue): a look now, answered when it is done. Two requests
+   * together are one look. The answer is the overview, as `GET /api/library` gives it.
+   */
+  async check(of?: { readonly catalogue: string; readonly kind: string; readonly name: string }): Promise<Answer> {
+    if (of !== undefined && !(await this.#importOf(of.catalogue, of.kind, of.name))) {
+      return answer(404, { error: 'this component is not imported' })
+    }
+    const outcome = await this.#watch.look(of?.catalogue)
+    const overview = (await this.overview()).body as Record<string, unknown>
+    const imports = overview['imports'] as { catalogue: string; kind: string; name: string }[]
+    const one = of ? imports.find((row) => row.catalogue === of.catalogue && row.kind === of.kind && row.name === of.name) : undefined
+    return answer(200, {
+      ...overview,
+      unreachable: outcome.unreachable,
+      ...(one ? { import: one } : {}),
+    })
+  }
+
+  // ── updates (AD-47, AD-maj-3, AD-maj-4, AD-maj-6) ────────────────────────
+
+  /**
+   * `POST …/apply`: the update the look kept is installed — the new files all or
+   * nothing, the files of removed members gone, the programs that changed
+   * switched off, one write of the store, then the pass. `auto` is the look's
+   * own application (`seenAt` left as it was, so the pill reads *Mis à jour*).
+   */
+  apply(catalogue: string, kind: string, name: string, options: { readonly auto?: boolean } = {}): Promise<Answer> {
+    return this.#serial(importKey(catalogue, kind, name), () => this.#apply(catalogue, kind, name, options.auto === true))
+  }
+
+  async #apply(catalogueId: string, kind: string, name: string, auto: boolean): Promise<Answer> {
+    const key = `${catalogueId}/${kind}/${name}`
+    const found = (candidates: LibraryStoreFile) => candidates.imports.find((item) => importKeyOf(item) === key)
+    const before = await this.store.read()
+    const entry = found(before)
+    if (!entry) return answer(404, { error: 'this component is not imported' })
+    const waiting = before.candidates[key]
+    if (!waiting) return answer(404, { error: 'no update is waiting' })
+    const declared = await this.#catalogue(catalogueId)
+    if (!declared) return answer(404, { error: 'no such catalogue' })
+    if (!(await this.#hasCommit(declared, waiting.commit))) {
+      return answer(502, { error: 'fetch-failed', reason: this.#reach.get(catalogueId)?.reason ?? 'could not be fetched' })
+    }
+
+    // The conflicts are read again on the disk, now: a name taken since the look blocks, one settled does not.
+    const fresh = await this.#watch.recheck(entry, waiting.commit)
+    const dropCandidate = (candidate: LibraryStoreFile['candidates'][string] | undefined) =>
+      this.store.update((current) => {
+        const { [key]: _was, ...rest } = current.candidates
+        return { store: { ...current, candidates: candidate ? { ...rest, [key]: candidate } : rest }, result: undefined }
+      })
+    if (!fresh) {
+      await dropCandidate(undefined)
+      return answer(404, { error: 'no update is waiting' })
+    }
+    const blocking = fresh.conflicts[0]
+    if (blocking) {
+      await dropCandidate(fresh)
+      if (blocking.reason === 'name-taken') {
+        return answer(409, {
+          error: 'name-taken',
+          members: fresh.conflicts.flatMap((conflict) =>
+            conflict.reason === 'name-taken' ? [{ kind: conflict.kind, name: conflict.member, path: conflict.path }] : [],
+          ),
+        })
+      }
+      return answer(409, {
+        error: 'shared-member',
+        member: { kind: blocking.kind, name: blocking.member },
+        holder: blocking.holder,
+        holderRef: blocking.holderRef,
+      })
+    }
+
+    const tree = await openTree(this.cloneDir(catalogueId), fresh.commit)
+    const scan = await scanLibrary({ tree, catalogue: catalogueId, engine: this.#engine(), log: this.#log })
+    const resolved = findComponent(scan, kind as LibraryComponentKind, name)
+    if (!resolved) {
+      await dropCandidate(undefined)
+      return answer(404, { error: 'no update is waiting' })
+    }
+    const { blocked, tooLarge, held } = await this.#blocked(before.imports, catalogueId, tree, resolved)
+    if (tooLarge) return answer(422, { error: 'too-large', files: tooLarge.files, bytes: tooLarge.bytes })
+    if (blocked?.reason === 'member-conflict') {
+      return answer(409, { error: 'shared-member', member: blocked.member, holder: blocked.holder, holderRef: blocked.holder })
+    }
+
+    // Programs: the unchanged stay as they are, the others are withdrawn (AD-programmes-2).
+    const keep: { server: string; plan: ReturnType<typeof planProgram> }[] = []
+    const withdraw = new Set<string>()
+    for (const authorised of entry.programs) {
+      const now = resolved.component.programs.find((program) => program.server === authorised.server)
+      if (now && now.invalid === undefined && now.sha256 === authorised.sha256) {
+        keep.push({ server: now.server, plan: planProgram(tree, catalogueId, resolved, now) })
+      } else {
+        withdraw.add(authorised.server)
+      }
+    }
+
+    const planned = await plan(tree, catalogueId, resolved)
+    const touched = new Set<string>()
+    for (const lock of entry.lock) if (lock.heldBy === undefined && lock.kind !== 'program-file') touched.add(lock.file)
+    for (const output of planned.outputs) {
+      if (output.item.member === undefined || !held.has(memberKey(output.item.kind, output.item.name))) touched.add(output.item.target)
+    }
+    for (const program of keep) for (const file of program.plan.files) touched.add(file.target)
+    const snapshot = await snapshotFiles(this.#workspaceRoot, touched)
+
+    let landed: Awaited<ReturnType<typeof landComponent>>
+    try {
+      landed = await landComponent({
+        workspaceRoot: this.#workspaceRoot,
+        tree,
+        catalogue: catalogueId,
+        resolved,
+        held,
+        mark: entry.mark,
+        now: entry.importedAt,
+      })
+    } catch (error) {
+      if (error instanceof LibraryTooLarge) return answer(422, { error: 'too-large', files: error.files, bytes: error.bytes })
+      if (error instanceof LibraryNameTaken) {
+        return answer(409, {
+          error: 'name-taken',
+          members: error.taken.map((taken) => ({ kind: taken.kind, name: taken.name, path: taken.file })),
+        })
+      }
+      throw error
+    }
+
+    const now = new Date().toISOString()
+    const lastChange: NonNullable<LibraryImport['lastChange']> = {
+      commit: fresh.commit,
+      ...(FULL_SHA.test(entry.commit) ? { from: entry.commit } : {}),
+      added: fresh.added,
+      changed: fresh.changed,
+      removed: fresh.removed,
+      dependenciesGained: fresh.dependencies.arrive,
+      dependenciesLost: fresh.dependencies.leave,
+      programs: fresh.programs,
+      at: now,
+    }
+    let written: LibraryImport | undefined
+    const programLock: LibraryLockEntry[] = []
+    try {
+      for (const program of keep) {
+        programLock.push(...(await landProgramFiles(this.#workspaceRoot, tree, program.server, program.plan)).lock)
+      }
+      // A member nobody reaches any more goes; one that another import holds through this one stays.
+      const nowFiles = new Set(landed.import.lock.map((lock) => lock.file))
+      const others = before.imports.filter((other) => importKeyOf(other) !== key)
+      const leaving = entry.lock.filter((lock) => lock.kind !== 'program-file' && lock.heldBy === undefined && !nowFiles.has(lock.file))
+      const spared = leaving.filter((lock) => others.some((other) => other.lock.some((theirs) => theirs.heldBy === key && theirs.file === lock.file)))
+      await removeImport(this.#workspaceRoot, { lock: leaving.filter((lock) => !spared.includes(lock)) }, new Set(spared.map((lock) => lock.file)))
+
+      const lock = [...landed.import.lock, ...spared, ...programLock].sort(
+        (a, b) => a.file.localeCompare(b.file) || a.kind.localeCompare(b.kind) || a.member.localeCompare(b.member),
+      )
+      written = await this.store.update((current) => {
+        const target = found(current)
+        if (!target || target.commit !== entry.commit) return { store: current, result: undefined }
+        const next: LibraryImport = {
+          ...target,
+          commit: fresh.commit,
+          form: landed.import.form,
+          description: landed.import.description,
+          lock,
+          programs: target.programs.filter((program) => !withdraw.has(program.server)),
+          upstream: 'present',
+          lastChange,
+          ...(auto ? {} : { seenAt: now }),
+        }
+        const { [key]: _applied, ...candidates } = current.candidates
+        return {
+          store: { ...current, imports: current.imports.map((other) => (other === target ? next : other)), candidates },
+          result: next,
+        }
+      })
+    } catch (error) {
+      await snapshot.restore()
+      throw error
+    }
+    if (!written) {
+      await snapshot.restore()
+      return answer(409, { error: 'changed-meanwhile' })
+    }
+
+    // After the store: a crash from here on leaves a program's leftovers, not a pin that lies.
+    try {
+      const gone = entry.lock.filter(
+        (lock) =>
+          lock.kind === 'program-file' &&
+          (withdraw.has(lock.member) || !programLock.some((kept) => kept.file === lock.file && kept.member === lock.member)),
+      )
+      if (this.#mcp && withdraw.size > 0) {
+        const stored = await this.#mcp.store.list()
+        const mine = stored.filter(
+          (server) =>
+            withdraw.has(server.name) &&
+            server.fromComponent?.catalogue === catalogueId &&
+            server.fromComponent.kind === kind &&
+            server.fromComponent.name === name,
+        )
+        if (mine.length > 0) await this.#mcp.store.save(stored.filter((server) => !mine.includes(server)))
+      }
+      await removeProgramFiles(this.#workspaceRoot, gone, written.lock)
+    } catch (error) {
+      this.#log(`library: ${key} updated, but its changed programs were not all withdrawn — ${(error as Error).message}`)
+    }
+
+    let pass: LibraryPass
+    try {
+      pass = await this.settle('update')
+    } catch (error) {
+      // Back to the old pin: its entry, its candidate, its files.
+      await this.store.update((current) => ({
+        store: {
+          ...current,
+          imports: current.imports.map((other) => (importKeyOf(other) === key ? entry : other)),
+          candidates: { ...current.candidates, [key]: waiting },
+        },
+        result: undefined,
+      }))
+      await snapshot.restore()
+      throw error
+    }
+    const after = found(await this.store.read()) ?? written
+    return answer(200, { import: after, lastChange, pass })
+  }
+
+  /** After a look: each candidate of a catalogue that installs by itself, and has no conflict, is applied; the others wait. */
+  async #installAutomatically(answered: readonly string[]): Promise<void> {
+    for (const id of answered) {
+      if (!(await this.#catalogue(id))?.autoUpdate) continue
+      for (const entry of (await this.store.read()).imports) {
+        if (entry.catalogue !== id) continue
+        const candidate = (await this.store.read()).candidates[importKeyOf(entry)]
+        if (!candidate || candidate.conflicts.length > 0) continue
+        const done = await this.apply(entry.catalogue, entry.kind, entry.name, { auto: true })
+        if (done.status !== 200) this.#log(`library: ${importKeyOf(entry)} not updated by itself — ${refusalOf(done)}`)
+      }
+    }
+  }
+
+  /** `PUT …/seen`: the component's page was opened; what was installed since is seen. */
+  async seen(catalogue: string, kind: string, name: string): Promise<Answer> {
+    const at = new Date().toISOString()
+    const done = await this.store.update((current) => {
+      const target = current.imports.find((entry) => entry.catalogue === catalogue && entry.kind === kind && entry.name === name)
+      if (!target) return { store: current, result: false }
+      return { store: { ...current, imports: current.imports.map((entry) => (entry === target ? { ...target, seenAt: at } : entry)) }, result: true }
+    })
+    return done ? answer(200, { seenAt: at }) : answer(404, { error: 'this component is not imported' })
+  }
+
+  /**
+   * `GET …/update`: what the waiting update changes, per file — the landed bytes against
+   * the landing simulated at the candidate. `of=last`: what the last installed update
+   * changed — the landing simulated at the old pin against the landed bytes (AD-maj-6).
+   */
+  async update(catalogueId: string, kind: string, name: string, of?: string): Promise<Answer> {
+    if (of !== undefined && of !== 'last') return answer(400, { error: 'of must be "last"' })
+    const store = await this.store.read()
+    const entry = store.imports.find((item) => item.catalogue === catalogueId && item.kind === kind && item.name === name)
+    if (!entry) return answer(404, { error: 'this component is not imported' })
+    const declared = await this.#catalogue(catalogueId)
+    const root = resolve(this.#workspaceRoot)
+    const onDisk = async (locks: readonly LibraryLockEntry[]): Promise<Map<string, Buffer>> => {
+      const out = new Map<string, Buffer>()
+      for (const lock of locks) {
+        if (lock.kind === 'program-file' || lock.heldBy !== undefined) continue
+        const bytes = await readFile(resolve(root, lock.file)).catch(() => undefined)
+        if (bytes !== undefined) out.set(lock.file, bytes)
+      }
+      return out
+    }
+    const fetchFailed = () =>
+      answer(502, { error: 'fetch-failed', reason: this.#reach.get(catalogueId)?.reason ?? 'could not be fetched' })
+    const simulated = async (commit: string) => {
+      const tree = await openTree(this.cloneDir(catalogueId), commit)
+      const scan = await scanLibrary({ tree, catalogue: catalogueId, engine: this.#engine(), log: this.#log })
+      const resolved = findComponent(scan, kind as LibraryComponentKind, name)
+      return resolved ? { tree, resolved, planned: await plan(tree, catalogueId, resolved) } : undefined
+    }
+
+    try {
+      if (of === 'last') {
+        const last = entry.lastChange
+        if (!last) return answer(404, { error: 'no update was installed' })
+        if (last.from === undefined) return answer(404, { error: 'the version before it is not known' })
+        if (!declared || !(await this.#hasCommit(declared, last.from))) return fetchFailed()
+        const heldPaths = new Set(entry.lock.filter((lock) => lock.heldBy !== undefined).map((lock) => lock.file))
+        const old = new Map<string, Buffer>()
+        for (const { item, bytes } of (await simulated(last.from))?.planned.outputs ?? []) {
+          if (!heldPaths.has(item.target)) old.set(item.target, bytes)
+        }
+        const now: LandedFile[] = []
+        for (const [path, bytes] of await onDisk(entry.lock)) now.push({ path, bytes })
+        return answer(200, { lastChange: last, files: changesBetween(old, now) })
+      }
+
+      const candidate = store.candidates[`${catalogueId}/${kind}/${name}`]
+      if (!candidate) return answer(404, { error: 'no update is waiting' })
+      if (!declared || !(await this.#hasCommit(declared, candidate.commit))) return fetchFailed()
+      const head = await simulated(candidate.commit)
+      if (!head) return answer(404, { error: 'no update is waiting' })
+      const { held } = await this.#blocked(store.imports, catalogueId, head.tree, head.resolved)
+      const now: LandedFile[] = head.planned.outputs
+        .filter(({ item }) => item.member === undefined || !held.has(memberKey(item.kind, item.name)))
+        .map(({ item, bytes }) => ({
+          path: item.target,
+          bytes,
+          ...(item.member !== undefined ? { member: { kind: item.kind, name: item.name } } : {}),
+        }))
+      return answer(200, { candidate, files: changesBetween(await onDisk(entry.lock), now) })
+    } catch (error) {
+      if (error instanceof LibraryTooLarge) return answer(422, { error: 'too-large', files: error.files, bytes: error.bytes })
+      throw error
+    }
   }
 
   cloneDir(id: string): string {
@@ -163,16 +521,25 @@ export class LibraryService {
     const imports = []
     const world = this.#world(store)
     for (const entry of store.imports) {
+      const candidate = store.candidates[`${entry.catalogue}/${entry.kind}/${entry.name}`]
       imports.push({
         ...entry,
-        state: entry.commit === '' ? 'pin-unknown' : 'current',
+        state: stateOf(entry, candidate),
+        ...(candidate !== undefined ? { candidate } : {}),
         // One of its members has no landing on this engine: « Partiel sur ce moteur ».
         partial: await this.#partial(store.catalogues, entry),
         dependencies: countTree(await treeOf(world, world.subjectOfImport(entry))),
         cameWith: await cameWith(world, entry),
       })
     }
-    return answer(200, { catalogues, imports })
+    const checkedAt =
+      this.#watch.checkedAt ?? store.imports.map((entry) => entry.checkedAt ?? '').sort().pop() ?? ''
+    return answer(200, {
+      catalogues,
+      imports,
+      checkedAt: checkedAt === '' ? null : checkedAt,
+      unreachable: catalogues.filter((catalogue) => !catalogue.reachable).length,
+    })
   }
 
   /** Whether a member of the import, read at its pin, has no landing on this engine. Never fetches. */
@@ -539,7 +906,19 @@ export class LibraryService {
       grouped.set(key, group)
     }
     const notLanded = (scanned?.members ?? []).filter((member) => member.landing !== undefined && 'reason' in member.landing)
-    const world = this.#world(await this.store.read())
+    const current = await this.store.read()
+    const candidate = current.candidates[`${catalogue}/${kind}/${name}`]
+    // The version the waiting update carries, for « <ancienne> → <nouvelle> » on E-40's card.
+    let candidateVersion: string | undefined
+    if (candidate && declared && (await this.#hasCommit(declared, candidate.commit))) {
+      try {
+        const scan = await scanLibrary({ tree: await openTree(this.cloneDir(catalogue), candidate.commit), catalogue, engine: this.#engine() })
+        candidateVersion = findComponent(scan, imported.kind, imported.name)?.component.version
+      } catch {
+        candidateVersion = undefined
+      }
+    }
+    const world = this.#world(current)
     return answer(200, {
       tree: await treeOf(world, world.subjectOfImport(imported)),
       neededBy: await neededBy(world, imported),
@@ -549,7 +928,9 @@ export class LibraryService {
       description: scanned?.description ?? imported.description,
       ...(scanned?.version !== undefined ? { version: scanned.version } : {}),
       import: imported,
-      state: imported.commit === '' ? 'pin-unknown' : 'current',
+      state: stateOf(imported, candidate),
+      ...(candidate !== undefined ? { candidate } : {}),
+      ...(candidateVersion !== undefined ? { candidateVersion } : {}),
       members: [...grouped.values()],
       notLanded,
       programs: scanned
@@ -1031,7 +1412,20 @@ export function heldAbove(
   }
 }
 
+/**
+ * The state of an import (AD-maj-5), the first that applies: an update waits, it
+ * was updated since its page was opened, its catalogue no longer offers it, its
+ * pin is unknown, else current. « Partiel sur ce moteur » is the `partial` flag.
+ */
+function stateOf(entry: LibraryImport, candidate: unknown): 'update' | 'updated' | 'missing' | 'pin-unknown' | 'current' {
+  if (candidate !== undefined) return 'update'
+  if (entry.lastChange !== undefined && entry.lastChange.at > (entry.seenAt ?? '')) return 'updated'
+  if (entry.upstream === 'missing') return 'missing'
+  return entry.commit === '' ? 'pin-unknown' : 'current'
+}
+
 const importKey = (catalogue: string, kind: string, name: string): string => `import\0${catalogue}/${kind}/${name}`
+const importKeyOf = (entry: Pick<LibraryImport, 'catalogue' | 'kind' | 'name'>): string => `${entry.catalogue}/${entry.kind}/${entry.name}`
 
 /** The refusal word of an authorisation that did not succeed, for an import's answer. */
 function refusalOf(done: Answer): string {

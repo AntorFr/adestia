@@ -126,7 +126,8 @@ async function sessionLost(page, { base }) {
 /** E-42: from the ⋯ menu of E-11, **Gérer les catalogues…**. */
 async function catalogues(page) {
   await page.locator('.adestia-igroup__actions .adestia-menu-host button').first().click({ timeout: patient(10_000) })
-  await page.locator('[role=menuitem]').first().click({ timeout: patient(10_000) })
+  // The menu's first item is the look; the catalogues are its last.
+  await page.locator('[role=menuitem]').last().click({ timeout: patient(10_000) })
 }
 
 /** Types a word into the composer and sends it: the fake engine answers by script (bench/seed/_scripts.mjs). */

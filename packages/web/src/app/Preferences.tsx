@@ -30,7 +30,7 @@
 import { Delegations, delegChips, useDelegationRows } from './Delegations.js'
 import { Instructions } from './Instructions.js'
 import { Component } from './library/Component.js'
-import { importedLine, type Overview } from './library/model.js'
+import { importedLine, updatesLine, waiting as waitingCount, type Overview } from './library/model.js'
 import { Configuration } from './Configuration.js'
 import { Plugins } from './Plugins.js'
 import { McpServers } from './McpServers.js'
@@ -139,6 +139,7 @@ export function Preferences({
   const { list: servers, settled: serversSettled } = useList<{ readonly name: string }>('/api/mcp/servers', 'servers', fetchImpl, mosaic)
   // The Instructions tile counts what was imported; a failed read leaves it without a figure, never a zero.
   const library = useRequest<Partial<Overview>>(fetchImpl, '/api/library', { enabled: mosaic })
+  const updates = library.status === 'ready' && Array.isArray(library.data?.imports) ? waitingCount(library.data.imports) : 0
   const imported = library.status === 'ready' && Array.isArray(library.data?.imports) ? library.data.imports.length : undefined
   const writtenSettled = library.status !== 'loading'
   const { rows: delegated, settled: delegatedSettled } = useDelegationRows(fetchImpl, mosaic)
@@ -247,7 +248,9 @@ export function Preferences({
           hue="bleu"
           label={t('Instructions')}
           subtitle={t('Read and correct what you told the agent')}
-          {...(imported !== undefined ? { chips: [{ text: importedLine(imported, t) }] } : {})}
+          {...(imported !== undefined
+            ? { chips: [{ text: importedLine(imported, t) }, ...(updates > 0 ? [{ text: updatesLine(updates, t) }] : [])] }
+            : {})}
           onOpen={() => onPage('instructions')}
           t={t}
         />

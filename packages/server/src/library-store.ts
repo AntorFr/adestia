@@ -22,6 +22,7 @@ import { promisify } from 'node:util'
 
 import type {
   LibraryCandidate,
+  LibraryCandidateConflict,
   LibraryCatalogue,
   LibraryComponentKind,
   LibraryImport,
@@ -121,10 +122,17 @@ function readCandidates(raw: unknown): Record<string, LibraryCandidate> {
       added: strings(value.added),
       changed: strings(value.changed),
       removed: strings(value.removed),
-      arrive: strings(value.arrive),
-      leave: strings(value.leave),
-      programs: strings(value.programs),
-      conflicts: strings(value.conflicts),
+      dependencies: {
+        arrive: strings(isObject(value.dependencies) ? value.dependencies.arrive : undefined),
+        leave: strings(isObject(value.dependencies) ? value.dependencies.leave : undefined),
+      },
+      programs: {
+        gained: strings(isObject(value.programs) ? value.programs.gained : undefined),
+        changed: strings(isObject(value.programs) ? value.programs.changed : undefined),
+      },
+      conflicts: (Array.isArray(value.conflicts) ? value.conflicts : []).filter(
+        (item): item is LibraryCandidateConflict => isObject(item) && (item.reason === 'name-taken' || item.reason === 'shared-member'),
+      ),
     }
   }
   return kept

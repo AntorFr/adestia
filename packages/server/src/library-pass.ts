@@ -231,7 +231,8 @@ export class World {
   // ── what a component links to ────────────────────────────────────────────
 
   linksOf(subject: Subject): Promise<Links> {
-    const key = `${subject.source}\0${keyOf(subject.ref)}`
+    // An offer is read at a commit: the same component at two commits has two sets of links.
+    const key = `${subject.source}\0${keyOf(subject.ref)}${subject.source === 'offer' ? `\0${subject.commit}` : ''}`
     const known = this.#links.get(key)
     if (known) return known
     const made = this.#readLinks(subject)

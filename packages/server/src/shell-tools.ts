@@ -477,6 +477,37 @@ export class ShellToolsService {
       (args) => library.tree(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
     )
     tool(
+      'library_check',
+      'Look for updates now: every catalogue is fetched and compared with what was imported. Without `catalogue`, `kind` and `name`, all catalogues; with the three, the catalogue of that import. Answers what `library_catalogues` does, each import with its `state` (`update` when a candidate waits) and its `candidate` (members added, changed, removed; dependencies that arrive or leave; programs gained or changed; conflicts), `checkedAt`, and the catalogues that did not answer.',
+      [
+        { name: 'catalogue', description: 'The catalogue id of one import to look for; omit to look at everything.', optional: true },
+        { name: 'kind', description: 'The kind of that import.', optional: true },
+        { name: 'name', description: 'The name of that import.', optional: true },
+      ],
+      (args) => {
+        const given = [args['catalogue'], args['kind'], args['name']].map((value) => value?.trim() ?? '')
+        if (given.every((value) => value === '')) return library.check()
+        if (given.some((value) => value === '')) throw new ShellToolError('catalogue, kind and name go together: give all three or none')
+        return library.check({ catalogue: given[0] as string, kind: given[1] as string, name: given[2] as string })
+      },
+    )
+    tool(
+      'library_update',
+      'Read what a waiting update would change in an imported component: the candidate (members added, changed, removed; dependencies that arrive or leave; programs gained or changed; conflicts) and, per file, the unified difference (a binary file reads `binary`). With `of` set to `last`, what the last installed update changed instead. Refused when no update waits.',
+      [catalogue, kind, name, { name: 'of', description: '`last` for the change the last update made; omit for the waiting update.', optional: true }],
+      (args) => {
+        const of = args['of']?.trim()
+        if (of !== undefined && of !== '' && of !== 'last') throw new ShellToolError('of must be "last" or omitted')
+        return library.update(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? '', of === '' ? undefined : of)
+      },
+    )
+    tool(
+      'library_apply',
+      'Install the waiting update of an imported component: the new files replace the old, the files of removed members go, a program whose command changed is switched off again and a new one stays off, dependencies are settled. Refused (409) while an update would take a name of the owner\'s file or change a member another component shares; an unreachable repository leaves the old version in place (502).',
+      [catalogue, kind, name],
+      (args) => library.apply(args['catalogue'] ?? '', args['kind'] ?? '', args['name'] ?? ''),
+    )
+    tool(
       'library_removal',
       'Read what removing an imported component would do: with `dependencies` `remove`, which components leave with it and which stay (and who needs them); with `keep`, which dependencies stay, now yours. `blockedBy` names what refuses the removal: a component or a file of the owner that links to it.',
       [catalogue, kind, name],
