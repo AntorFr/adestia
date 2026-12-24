@@ -267,7 +267,7 @@ describe.skipIf(!canDrive)(`E-40 and E-41 for rules${canDrive ? '' : ` (SKIPPED:
       const doc = (globalThis as any).document
       const win = globalThis as any
       // the element that holds the whole path: the smallest one whose text is exactly it
-      const holder = [...doc.querySelectorAll('span, div, p, code, li')].filter((e: any) => e.textContent.replace(/​/g, '') === path).pop() as any
+      const holder = [...doc.querySelectorAll('span, div, p, code, li')].filter((e: any) => e.textContent.replace(/\u200b/g, '') === path).pop() as any
       if (!holder) return { found: false, lines: [] as string[], copied: '', scroll: 0, viewport: 0, noteTopGap: 0 }
       const lines: string[] = []
       let lastTop = -1
@@ -295,7 +295,7 @@ describe.skipIf(!canDrive)(`E-40 and E-41 for rules${canDrive ? '' : ` (SKIPPED:
     }, PATH)
     expect(facts.found).toBe(true)
     expect(facts.lines.join('')).toBe(PATH)
-    for (const line of facts.lines.slice(0, -1)) expect(line).toMatch(/[/.\-]$/) // a break only after a separator
+    for (const line of facts.lines.slice(0, -1)) expect(line).toMatch(/[/.-]$/) // a break only after a separator
     expect(facts.copied).toBe(PATH) // selected as a block, it copies whole
     expect(facts.scroll).toBeLessThanOrEqual(facts.viewport) // no sideways scroll
     expect(await text(page)).toContain('applyTo écrit depuis paths')
