@@ -116,7 +116,11 @@ function Text({ file, fetchImpl, t }: { readonly file: string; readonly fetchImp
 const mainFile = (files: readonly { readonly file: string }[]): string | undefined =>
   files.find((entry) => /(^|\/)SKILL\.md$/i.test(entry.file))?.file ?? files[0]?.file
 
-export function Component({ item, fetchImpl = fetch, t = (key) => key, locale, offline = false, onOpenFile }: ComponentProps) {
+/** One page per component: its own state (just updated, office card, seen) starts over when the item changes. */
+export function Component(props: ComponentProps) {
+  return <ComponentPage key={props.item} {...props} />
+}
+function ComponentPage({ item, fetchImpl = fetch, t = (key) => key, locale, offline = false, onOpenFile }: ComponentProps) {
   const address = parseItem(item)
   const url = address ? componentUrl(address.catalogue, address.kind, address.name) : ''
   const read = useRequest<ComponentDetail>(fetchImpl, url, { enabled: address !== undefined, t })
