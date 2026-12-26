@@ -80,7 +80,6 @@ docs:
     docs/systemes/instance/mcp.md: 50000
     docs/systemes/instance/instructions.md: 50000
     docs/systemes/outillage.md: 50000
-    docs/charte.md: 70000
     docs/systemes/outillage/tests-ecran/README.md: 90000
     docs/systemes/outillage/tests-ecran/avant.md: 90000
     docs/systemes/outillage/tests-ecran/bench-chat.md: 90000
