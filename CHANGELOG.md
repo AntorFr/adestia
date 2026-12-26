@@ -1389,3 +1389,8 @@ branch and that `test:plugins` is replayed after a red vitest run.
 - **Programs stay off until allowed** — an MCP server a plugin brings is off by default, allowable at import or on the component page, by the owner or by the agent; hooks are not installed.
 - **Targeted rules land where each engine reads them** — `.claude/rules/` with `paths`, `.github/instructions/` with `applyTo`; on Codex they are not placed and the component says why, while its skills land in `.agents/skills`.
 - **Upstream updates are seen before they apply** — checked at startup, daily or on demand, with an update card showing what arrives, leaves or changes; with automatic updates on, they are applied and seen afterwards; an update that changes a program's command switches it off again.
+
+## v0.112.0
+
+- **The documentation passes the docs regime check** — `.sdlc.yaml` no longer declares a ceiling for `docs/charte.md`, a key the check refuses, and the exploration note is filed under `docs/maquettes/esquisses/`, content unchanged. No change to the product's behaviour.
+- **Fixed: two test files of the docs-by-subsystem migration, red on `main`, are removed** (`bench/tests/regime-docs-ensemble.test.mjs` and `bench/tests/retrait-docs-besoin.test.mjs`).
