@@ -1,5 +1,5 @@
 {
-  "_": "Map read by scripts/niveaux.mjs (AD-niveaux-2, AD-niveaux-3). `ecrans`: the screens of the inventory of docs/systemes/socle.md, each with the files of its page (`entrees`: a file that imports another touches the screens whose entry reaches it, transitively) or, for a plugin screen loaded at runtime and imported by nothing, `dossiers`. `tests`: each screen-test file (the ones scripts/suite-locale.sh finds by grep of playwright|chromium|launch.mjs) with the screens it drives, or \"toujours\" for a file that drives the whole shell. A screen-test file absent from here is played at every level, and the guard (`node scripts/niveaux.mjs --verifier`) fails naming it.",
+  "_": "Map read by scripts/niveaux.mjs (AD-niveaux-2, AD-niveaux-3). `ecrans`: the screens of the inventory of docs/systemes/socle.md, each with the files of its page (`entrees`: a file that imports another touches the screens whose entry reaches it, transitively) or, for a plugin screen loaded at runtime and imported by nothing, `dossiers`. `tests`: each screen-test file (the ones scripts/suite-locale.sh finds by grep of playwright|chromium|launch.mjs) with the screens it drives, or \"toujours\" for a file that drives the whole shell. `communs`: the files shared by nearly all screens, by group, with the screen tests whose subject the group is (a path ending with / is a folder); `temoins`: the witness of each screen that has tests, a screen test declaring it (AD-ecrans-communs-2; both read by --socle only). A screen-test file absent from here is played at every level, and the guard (`node scripts/niveaux.mjs --verifier`) fails naming it.",
   "ecrans": {
     "E-1": { "entrees": ["packages/web/src/app/Gates.tsx", "packages/web/src/app/useInstance.ts"] },
     "E-2": { "entrees": ["packages/web/src/app/Home.tsx", "packages/web/src/app/styles/home.css", "packages/web/src/app/styles/tiles.css"] },
@@ -35,6 +35,7 @@
     "E-33": { "entrees": ["packages/web/src/app/mcp/ConfirmRemove.tsx", "packages/web/src/app/mcp/ServerDetail.tsx"] },
     "E-36": { "entrees": ["packages/web/src/app/NewFromTemplate.tsx"] },
     "E-37": { "entrees": ["packages/web/src/app/Plugins.tsx", "packages/web/src/app/plugins/PluginRow.tsx", "packages/web/src/app/plugins/usePlugins.ts"] },
+    "E-39": { "entrees": ["packages/web/src/app/FolderSettings.tsx"] },
     "E-40": { "entrees": ["packages/web/src/app/library/Component.tsx", "packages/web/src/app/library/MemberList.tsx", "packages/web/src/app/styles/library.css"] },
     "E-41": { "entrees": ["packages/web/src/app/library/ImportSheet.tsx", "packages/web/src/app/library/PickRow.tsx", "packages/web/src/app/styles/library.css"] },
     "E-42": { "entrees": ["packages/web/src/app/library/Catalogues.tsx", "packages/web/src/app/library/CatalogueRow.tsx", "packages/web/src/app/styles/library.css"] },
@@ -102,6 +103,121 @@
     "packages/web/test/besoin-rouge-25-menu-rouage-browser.test.ts": ["E-15"],
     "packages/web/test/ensemble-acces-refuse-browser.test.ts": ["E-1"],
     "packages/web/test/version-hors-image-ecran-browser.test.ts": ["E-15"],
-    "packages/web/test/ensemble-hors-ligne-browser.test.ts": ["E-1", "E-9", "E-10", "E-14", "E-32"]
+    "packages/web/test/ensemble-hors-ligne-browser.test.ts": ["E-1", "E-9", "E-10", "E-14", "E-32"],
+    "packages/server/test/besoin-regles-ecran-ensemble.test.ts": ["E-40", "E-41"],
+    "packages/web/test/besoin-bibliotheque-compagnons-browser.test.ts": ["E-11", "E-40", "E-41"],
+    "packages/web/test/besoin-chat-arret-attente-porte.test.ts": ["E-16"],
+    "packages/web/test/besoin-coller-tableau-browser.test.ts": ["E-16"],
+    "packages/web/test/besoin-copie-bords-browser.test.ts": ["E-16"],
+    "packages/web/test/besoin-copie-browser.test.ts": ["E-4", "E-16"],
+    "packages/web/test/besoin-synthese-etats-browser.test.ts": ["E-synthese-1"],
+    "packages/web/test/besoin-lanceur-port.test.ts": "toujours",
+    "packages/web/test/charte-browser-lanceur.test.ts": "toujours"
+  },
+  "communs": {
+    "coque": {
+      "fichiers": [
+        "packages/web/src/main.tsx",
+        "packages/web/src/plugins/loader.ts",
+        "packages/web/src/plugins/words.ts",
+        "packages/web/src/app/CanvasHeader.tsx",
+        "packages/web/src/app/ScreenEdges.tsx",
+        "packages/web/src/app/SkinSlot.tsx",
+        "packages/web/src/app/owners.ts",
+        "packages/web/src/app/paths.ts",
+        "packages/web/src/app/request.ts",
+        "packages/web/src/app/sections.ts",
+        "packages/web/src/app/serverReach.ts",
+        "packages/web/src/app/skin.ts",
+        "packages/web/src/app/trail.ts",
+        "packages/web/src/app/useContributions.ts",
+        "packages/web/src/app/useMobile.ts",
+        "packages/web/src/app/usePage.ts",
+        "packages/web/src/app/useRoute.ts",
+        "packages/web/src/app/useSplit.ts",
+        "packages/web/src/app/useSwipe.ts",
+        "packages/web/src/app/useTheme.ts"
+      ],
+      "tests": [
+        "packages/server/test/bench-ensemble.test.ts",
+        "packages/web/test/besoin-charte-browser.test.ts",
+        "packages/web/test/besoin-hors-ligne-browser.test.ts",
+        "packages/web/test/besoin-chargements-browser.test.ts"
+      ]
+    },
+    "styles": {
+      "fichiers": [
+        "packages/web/src/app/tokens.css",
+        "packages/web/src/app/shell.css",
+        "packages/web/src/app/styles/canvas.css",
+        "packages/web/src/app/styles/frame.css",
+        "packages/web/src/app/styles/icons.css",
+        "packages/web/src/app/styles/mobile.css",
+        "packages/web/src/app/styles/offline.css",
+        "packages/web/src/app/styles/components.css"
+      ],
+      "tests": [
+        "packages/server/test/bench-ensemble.test.ts",
+        "packages/web/test/besoin-charte-browser.test.ts",
+        "packages/web/test/besoin-charte-comportement.test.ts",
+        "packages/web/test/besoin-chat-narrow-browser.test.ts"
+      ]
+    },
+    "composants": {
+      "fichiers": [
+        "packages/web/src/app/ui/",
+        "packages/web/src/app/Icon.tsx",
+        "packages/web/src/app/icons.ts"
+      ],
+      "tests": [
+        "packages/web/test/besoin-charte-browser.test.ts",
+        "packages/web/test/besoin-charte-comportement.test.ts",
+        "packages/web/test/besoin-chargements-browser.test.ts",
+        "packages/web/test/besoin-popover-bandeau-tardif-browser.test.ts",
+        "packages/web/test/besoin-rouge-23-spinner-config.test.ts",
+        "packages/web/test/besoin-rouge-25-menu-rouage-browser.test.ts"
+      ]
+    },
+    "textes": {
+      "fichiers": [
+        "packages/web/src/app/i18n.ts"
+      ],
+      "tests": [
+        "packages/web/test/besoin-charte-browser.test.ts"
+      ]
+    }
+  },
+  "temoins": {
+    "E-1": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-2": "packages/web/test/besoin-pages-browser.test.ts",
+    "E-3": "packages/web/test/besoin-pages-browser.test.ts",
+    "E-4": "packages/web/test/besoin-pages-browser.test.ts",
+    "E-5": "packages/web/test/besoin-pages-ensemble-browser.test.ts",
+    "E-6": "packages/web/test/besoin-pages-ensemble-browser.test.ts",
+    "E-7": "packages/web/test/besoin-pages-browser.test.ts",
+    "E-8": "packages/web/test/besoin-pages-browser.test.ts",
+    "E-9": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-10": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-11": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-13": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-14": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-15": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-16": "packages/web/test/besoin-chat-browser.test.ts",
+    "E-17": "packages/web/test/besoin-chat-browser.test.ts",
+    "E-18": "packages/web/test/besoin-chat-browser.test.ts",
+    "E-19": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-21": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-23": "packages/web/test/besoin-pages-ensemble-browser.test.ts",
+    "E-31": "packages/web/test/besoin-etat-projet-browser.test.ts",
+    "E-32": "packages/web/test/ensemble-hors-ligne-browser.test.ts",
+    "E-33": "packages/web/test/besoin-programmes-ecrans-ensemble.test.ts",
+    "E-36": "packages/web/test/besoin-etat-projet-browser.test.ts",
+    "E-37": "packages/web/test/besoin-bibliotheque-browser.test.ts",
+    "E-39": "packages/web/test/besoin-dossiers-reglages-ecran-browser.test.ts",
+    "E-40": "packages/web/test/besoin-programmes-ecrans-ensemble.test.ts",
+    "E-41": "packages/web/test/besoin-programmes-ecrans-ensemble.test.ts",
+    "E-42": "packages/web/test/besoin-bibliotheque-browser.test.ts",
+    "E-synthese-1": "packages/web/test/besoin-synthese-browser.test.ts",
+    "E-synthese-2": "packages/web/test/besoin-synthese-browser.test.ts"
   }
 }

@@ -7,7 +7,8 @@
 //   node scripts/niveaux.mjs --liste ecrans <base>    print only the screen-test files `ecrans` would play, sorted, one per line
 //   node scripts/niveaux.mjs --fichiers-ecran         print every screen-test file, one per line (the rule suite-locale.sh uses)
 //   node scripts/niveaux.mjs --socle <base>           print every test file the change can reach (rules of AD-socle-1), sorted, one per
-//                                                     line, nothing else on stdout; only files the suite plays; nothing installed
+//                                                     line, nothing else on stdout; only files the suite plays; nothing installed.
+//                                                     A shared file plays its subjects and one witness per screen (AD-ecrans-communs-1)
 //   node scripts/niveaux.mjs --verifier               guard: scripts/ecrans.json against the repository
 //
 // <base> is a commit; the changed files are those of `git diff <base> HEAD`. The map of
@@ -256,7 +257,9 @@ const COQUE = 'packages/web/src/app/App.tsx'
 
 // --- places (AD-ecrans-places-1): a changed file decided before the import graph --------------
 // A place answers a Set of screens (possibly empty) or null (not mine). One that cannot read what it
-// needs answers every screen: in doubt, play.
+// needs, or cannot tell who the change reaches, answers every screen and marks that set `doute`
+// (AD-ecrans-communs-1: the size of a set does not tell a doubt from a real reach): in doubt, play.
+const doute = (tous) => Object.assign(new Set(tous), { doute: true })
 const gitShow = (base, path) => {
   if (!base) return null
   try {
@@ -288,13 +291,13 @@ function placePackageJson(f, { tous, ancien, actuel }) {
   if (f !== 'package.json') return null
   const a = lireJson(ancien(f))
   const n = lireJson(actuel(f))
-  if (!a || !n) return new Set(tous)
+  if (!a || !n) return doute(tous)
   const touches = new Set()
   for (const k of new Set([...Object.keys(a), ...Object.keys(n)])) {
     if (sameJson(a[k], n[k])) continue
     if (METADONNEES.has(k)) continue
-    if (k === 'version') { if (tous.includes('E-15')) touches.add('E-15'); else return new Set(tous); continue }
-    return new Set(tous)
+    if (k === 'version') { if (tous.includes('E-15')) touches.add('E-15'); else return doute(tous); continue }
+    return doute(tous)
   }
   return touches
 }
@@ -303,7 +306,7 @@ function placeCarte(f, { tous, ancien, actuel }) {
   if (f !== 'scripts/ecrans.json') return null
   const a = lireJson(ancien(f))
   const n = lireJson(actuel(f))
-  if (!a || !n || typeof a.ecrans !== 'object' || typeof n.ecrans !== 'object' || typeof a.tests !== 'object' || typeof n.tests !== 'object') return new Set(tous)
+  if (!a || !n || typeof a.ecrans !== 'object' || typeof n.ecrans !== 'object' || typeof a.tests !== 'object' || typeof n.tests !== 'object') return doute(tous)
   const touches = new Set()
   const ids = new Set([...Object.keys(a.ecrans), ...Object.keys(n.ecrans)])
   for (const id of ids) {
@@ -428,26 +431,26 @@ function placeComponentsCss(f, { tous, ancien, actuel, carte: map, textes }) {
   if (f !== CSS) return null
   const a = ancien(f)
   const n = actuel(f)
-  if (typeof a !== 'string' || typeof n !== 'string') return new Set(tous)
+  if (typeof a !== 'string' || typeof n !== 'string') return doute(tous)
   const avant = regles(sansCommentaires(a))
   const apres = regles(sansCommentaires(n))
   const ca = compte(avant)
   const cn = compte(apres)
   const changees = [...avant.filter((r) => cn.get(empreinte(r)) !== ca.get(empreinte(r))), ...apres.filter((r) => cn.get(empreinte(r)) !== ca.get(empreinte(r)))]
   if (!changees.length) { // same rules: a reordering moves the cascade, in doubt every screen
-    return avant.map(empreinte).join('\n') === apres.map(empreinte).join('\n') ? new Set() : new Set(tous)
+    return avant.map(empreinte).join('\n') === apres.map(empreinte).join('\n') ? new Set() : doute(tous)
   }
   const blocs = new Set()
   for (const r of changees) {
     const b = r.selecteur === null ? null : blocsDe(r.selecteur)
-    if (!b) return new Set(tous)
+    if (!b) return doute(tous)
     b.forEach((x) => blocs.add(x))
   }
   const lus = new Map(tous.map((id) => [id, textes(id, map.ecrans[id])]))
   const touches = new Set()
   for (const b of blocs) {
     const citants = tous.filter((id) => lus.get(id).some((t) => t.includes(b)))
-    if (!citants.length) return new Set(tous) // a skin or a plugin may use it
+    if (!citants.length) return doute(tous) // a skin or a plugin may use it
     citants.forEach((id) => touches.add(id))
   }
   return touches
@@ -500,10 +503,10 @@ function placeI18n(f, { tous, ancien, actuel, carte: map, textes }) {
   if (f !== I18N) return null
   const a = ancien(f)
   const n = actuel(f)
-  if (typeof a !== 'string' || typeof n !== 'string') return new Set(tous)
+  if (typeof a !== 'string' || typeof n !== 'string') return doute(tous)
   const x = lireI18n(a)
   const y = lireI18n(n)
-  if (x.reste !== y.reste) return new Set(tous) // a change outside the entries
+  if (x.reste !== y.reste) return doute(tous) // a change outside the entries
   const cles = new Set()
   for (const id of new Set([...x.entrees.keys(), ...y.entrees.keys()])) {
     if (JSON.stringify(x.entrees.get(id) ?? null) !== JSON.stringify(y.entrees.get(id) ?? null)) cles.add(id.split('\u0000')[1])
@@ -514,7 +517,7 @@ function placeI18n(f, { tous, ancien, actuel, carte: map, textes }) {
   const touches = new Set()
   for (const c of liste) {
     const citants = tous.filter((id) => lus.get(id).includes(c))
-    if (!citants.length) return new Set(tous) // a server or content message, a plugin sentence
+    if (!citants.length) return doute(tous) // a server or content message, a plugin sentence
     citants.forEach((id) => touches.add(id))
   }
   return touches
@@ -531,19 +534,18 @@ const PLACES = [
 function placer(f, contexte) {
   for (const place of PLACES) {
     let r
-    try { r = place(f, contexte) } catch { r = { nom: 'illisible', ecrans: new Set(contexte.tous) } }
+    try { r = place(f, contexte) } catch { r = { nom: 'illisible', ecrans: doute(contexte.tous) } }
     if (r) return r
   }
   return null
 }
 
-// `contexte`: { base, ancien(path), actuel(path), textes(id, entry) } — the two versions of a file read by the
-// places and the texts a screen reaches; tests inject them, the default reads `git show <base>:<path>` and the working tree.
-export function calcul(changes, map = carte(), contexte = {}) {
+// One changed file → { ecrans, place, partout, doute }: the screens it touches, the name of the place that
+// answered, whether nothing could place it, and whether the place answered by doubt.
+function juge(map, contexte) {
   const tous = Object.keys(map.ecrans)
   const lecture = { tous, ancien: contexte.ancien ?? ((p) => gitShow(contexte.base, p)), actuel: contexte.actuel ?? lireActuel,
     carte: map, textes: contexte.textes ?? ((id) => textesAtteints(map, id)) }
-  const places = []
   const declares = map.tests
   // Roots: a screen's entries, and each declared screen-test file; a test reaches only into test/
   // directories (its harness), never into the sources a screen is made of.
@@ -557,27 +559,45 @@ export function calcul(changes, map = carte(), contexte = {}) {
   }
   const coque = new Set(isFile(COQUE) ? importsOf(COQUE) : [])
   const entrees = new Set(Object.values(map.ecrans).flatMap((e) => e.entrees ?? []))
+  return (f) => {
+    const ecrans = new Set()
+    const ajouter = (liste) => liste.forEach((e) => ecrans.add(e))
+    if (declares[f] === 'toujours') ajouter(tous)
+    else if (Array.isArray(declares[f])) ajouter(declares[f])
+    else {
+      const place = placer(f, lecture)
+      if (place) { ajouter(place.ecrans); return { ecrans, place: place.nom, doute: Boolean(place.ecrans.doute) } }
+      if (coque.has(f) && !entrees.has(f)) { ajouter(tous); return { ecrans } }
+      let placed = false
+      for (const [id, e] of Object.entries(map.ecrans)) {
+        if (e.dossiers?.some((d) => f.startsWith(d))) { ecrans.add(id); placed = true }
+      }
+      for (const r of racines) {
+        if (r.reach.has(f)) { ajouter(r.ecrans); placed = true }
+      }
+      if (placed) return { ecrans }
+      if (partage(f)) ajouter(tous)
+      else if (!horsEcran(f) && !isTestPath(f)) { // anything else, or a file the resolver cannot place: in doubt, every screen
+        ajouter(tous)
+        return { ecrans, partout: true }
+      }
+    }
+    return { ecrans }
+  }
+}
+
+// `contexte`: { base, ancien(path), actuel(path), textes(id, entry) } — the two versions of a file read by the
+// places and the texts a screen reaches; tests inject them, the default reads `git show <base>:<path>` and the working tree.
+export function calcul(changes, map = carte(), contexte = {}) {
+  const juger = juge(map, contexte)
+  const places = []
   const touches = new Set()
   const note = []
   for (const f of changes) {
-    if (declares[f] === 'toujours') { tous.forEach((e) => touches.add(e)); continue }
-    if (Array.isArray(declares[f])) { declares[f].forEach((e) => touches.add(e)); continue }
-    const place = placer(f, lecture)
-    if (place) { place.ecrans.forEach((e) => touches.add(e)); places.push(`${f} (${place.nom})`); continue }
-    if (coque.has(f) && !entrees.has(f)) { tous.forEach((e) => touches.add(e)); continue }
-    let placed = false
-    for (const [id, e] of Object.entries(map.ecrans)) {
-      if (e.dossiers?.some((d) => f.startsWith(d))) { touches.add(id); placed = true }
-    }
-    for (const r of racines) {
-      if (r.reach.has(f)) { r.ecrans.forEach((e) => touches.add(e)); placed = true }
-    }
-    if (placed) continue
-    if (partage(f)) { tous.forEach((e) => touches.add(e)); continue }
-    if (horsEcran(f) || isTestPath(f)) continue
-    // Anything else, or a file the resolver cannot place: in doubt, every screen.
-    tous.forEach((e) => touches.add(e))
-    note.push(f)
+    const j = juger(f)
+    j.ecrans.forEach((e) => touches.add(e))
+    if (j.place) places.push(`${f} (${j.place})`)
+    if (j.partout) note.push(f)
   }
   return { touches, partout: note, places }
 }
@@ -620,7 +640,61 @@ export function verifier(map = carte(), tests = fichiersDEcran()) {
     for (const p of e.dossiers ?? []) if (!existsSync(join(root, p))) problems.push(`${id}: folder does not exist: ${p}`)
     if (!e.entrees && !e.dossiers) problems.push(`${id}: neither entrees nor dossiers`)
   }
+  return [...problems, ...verifierCommuns(map, tests)]
+}
+
+// The checks on `communs` and `temoins` (AD-ecrans-communs-2): every screen that has tests has a witness, a
+// witness is a screen test declaring its screen, a group names only files, folders and screen tests that exist.
+export function verifierCommuns(map = carte(), tests = fichiersDEcran()) {
+  const problems = []
+  const avecTests = new Set(Object.values(map.tests).filter(Array.isArray).flat())
+  for (const id of Object.keys(map.ecrans)) {
+    if (avecTests.has(id) && !map.temoins?.[id]) problems.push(`${id}: has screen tests and no witness in temoins`)
+  }
+  for (const [id, t] of Object.entries(map.temoins ?? {})) {
+    if (!map.ecrans[id]) problems.push(`temoins names an unknown screen: ${id}`)
+    else if (!tests.includes(t) || !declare(map, t, id)) problems.push(`${id}: its witness is not a screen test declaring it: ${t}`)
+  }
+  for (const [nom, g] of Object.entries(map.communs ?? {})) {
+    for (const p of g.fichiers ?? []) {
+      const existe = p.endsWith('/') ? existsSync(join(root, p)) && statSync(join(root, p)).isDirectory() : isFile(p)
+      if (!existe) problems.push(`communs.${nom} names a file or folder that does not exist: ${p}`)
+    }
+    for (const t of g.tests ?? []) if (!tests.includes(t)) problems.push(`communs.${nom} names a test that is not a screen test: ${t}`)
+  }
   return problems
+}
+const declare = (map, t, id) => Array.isArray(map.tests[t]) && map.tests[t].includes(id)
+
+// --- the screen tests of the socle, shared files reduced (AD-ecrans-communs-1) ----------------
+// A shared file whose choice holds that share of the screen tests is nearly everywhere: it is reduced.
+const PRESQUE_TOUS = 0.8
+const groupesDe = (map, f) => Object.values(map.communs ?? {}).filter((g) => g.fichiers?.some((p) => (p.endsWith('/') ? f.startsWith(p) : f === p)))
+
+// The subjects of the file's groups and, per touched screen, its witness; every test of a screen that has
+// no valid witness or names the file among its entries.
+function reduit(f, ecrans, groupes, map, tests) {
+  const out = groupes.flatMap((g) => (g.tests ?? []).filter((t) => tests.includes(t)))
+  for (const id of ecrans) {
+    const temoin = map.temoins?.[id]
+    if (!map.ecrans[id]?.entrees?.includes(f) && tests.includes(temoin) && declare(map, temoin, id)) out.push(temoin)
+    else out.push(...tests.filter((t) => declare(map, t, id)))
+  }
+  return out
+}
+
+// File by file, then the union. `tests`: the screen tests the suite plays.
+function ecransDuSocle(ch, map, contexte, tests) {
+  const juger = juge(map, contexte)
+  const choisis = new Set(niveau('ecrans', new Set(), map, tests).joues) // absent from the map: always
+  for (const f of ch) {
+    const { ecrans, doute: incertain } = juger(f)
+    const { joues } = niveau('ecrans', ecrans, map, tests)
+    const groupes = groupesDe(map, f)
+    const reduire = groupes.length && isFile(f) && !incertain && joues.length >= PRESQUE_TOUS * tests.length
+    for (const t of reduire ? reduit(f, ecrans, groupes, map, tests) : joues) choisis.add(t)
+  }
+  return choisis
 }
 
 
@@ -689,9 +763,8 @@ export function socle(ch, map = carte(), contexte = {}) {
   const hors = joues.filter((f) => !ecrans.has(f))
   const choisis = new Set()
 
-  // rule 2: the screen tests `--liste ecrans` plays, through the same function
-  const { touches } = calcul(ch, map, contexte)
-  for (const f of niveau('ecrans', touches, map, joues.filter((f) => ecrans.has(f))).joues) choisis.add(f)
+  // rule 2: the screen tests `--liste ecrans` plays, a shared file reduced (AD-ecrans-communs-1)
+  for (const f of ecransDuSocle(ch, map, contexte, joues.filter((f) => ecrans.has(f)))) choisis.add(f)
 
   // rule 1
   const infos = ch.map((c) => {
