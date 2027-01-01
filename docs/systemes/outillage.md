@@ -230,7 +230,8 @@ Screen tests in the socle of a one-file change, before and after the rule (70 sc
 | `bench/launch.mjs`, or a file neither `communs` nor any rule places (`packages/web/vite.config.ts`) | 70 | 70 | 70 |
 
 **Adding a screen test**: declare it in `tests`; if it is the first of its screen, add the screen to
-`temoins` in the same change, or the guard fails naming the screen. **Adding a shared file**: until
+`temoins` in the same change, or the guard (`packages/server/test/ecrans-temoins-garde.test.ts`, which reads the map
+`HEAD` commits, not the working tree) fails naming the screen. **Adding a shared file**: until
 `communs` names it, it plays what it played.
 
 ## The attested suite
