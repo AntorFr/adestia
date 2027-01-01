@@ -51,7 +51,8 @@ off-screen tests. Documentation changes (`docs/`, `*.md`) reach only the tests t
 **Rule 2 — screen tests are the ones `--liste ecrans <base>` gives** (`calcul` and
 `scripts/ecrans.json`): the screens touched, a shared-frame file (`COQUE`, `setup.ts`, a `toujours`
 file) reaches every screen, an undeclared screen test is always in. The socle takes that list through
-the same function, so the two cannot diverge.
+the same function, so the two cannot diverge. One exception, decided since: a file the map
+declares shared plays its own tests and one witness per screen (AD-ecrans-communs-1).
 
 ## Considered options
 

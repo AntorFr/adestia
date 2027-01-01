@@ -54,6 +54,8 @@ Stable identifiers: `B-n` needs, `P-n` journeys, `E-n` screens, `AD-n` decisions
 | `docs/adr/0530-ad-fichiers-3-declared-with-its-tooling.md` | AD-fichiers-3: `tests.fichiers` is declared with its tooling |
 | `docs/adr/0531-ad-rapport-etapes-1-tool-step-is-no-case.md` | AD-rapport-etapes-1: a test tool's step is no case of the report |
 | `docs/adr/0532-ad-rouge-31-1-every-runner-plays-the-full-sweep.md` | AD-rouge-31-1: every runner that plays screen tests in vitest sets the suite's environment, `BENCH_FULL_SWEEP=1` included |
+| `docs/adr/0533-ad-ecrans-communs-1-shared-file-plays-subjects-and-witnesses.md` | AD-ecrans-communs-1: in the socle, a shared file plays its own tests and one witness per screen |
+| `docs/adr/0534-ad-ecrans-communs-2-witnesses-and-subjects-in-the-map.md` | AD-ecrans-communs-2: the map declares shared files, their tests and the witnesses, held by a guard |
 
 ## Needs
 
@@ -180,13 +182,56 @@ of the chain): `tests.socle_liste` (`node scripts/niveaux.mjs --socle {base}`) p
 (`scripts/jouer.sh {fichiers}`) plays a list of files alone. The rule is **in doubt, in** (AD-socle-1):
 an off-screen test is in the socle when it changed, imports a changed file, reads a changed path,
 launches or serves one, or when what prepares it changed; screen tests are the ones `--liste ecrans`
-gives. `jouer.sh` types, builds, plays the files alone, writes one report with the same test names,
+gives, except for a shared file (below). `jouer.sh` types, builds, plays the files alone, writes one report with the same test names,
 and plays nothing on an empty list (`1..0`, exit 0); a line that is not a playable test file is an
 error (AD-socle-2). Its scripts are in `tests.outillage` (AD-socle-3).
 A red test is known by its *name* and played by its *file*: `tests.fichiers`
 (`node scripts/tests-fichiers.mjs {tests}`) prints `name<TAB>path` for each test file of the suite that
 holds a name, nothing for a name that comes down to no file (`etape > vitest`); it needs no install and
 plays nothing (AD-fichiers-1 to AD-fichiers-3).
+
+### Shared files and witnesses
+
+A file shared by nearly all screens does not replay them all in the socle: it plays the tests whose
+subject it is, and one **witness** per screen it touches (AD-ecrans-communs-1). `communs` and `temoins` of
+`scripts/ecrans.json` declare them (AD-ecrans-communs-2). Below 80 % of the screen tests, or when the
+change cannot be read, nothing is reduced.
+
+| Group | Files | Tests whose subject it is |
+|---|---|---|
+| `coque` | in `packages/web/src/`: `main.tsx`, `plugins/loader.ts`, `plugins/words.ts`; in its `app/`: `CanvasHeader.tsx`, `ScreenEdges.tsx`, `SkinSlot.tsx`, `owners.ts`, `paths.ts`, `request.ts`, `sections.ts`, `serverReach.ts`, `skin.ts`, `trail.ts`, `useContributions.ts`, `useMobile.ts`, `usePage.ts`, `useRoute.ts`, `useSplit.ts`, `useSwipe.ts`, `useTheme.ts` | `bench-ensemble` (the sweep of every screen), `besoin-charte-browser`, `besoin-hors-ligne-browser`, `besoin-chargements-browser` |
+| `styles` | in `packages/web/src/app/`: `tokens.css`, `shell.css`, and `canvas.css`, `frame.css`, `icons.css`, `mobile.css`, `offline.css`, `components.css` of `styles/` | `bench-ensemble`, `besoin-charte-browser`, `besoin-charte-comportement`, `besoin-chat-narrow-browser` |
+| `composants` | in `packages/web/src/app/`: `ui/`, `Icon.tsx`, `icons.ts` | `besoin-charte-browser`, `besoin-charte-comportement`, `besoin-chargements-browser`, `besoin-popover-bandeau-tardif-browser`, `besoin-rouge-23-spinner-config`, `besoin-rouge-25-menu-rouage-browser` |
+| `textes` | `packages/web/src/app/i18n.ts` | `besoin-charte-browser` |
+
+| Witness (`packages/web/test/`) | Screens |
+|---|---|
+| `besoin-charte-comportement` | E-1, E-9, E-10, E-11, E-13, E-14, E-15, E-19, E-21 |
+| `besoin-pages-browser` | E-2, E-3, E-4, E-7, E-8 |
+| `besoin-pages-ensemble-browser` | E-5, E-6, E-23 |
+| `besoin-chat-browser` | E-16, E-17, E-18 |
+| `besoin-etat-projet-browser` | E-31, E-36 |
+| `ensemble-hors-ligne-browser` | E-32 |
+| `besoin-programmes-ecrans-ensemble` | E-33, E-40, E-41 |
+| `besoin-bibliotheque-browser` | E-37, E-42 |
+| `besoin-dossiers-reglages-ecran-browser` | E-39 |
+| `besoin-synthese-browser` | E-synthese-1, E-synthese-2 |
+
+E-20, E-22 and E-24 to E-30 have no test of their own, hence no witness.
+
+Screen tests in the socle of a one-file change, before and after the rule (70 screen-test files):
+
+| Changed file | Before | After | Level `fiche` |
+|---|---|---|---|
+| `app/owners.ts` (`coque`) | 70 | 14 | 70 |
+| `app/styles/frame.css` (`styles`) | 70 | 13 | 70 |
+| `app/ui/Loading.tsx` (`composants`) | 70 | 15 | 70 |
+| `app/ui/Button.tsx` (`composants`) | 64 | 15 | 64 |
+| `bench/launch.mjs`, or a file no rule places | 70 | 70 | 70 |
+
+**Adding a screen test**: declare it in `tests`; if it is the first of its screen, add the screen to
+`temoins` in the same change, or the guard fails naming the screen. **Adding a shared file**: until
+`communs` names it, it plays what it played.
 
 ## The attested suite
 
