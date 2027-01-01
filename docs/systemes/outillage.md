@@ -177,8 +177,8 @@ Four levels play the same test names and write one JUnit report, `resultats.xml`
 
 ### The socle
 
-The socle of `<base>..HEAD` is the list of test files whose outcome the change may alter (rule R37
-of the chain): `tests.socle_liste` (`node scripts/niveaux.mjs --socle {base}`) prints it, `tests.jouer`
+The socle of `<base>..HEAD` is the list of test files whose outcome the change may alter, less the screen
+tests a shared file leaves to `fiche` and the suite (rule R37 of the chain): `tests.socle_liste` (`node scripts/niveaux.mjs --socle {base}`) prints it, `tests.jouer`
 (`scripts/jouer.sh {fichiers}`) plays a list of files alone. The rule is **in doubt, in** (AD-socle-1):
 an off-screen test is in the socle when it changed, imports a changed file, reads a changed path,
 launches or serves one, or when what prepares it changed; screen tests are the ones `--liste ecrans`
@@ -194,8 +194,15 @@ plays nothing (AD-fichiers-1 to AD-fichiers-3).
 
 A file shared by nearly all screens does not replay them all in the socle: it plays the tests whose
 subject it is, and one **witness** per screen it touches (AD-ecrans-communs-1). `communs` and `temoins` of
-`scripts/ecrans.json` declare them (AD-ecrans-communs-2). Below 80 % of the screen tests, or when the
-change cannot be read, nothing is reduced.
+`scripts/ecrans.json` declare them (AD-ecrans-communs-2). The choice is made changed file by changed file,
+then united. A file keeps its whole choice when that choice holds less than 80 % of the screen tests, when
+the change cannot be read or attributed, or when the file is deleted. A touched screen keeps all its tests
+when it has no valid witness or names the file among its `entrees`; a screen test absent from the map is
+always played. A screen regression that only an unplayed test sees shows at level `fiche` or in the suite
+(at the end of the epic for a slice).
+
+Test names below are files `<name>.test.ts` of `packages/web/test/`, except `bench-ensemble`, in
+`packages/server/test/`.
 
 | Group | Files | Tests whose subject it is |
 |---|---|---|
@@ -219,9 +226,9 @@ change cannot be read, nothing is reduced.
 
 E-20, E-22 and E-24 to E-30 have no test of their own, hence no witness.
 
-Screen tests in the socle of a one-file change, before and after the rule (70 screen-test files):
+Screen tests chosen for a one-file change, out of 70 screen-test files, without and with the reduction:
 
-| Changed file | Before | After | Level `fiche` |
+| Changed file | Without (`--liste ecrans`) | With (`--socle`) | Level `fiche` |
 |---|---|---|---|
 | `app/owners.ts` (`coque`) | 70 | 14 | 70 |
 | `app/styles/frame.css` (`styles`) | 70 | 13 | 70 |
@@ -232,7 +239,7 @@ Screen tests in the socle of a one-file change, before and after the rule (70 sc
 **Adding a screen test**: declare it in `tests`; if it is the first of its screen, add the screen to
 `temoins` in the same change, or the guard (`packages/server/test/ecrans-temoins-garde.test.ts`, which reads the map
 `HEAD` commits, not the working tree) fails naming the screen. **Adding a shared file**: until
-`communs` names it, it plays what it played.
+`communs` names it, nothing is reduced for it.
 
 ## The attested suite
 
