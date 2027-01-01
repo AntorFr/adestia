@@ -37,8 +37,9 @@ The reduced choice is the union of:
 - every screen test absent from the map.
 
 A `toujours` test is in it only as a subject. Everything else is unchanged: a page's file plays the
-tests of its page, a changed screen test, the harness, the bench, a file no rule places and any doubt
-play what they played. Without `communs`, the socle is what it was.
+tests of its page, a changed screen test, the harness, the bench, a file neither `communs` nor any
+rule places, and any doubt play what they played. To be declared in `communs` is to be placed, for the
+socle: `tokens.css` or `frame.css`, which nothing else places, are known files there, not doubts. Without `communs`, the socle is what it was.
 
 Only `--socle` reads this rule. The levels `ecrans` and `fiche`, `--lister` and `--liste ecrans` keep
 every screen test of the touched screens; `fiche` (a feature outside an epic, a correction) and the

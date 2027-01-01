@@ -227,7 +227,7 @@ Screen tests in the socle of a one-file change, before and after the rule (70 sc
 | `app/styles/frame.css` (`styles`) | 70 | 13 | 70 |
 | `app/ui/Loading.tsx` (`composants`) | 70 | 15 | 70 |
 | `app/ui/Button.tsx` (`composants`) | 64 | 15 | 64 |
-| `bench/launch.mjs`, or a file no rule places | 70 | 70 | 70 |
+| `bench/launch.mjs`, or a file neither `communs` nor any rule places (`packages/web/vite.config.ts`) | 70 | 70 | 70 |
 
 **Adding a screen test**: declare it in `tests`; if it is the first of its screen, add the screen to
 `temoins` in the same change, or the guard fails naming the screen. **Adding a shared file**: until
