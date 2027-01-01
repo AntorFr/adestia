@@ -168,7 +168,7 @@ Four levels play the same test names and write one JUnit report, `resultats.xml`
   lacks (AD-rouge-31-1). `suite-locale.sh`, which plays no screen-test file, sets only `ADESTIA_PATIENCE`,
   and a developer's `npx vitest run` leaves the sweep out.
 - **The declaration.** `.sdlc.yaml` `tests:` holds `commande`, `rapport`, `format`, `delai`,
-  `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `socle_liste`
+  `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `fichiers`, `socle_liste`
   and `jouer`. `outillage` lists the scripts that decide and play a level; the chain reads them from
   `origin/main`, so a branch cannot lighten its own level (AD-ecrans-sans-local-3).
 - **Durations.** Local about 10 minutes (2846 tests), the suite about 35 minutes (3491 tests); the
