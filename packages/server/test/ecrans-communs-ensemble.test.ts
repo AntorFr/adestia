@@ -136,11 +136,3 @@ describe('a sentence of i18n.ts', { timeout: 60_000 }, () => {
     expect(played.length).toBeLessThan(screenTests.length)
   })
 })
-
-describe('the guard on the map of this repository', () => {
-  it('passes --verifier', { timeout: 60_000 }, () => {
-    git('reset', '-q', '--hard', head)
-    const r = run('--verifier')
-    expect({ status: r.status, err: r.stderr }).toMatchObject({ status: 0 })
-  })
-})

@@ -213,7 +213,8 @@ Test names below are files `<name>.test.ts` of `packages/web/test/`, except `ben
 
 | Witness (`packages/web/test/`) | Screens |
 |---|---|
-| `besoin-charte-comportement` | E-1, E-9, E-10, E-11, E-13, E-14, E-15, E-19, E-21 |
+| `besoin-charte-comportement` | E-1, E-9, E-10, E-11, E-13, E-14, E-15, E-19 |
+| `besoin-charte-browser` | E-21 |
 | `besoin-pages-browser` | E-2, E-3, E-4, E-7, E-8 |
 | `besoin-pages-ensemble-browser` | E-5, E-6, E-23 |
 | `besoin-chat-browser` | E-16, E-17, E-18 |

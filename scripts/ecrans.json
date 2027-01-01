@@ -206,7 +206,7 @@
     "E-17": "packages/web/test/besoin-chat-browser.test.ts",
     "E-18": "packages/web/test/besoin-chat-browser.test.ts",
     "E-19": "packages/web/test/besoin-charte-comportement.test.ts",
-    "E-21": "packages/web/test/besoin-charte-comportement.test.ts",
+    "E-21": "packages/web/test/besoin-charte-browser.test.ts",
     "E-23": "packages/web/test/besoin-pages-ensemble-browser.test.ts",
     "E-31": "packages/web/test/besoin-etat-projet-browser.test.ts",
     "E-32": "packages/web/test/ensemble-hors-ligne-browser.test.ts",
