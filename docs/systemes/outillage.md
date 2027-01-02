@@ -199,15 +199,21 @@ as the tests run; the chain reads there which files are green, and what a cut pr
 
 - **Its shape.** No root element. `<!-- en jeu : <file> -->` when a file starts; when it ends, in one
   append, `<testsuite name="<file>" time="…">` with its cases, under the names of `resultats.xml`.
-  Steps are not in it. A file is green only by a closed block without failure: one that dies at load
-  has a failing case, one killed with its tool has no block.
+  Steps are not in it. The suite and `jouer` remove the file when they start. A file is green only by a
+  closed block without failure: one that dies at load has a failing case, one killed with its tool has
+  no block. A vitest worker that is killed aborts the run: the files still running get no block, those
+  already written stay.
+- **What a block does not see.** A failing `after` hook inside a `node:test` `describe` exits 0, so its
+  file reads green; an error vitest attributes to no test shows by the exit status only.
 - **Who writes it** (AD-avancement-2). vitest, through the reporter `scripts/avancement-vitest.mjs`;
   the plugins, the web browser tests and the guards, through `scripts/avancement.mjs jouer`, which runs
-  one `node --test` per file because a single process holds back the results of a file until the ones
-  before it have ended.
+  one `node --test` per file.
 - **Resuming** (AD-avancement-3). `--faits <list>` on `scripts/suite-attestee.sh` and on
   `scripts/niveaux.mjs fiche <base>` leaves out the listed files, one path per line; a missing or empty
-  list leaves out nothing. Install, typecheck, lint, build and boot replay every time.
+  list leaves out nothing. Install, `install-web`, typecheck, lint, build and boot replay every time.
+  A listed file has no case in `resultats.xml` and does not count in the exit status: the chain adds
+  its earlier result to the verdict. By hand, list only files whose block is closed without failure,
+  and copy that list out of the report before starting the suite again.
 
 ## The attested suite
 
@@ -217,7 +223,8 @@ as the tests run; the chain reads there which files are green, and what a cut pr
   writes `resultats.xml`, and the status is left to the chain. Never set the status by hand; a commit
   pushed afterwards needs a new attestation.
 - **The suite** (AD-preuve-1): install, typecheck, lint, the server and web builds (before the tests:
-  the browser suites drive the built server and shell), `npm test`, the guards
+  the browser suites drive the built server and shell), vitest, the plugin tests (the files of
+  `npm run test:plugins`, one process each), `install-web` then the web browser tests, the guards
   `bench/tests/doc-besoin.test.mjs` and `bench/tests/bench-once.test.mjs`, and a boot of the built
   server answered by `/api/health`. A skipped test turns the status red, so Playwright is part of the
   pod image. A step that runs a test tool (vitest, plugins, web-navigateur, guards) is no case of

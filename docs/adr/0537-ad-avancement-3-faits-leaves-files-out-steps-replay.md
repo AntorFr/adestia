@@ -21,7 +21,7 @@ file of `packages/`, beside those of `ADESTIA_EXCLURE_ECRANS`, and `--passWithNo
 names at least one; the pool of AD-avancement-2 drops the others.
 Left out is not skipped: no case is written for such a file.
 
-The **steps** (install, typecheck, lint, build, boot) replay at every attempt, even when no file is
+The **steps** (install, install-web, typecheck, lint, build, boot) replay at every attempt, even when no file is
 left: the progress report does not hold them, so a red typecheck of the cut attempt would otherwise be
 forgotten, and a proof cut before the boot would be green without it. A replay with nothing left
 writes `resultats.xml` with the steps alone.
