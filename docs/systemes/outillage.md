@@ -54,6 +54,9 @@ Stable identifiers: `B-n` needs, `P-n` journeys, `E-n` screens, `AD-n` decisions
 | `docs/adr/0530-ad-fichiers-3-declared-with-its-tooling.md` | AD-fichiers-3: `tests.fichiers` is declared with its tooling |
 | `docs/adr/0531-ad-rapport-etapes-1-tool-step-is-no-case.md` | AD-rapport-etapes-1: a test tool's step is no case of the report |
 | `docs/adr/0532-ad-rouge-31-1-every-runner-plays-the-full-sweep.md` | AD-rouge-31-1: every runner that plays screen tests in vitest sets the suite's environment, `BENCH_FULL_SWEEP=1` included |
+| `docs/adr/0535-ad-avancement-1-progress-report-one-block-per-file.md` | AD-avancement-1: the suite and `jouer` write a progress report, one whole block per test file |
+| `docs/adr/0536-ad-avancement-2-one-writer-per-runner.md` | AD-avancement-2: a vitest reporter, and one `node --test` per file |
+| `docs/adr/0537-ad-avancement-3-faits-leaves-files-out-steps-replay.md` | AD-avancement-3: `{faits}` leaves finished files out; the steps always replay |
 
 ## Needs
 
@@ -166,8 +169,8 @@ Four levels play the same test names and write one JUnit report, `resultats.xml`
   lacks (AD-rouge-31-1). `suite-locale.sh`, which plays no screen-test file, sets only `ADESTIA_PATIENCE`,
   and a developer's `npx vitest run` leaves the sweep out.
 - **The declaration.** `.sdlc.yaml` `tests:` holds `commande`, `rapport`, `format`, `delai`,
-  `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `socle_liste`
-  and `jouer`. `outillage` lists the scripts that decide and play a level; the chain reads them from
+  `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `fichiers`, `socle_liste`,
+  `jouer` and `avancement`. `outillage` lists the scripts that decide and play a level; the chain reads them from
   `origin/main`, so a branch cannot lighten its own level (AD-ecrans-sans-local-3).
 - **Durations.** Local about 10 minutes (2846 tests), the suite about 35 minutes (3491 tests); the
   README states `ecrans`, `fiche` and `ecrans_liste` on three real `{base}`: a screen file, a shared
@@ -188,6 +191,30 @@ A red test is known by its *name* and played by its *file*: `tests.fichiers`
 holds a name, nothing for a name that comes down to no file (`etape > vitest`); it needs no install and
 plays nothing (AD-fichiers-1 to AD-fichiers-3).
 
+### The progress report
+
+The suite, `fiche` and `jouer` also write `resultats-avancement.xml` (`tests.avancement`), file by file
+as the tests run; the chain reads there which files are green, and what a cut proof had finished
+(AD-avancement-1). The other levels do not write it.
+
+- **Its shape.** No root element. `<!-- en jeu : <file> -->` when a file starts; when it ends, in one
+  append, `<testsuite name="<file>" time="…">` with its cases, under the names of `resultats.xml`.
+  Steps are not in it. The suite and `jouer` remove the file when they start. A file is green only by a
+  closed block without failure: one that dies at load has a failing case, one killed with its tool has
+  no block. A vitest worker that is killed aborts the run: the files still running get no block, those
+  already written stay.
+- **What a block does not see.** A failing `after` hook inside a `node:test` `describe` exits 0, so its
+  file reads green; an error vitest attributes to no test shows by the exit status only.
+- **Who writes it** (AD-avancement-2). vitest, through the reporter `scripts/avancement-vitest.mjs`;
+  the plugins, the web browser tests and the guards, through `scripts/avancement.mjs jouer`, which runs
+  one `node --test` per file.
+- **Resuming** (AD-avancement-3). `--faits <list>` on `scripts/suite-attestee.sh` and on
+  `scripts/niveaux.mjs fiche <base>` leaves out the listed files, one path per line; a missing or empty
+  list leaves out nothing. Install, `install-web`, typecheck, lint, build and boot replay every time.
+  A listed file has no case in `resultats.xml` and does not count in the exit status: the chain adds
+  its earlier result to the verdict. By hand, list only files whose block is closed without failure,
+  and copy that list out of the report before starting the suite again.
+
 ## The attested suite
 
 - **Green is an attestation.** GitHub Actions plays no suite (rule R15 of the chain): a commit is
@@ -195,8 +222,9 @@ plays nothing (AD-fichiers-1 to AD-fichiers-3).
   `attester` is the chain's tool; without it, `scripts/suite-attestee.sh` plays the same suite and
   writes `resultats.xml`, and the status is left to the chain. Never set the status by hand; a commit
   pushed afterwards needs a new attestation.
-- **The suite** (AD-preuve-1): install, typecheck, lint, the server and web builds (before the tests:
-  the browser suites drive the built server and shell), `npm test`, the guards
+- **The suite** (AD-preuve-1): install, `install-web`, typecheck, lint, the server and web builds (before the tests:
+  the browser suites drive the built server and shell), vitest, the plugin tests (the files of
+  `npm run test:plugins`, one process each), the web browser tests, the guards
   `bench/tests/doc-besoin.test.mjs` and `bench/tests/bench-once.test.mjs`, and a boot of the built
   server answered by `/api/health`. A skipped test turns the status red, so Playwright is part of the
   pod image. A step that runs a test tool (vitest, plugins, web-navigateur, guards) is no case of

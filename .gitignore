@@ -30,5 +30,6 @@ tmp/
 # Written by scripts/suite-attestee.sh
 .suite-attestee/
 resultats.xml
+/resultats-avancement.xml
 # Written at the root by attester (rule R15)
 /rapport-tests.json

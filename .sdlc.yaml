@@ -8,9 +8,12 @@ deploiement:
 # tests: the suite this repository has attested (`attester --publier`, rule R15).
 # GitHub Actions plays no suite; the forge only checks the `tests-complets` status.
 tests:
-  commande: scripts/suite-attestee.sh   # whole suite: ~35 min (34m55s, 3491 tests, same pod)
+  commande: scripts/suite-attestee.sh --faits {faits}   # whole suite: ~35 min (34m55s, 3491 tests, same pod)
   rapport: resultats.xml
   format: junit
+  # Written file by file while the suite, `fiche:` and `jouer:` play (AD-avancement-1): what the chain
+  # reads to tell the green files, and {faits} is the list a cut proof had finished (AD-avancement-3).
+  avancement: resultats-avancement.xml
   delai: 100m
   # The local level: install, typecheck, lint, vitest without the browser/boot files, plugins;
   # no build, guards or boot. ~10 min (10m03s, 2846 tests, same pod), same test names.
@@ -20,7 +23,7 @@ tests:
   installation: npm ci
   # What decides which screens a branch touches and plays them: the chain reads these paths from
   # origin/main, so a branch cannot lighten its own level (AD-ecrans-sans-local-3).
-  outillage: [scripts/niveaux.mjs, scripts/ecrans.json, scripts/suite-ecrans.sh, scripts/suite-locale.sh, scripts/suite-attestee.sh, scripts/suite-rapport.mjs, scripts/rejouer.sh, scripts/rejouer-plan.mjs, scripts/jouer.sh, scripts/jouer-plan.mjs, scripts/tests-fichiers.mjs]
+  outillage: [scripts/niveaux.mjs, scripts/ecrans.json, scripts/suite-ecrans.sh, scripts/suite-locale.sh, scripts/suite-attestee.sh, scripts/suite-rapport.mjs, scripts/rejouer.sh, scripts/rejouer-plan.mjs, scripts/jouer.sh, scripts/jouer-plan.mjs, scripts/tests-fichiers.mjs, scripts/avancement.mjs, scripts/avancement-vitest.mjs]
   # Replays the named tests, each with its whole file, from a fresh extraction ({tests}: JUnit names, space-separated, bare or quoted).
   rejouer: scripts/rejouer.sh {tests}
   # The levels between local and the suite (AD-niveaux-1): scripts/niveaux.mjs reads the files
@@ -32,7 +35,7 @@ tests:
   # The screen-test files `ecrans` would play, sorted, one path per line, nothing else (AD-ecrans-liste-1);
   # no install in front: it runs in an extraction without node_modules, and needs the git history of {base}.
   ecrans_liste: node scripts/niveaux.mjs --liste ecrans {base}
-  fiche: npm ci && node scripts/niveaux.mjs fiche {base}
+  fiche: npm ci && node scripts/niveaux.mjs fiche {base} --faits {faits}
   # Every test file a change can reach (AD-socle-3), sorted, one path per line, nothing else (rules of AD-socle-1);
   # no install in front: it runs in an extraction without node_modules, and needs the git history of {base}.
   socle_liste: node scripts/niveaux.mjs --socle {base}

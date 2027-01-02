@@ -7,11 +7,23 @@
 # It writes ONE JUnit report, resultats.xml: every test under its own name, and
 # each step (install, typecheck, lint, build, boot) as a case of its own.
 # It needs no secret. Exit status is non-zero if any step or test is red.
+# Each test file also writes resultats-avancement.xml as it ends (AD-avancement-1).
+# --faits <list>: the test files listed (one path per line) were played by a cut attempt and are
+# left out, not skipped; the steps always replay (AD-avancement-3).
 set -u
+faits=""
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    --faits) faits=${2:-}; shift; [ "$#" -gt 0 ] && shift ;;
+    *) echo "usage: scripts/suite-attestee.sh [--faits <liste>]" >&2; exit 2 ;;
+  esac
+done
+case $faits in "" | /*) ;; *) faits="$PWD/$faits" ;; esac
 root=$(cd "$(dirname "$0")/.." && pwd)
 cd "$root"
 out="$root/.suite-attestee"
 rm -rf "$out"
+rm -f "$root/resultats-avancement.xml"
 mkdir -p "$out"
 : > "$out/steps.tsv"
 failed=0
@@ -63,16 +75,31 @@ for f in ${ADESTIA_EXCLURE_ECRANS:-}; do
   exclusions="$exclusions --exclude $f"
 done
 
+# The listed vitest files are left out like the screen tests above; all of them left out, vitest
+# would exit 1 without --passWithNoTests.
+vide=""
+if [ -n "$faits" ] && [ -f "$faits" ]; then
+  while IFS= read -r f || [ -n "$f" ]; do
+    f=${f#./}
+    case $f in packages/*.test.ts | packages/*.test.tsx) ;; *) continue ;; esac
+    [ -f "$f" ] || continue
+    exclusions="$exclusions --exclude $f"
+    vide="--passWithNoTests"
+  done < "$faits"
+fi
+
 workers=$(nproc)
 if read -r quota period < /sys/fs/cgroup/cpu.max 2>/dev/null && [ "$quota" != max ]; then
   workers=$(( (quota + period - 1) / period ))
 fi
+jobs=$(( workers > 1 ? workers - 1 : 1 ))
 # shellcheck disable=SC2086
-step vitest env BENCH_FULL_SWEEP=1 ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 --exclude '**/*.real.test.ts' --exclude '**/node_modules/**' $exclusions --reporter=junit --outputFile="$out/vitest.xml"
-step plugins npm run test:plugins -- --test-reporter=junit --test-reporter-destination="$out/plugins.xml"
+step vitest env BENCH_FULL_SWEEP=1 ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 --exclude '**/*.real.test.ts' --exclude '**/node_modules/**' $exclusions $vide --reporter=junit --reporter=./scripts/avancement-vitest.mjs --outputFile="$out/vitest.xml"
+# The node --test files, one process each (AD-avancement-2); the globs are those of `test:plugins`.
+step plugins node scripts/avancement.mjs jouer --rapport "$out/plugins.xml" --concurrence "$jobs" --faits "$faits" plugins/*/test/*.test.js plugins/test/*.test.js
 # The relay against the real @playwright/mcp and browser (outside plugins/*/test, so not in `npm test`).
-step web-navigateur env PLAYWRIGHT_BROWSERS_PATH="$out/navigateur" npm run test:web-navigateur -- --test-reporter=junit --test-reporter-destination="$out/web-navigateur.xml"
-step guards node --test --test-reporter=junit --test-reporter-destination="$out/guards.xml" bench/tests/doc-besoin.test.mjs bench/tests/bench-once.test.mjs
+step web-navigateur env PLAYWRIGHT_BROWSERS_PATH="$out/navigateur" node scripts/avancement.mjs jouer --rapport "$out/web-navigateur.xml" --concurrence 1 --faits "$faits" plugins/web/test-navigateur/*.test.js
+step guards node scripts/avancement.mjs jouer --rapport "$out/guards.xml" --concurrence "$jobs" --faits "$faits" bench/tests/doc-besoin.test.mjs bench/tests/bench-once.test.mjs
 
 boot() {
   dir=$(mktemp -d)

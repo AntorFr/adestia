@@ -49,7 +49,7 @@ test('tests.outillage nomme jouer.sh et jouer-plan.mjs, sans perdre les outils d
 
 test('les clés déjà déclarées sont intactes (commande, ecrans_liste, rejouer, fiche, installation)', () => {
   const d = declared()
-  assert.equal(d.commande, 'scripts/suite-attestee.sh')
+  assert.equal(d.commande, 'scripts/suite-attestee.sh --faits {faits}')
   assert.equal(d.rejouer, 'scripts/rejouer.sh {tests}')
   assert.equal(d.installation, 'npm ci')
   assert.equal(d.ecrans_liste, 'node scripts/niveaux.mjs --liste ecrans {base}')

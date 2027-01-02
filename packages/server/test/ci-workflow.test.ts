@@ -10,8 +10,9 @@ const suite = readFileSync(
 
 describe('attested suite script', () => {
   it('plays the documentation and bench-once guards', () => {
+    // The script of origin/main is laid over the tree under test: either form of the step.
     expect(suite).toMatch(
-      /^step guards\s+node --test\b.*bench\/tests\/doc-besoin\.test\.mjs bench\/tests\/bench-once\.test\.mjs\s*$/m,
+      /^step guards\s+node (?:--test|scripts\/avancement\.mjs jouer)\b.*bench\/tests\/doc-besoin\.test\.mjs bench\/tests\/bench-once\.test\.mjs\s*$/m,
     )
   })
 })
