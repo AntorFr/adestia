@@ -5,32 +5,25 @@
 // tree: the chain overlays scripts/niveaux.mjs and scripts/ecrans.json with those of origin/main
 // (AD-ecrans-sans-local-3), which would judge this branch by the rule it replaces.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { gitSync } from './support/git.js'
+import { cleanTmp, tmpDir } from './support/tmp.js'
 
 const here = fileURLToPath(new URL('../../../', import.meta.url))
-const dirs: string[] = []
-afterAll(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })))
-const tmp = (): string => {
-  const d = mkdtempSync(join(tmpdir(), 'communs-'))
-  dirs.push(d)
-  return d
-}
+afterAll(cleanTmp)
 
 function depot(dir: string) {
-  const git = (...a: string[]) =>
-    execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' })
   const write = (f: string, text: string) => {
     mkdirSync(dirname(join(dir, f)), { recursive: true })
     writeFileSync(join(dir, f), text)
   }
   const commit = () => {
-    git('add', '-A', '--', '.')
-    git('commit', '-qm', 'x', '--allow-empty')
-    return git('rev-parse', 'HEAD').trim()
+    gitSync(dir, 'add', '-A', '--', '.')
+    gitSync(dir, 'commit', '-qm', 'x', '--allow-empty')
+    return gitSync(dir, 'rev-parse', 'HEAD').trim()
   }
   const run = (...a: string[]) => spawnSync('node', ['scripts/niveaux.mjs', ...a], { cwd: dir, encoding: 'utf8' })
   const lines = (...a: string[]) => {
@@ -38,7 +31,7 @@ function depot(dir: string) {
     expect(r.status, r.stderr).toBe(0)
     return r.stdout.split('\n').filter(Boolean)
   }
-  return { git, write, commit, run, lines }
+  return { write, commit, run, lines }
 }
 
 // --- the rule, on an example repository ---------------------------------------------------------
@@ -77,10 +70,10 @@ describe('the socle of a shared file, on an example repository', () => {
   let dir: string
   let empty: string
 
-  beforeAll(() => {
-    dir = tmp()
+  beforeAll(async () => {
+    dir = await tmpDir('communs-')
     d = depot(dir)
-    d.git('init', '-q')
+    gitSync(dir, 'init', '-q')
     d.write('scripts/niveaux.mjs', execFileSync('git', ['show', 'HEAD:scripts/niveaux.mjs'], { cwd: here, encoding: 'utf8' }))
     d.write(`${APP}/App.tsx`, 'export default 1\n')
     for (const n of PAGES) {
@@ -97,7 +90,7 @@ describe('the socle of a shared file, on an example repository', () => {
 
   // A base holding `map` (and `before`), then one commit of changes; the socle since that base.
   function socle(changes: Record<string, string | null>, map: Map_ = carte(), before: Record<string, string | null> = {}) {
-    d.git('reset', '-q', '--hard', empty)
+    gitSync(dir, 'reset', '-q', '--hard', empty)
     const apply = (files: Record<string, string | null>) => {
       for (const [f, text] of Object.entries(files)) {
         if (text === null) unlinkSync(join(dir, f))
@@ -192,7 +185,7 @@ describe('the socle of a shared file, on an example repository', () => {
   })
 
   function verify(map: Map_) {
-    d.git('reset', '-q', '--hard', empty)
+    gitSync(dir, 'reset', '-q', '--hard', empty)
     d.write('scripts/ecrans.json', JSON.stringify(map))
     const r = d.run('--verifier')
     return { status: r.status, out: r.stdout + r.stderr }
@@ -229,18 +222,18 @@ describe('the socle of a shell file, a style and a component of this repository'
   let map: Required<Map_>
   let screenTests: string[]
 
-  beforeAll(() => {
-    dir = join(tmp(), 'clone')
+  beforeAll(async () => {
+    dir = join(await tmpDir('communs-'), 'clone')
     execFileSync('git', ['clone', '-q', '--shared', here, dir])
     d = depot(dir)
-    head = d.git('rev-parse', 'HEAD').trim()
+    head = gitSync(dir, 'rev-parse', 'HEAD').trim()
     map = JSON.parse(readFileSync(join(dir, 'scripts/ecrans.json'), 'utf8')) as Required<Map_>
     screenTests = d.lines('--fichiers-ecran')
   }, 60_000)
 
   // One file of the real sources changed (or deleted), and the screen tests of the socle since HEAD.
   function screensAfter(file: string, text?: (old: string) => string | null) {
-    d.git('reset', '-q', '--hard', head)
+    gitSync(dir, 'reset', '-q', '--hard', head)
     const next = (text ?? ((old) => `${old}\n/* changed */\n`))(readFileSync(join(dir, file), 'utf8'))
     if (next === null) unlinkSync(join(dir, file))
     else d.write(file, next)

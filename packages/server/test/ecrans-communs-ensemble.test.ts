@@ -7,11 +7,12 @@
 // Played on a clone of HEAD: the chain overlays the scripts and the map of origin/main on the tree it
 // tests (AD-ecrans-sans-local-3), which would judge this branch by the rule it replaces.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { gitSync } from './support/git.js'
+import { cleanTmp, tmpDir } from './support/tmp.js'
 
 const here = fileURLToPath(new URL('../../../', import.meta.url))
 const APP = 'packages/web/src/app'
@@ -25,14 +26,11 @@ interface Carte {
   temoins: Record<string, string>
 }
 
-let root: string
 let dir: string
 let head: string
 let map: Carte
 let screenTests: string[]
 
-const git = (...a: string[]) =>
-  execFileSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', ...a], { cwd: dir, encoding: 'utf8' })
 const run = (...a: string[]) => spawnSync('node', ['scripts/niveaux.mjs', ...a], { cwd: dir, encoding: 'utf8' })
 function lines(...a: string[]): string[] {
   const r = run(...a)
@@ -40,8 +38,8 @@ function lines(...a: string[]): string[] {
   return r.stdout.split('\n').filter(Boolean)
 }
 const commit = (): string => {
-  git('commit', '-qam', 'x')
-  return git('rev-parse', 'HEAD').trim()
+  gitSync(dir, 'commit', '-qam', 'x')
+  return gitSync(dir, 'rev-parse', 'HEAD').trim()
 }
 const change = (file: string) => appendFileSync(join(dir, file), '\n/* changed */\n')
 const socleScreens = (base: string) => lines('--socle', base).filter((f) => screenTests.includes(f))
@@ -60,19 +58,18 @@ function reword(files: string[]): string {
   return base
 }
 
-beforeAll(() => {
-  root = mkdtempSync(join(tmpdir(), 'communs-ensemble-'))
-  dir = join(root, 'clone')
+beforeAll(async () => {
+  dir = join(await tmpDir('communs-ensemble-'), 'clone')
   execFileSync('git', ['clone', '-q', '--shared', here, dir])
-  head = git('rev-parse', 'HEAD').trim()
+  head = gitSync(dir, 'rev-parse', 'HEAD').trim()
   map = JSON.parse(readFileSync(join(dir, 'scripts/ecrans.json'), 'utf8')) as Carte
   screenTests = lines('--fichiers-ecran')
 }, 60_000)
-afterAll(() => rmSync(root, { recursive: true, force: true }))
+afterAll(cleanTmp)
 
 describe('one shared file of this repository changed', { timeout: 60_000 }, () => {
   const changed = (file: string) => {
-    git('reset', '-q', '--hard', head)
+    gitSync(dir, 'reset', '-q', '--hard', head)
     change(file)
     commit()
   }
@@ -95,7 +92,7 @@ describe('one shared file of this repository changed', { timeout: 60_000 }, () =
 
 describe('what is not a file shared by the screens plays as before', { timeout: 60_000 }, () => {
   it("a page's own file plays the screen tests of its page", () => {
-    git('reset', '-q', '--hard', head)
+    gitSync(dir, 'reset', '-q', '--hard', head)
     change(`${APP}/Delegations.tsx`)
     commit()
     const played = socleScreens(head)
@@ -105,7 +102,7 @@ describe('what is not a file shared by the screens plays as before', { timeout: 
   })
 
   it.each(['packages/web/test/setup.ts', 'packages/web/test/charte-browser.ts'])('the test harness (%s) plays every screen test', (file) => {
-    git('reset', '-q', '--hard', head)
+    gitSync(dir, 'reset', '-q', '--hard', head)
     change(file)
     commit()
     expect(socleScreens(head)).toEqual(screenTests)
@@ -114,7 +111,7 @@ describe('what is not a file shared by the screens plays as before', { timeout: 
 
 describe('a sentence of i18n.ts', { timeout: 60_000 }, () => {
   it('said by the pages of all screens plays the texts tests and the witnesses', () => {
-    git('reset', '-q', '--hard', head)
+    gitSync(dir, 'reset', '-q', '--hard', head)
     const pages = new Set(Object.values(map.ecrans).flatMap((e) => e.entrees ?? []).filter((f) => /\.tsx?$/.test(f)))
     const base = reword([...pages])
     const undeclared = screenTests.filter((t) => map.tests[t] === undefined)
@@ -129,10 +126,26 @@ describe('a sentence of i18n.ts', { timeout: 60_000 }, () => {
   })
 
   it('said by one screen plays all the tests of that screen', () => {
-    git('reset', '-q', '--hard', head)
+    gitSync(dir, 'reset', '-q', '--hard', head)
     const base = reword([`${APP}/Delegations.tsx`])
     const played = socleScreens(base)
     expect(played).toEqual(expect.arrayContaining(testsOf('E-13')))
     expect(played.length).toBeLessThan(screenTests.length)
+  })
+})
+
+describe('the witness of the offline screen', { timeout: 60_000 }, () => {
+  // E-21 is opened offline by besoin-charte-browser only: as its witness it stays played even if no
+  // group of shared files names it.
+  it('is the test that opens it, played even when no group names that test', () => {
+    const offline = 'packages/web/test/besoin-charte-browser.test.ts'
+    gitSync(dir, 'reset', '-q', '--hard', head)
+    const without = structuredClone(map)
+    for (const group of Object.values(without.communs)) group.tests = group.tests.filter((t) => t !== offline)
+    writeFileSync(join(dir, 'scripts/ecrans.json'), JSON.stringify(without))
+    const base = commit()
+    change(`${APP}/owners.ts`)
+    commit()
+    expect(socleScreens(base)).toContain(offline)
   })
 })
