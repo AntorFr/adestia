@@ -2,7 +2,8 @@
 //
 //   node scripts/niveaux.mjs ecrans <base>            play ONLY the screen tests of touched screens (scripts/suite-ecrans.sh: builds, then one vitest;
 //                                                     nothing touched: nothing installed, built or played, `1..0`)
-//   node scripts/niveaux.mjs fiche <base>             play the whole suite minus the screen tests of untouched screens
+//   node scripts/niveaux.mjs fiche <base> [--faits <list>]   play the whole suite minus the screen tests of untouched screens
+//                                                     (and minus the files of <list>, already played: AD-avancement-3)
 //   node scripts/niveaux.mjs --lister ecrans|fiche <base>   print what that would play, play nothing
 //   node scripts/niveaux.mjs --liste ecrans <base>    print only the screen-test files `ecrans` would play, sorted, one per line
 //   node scripts/niveaux.mjs --fichiers-ecran         print every screen-test file, one per line (the rule suite-locale.sh uses)
@@ -803,6 +804,8 @@ function main(argv) {
     if (joues.length) console.log([...joues].sort().join('\n'))
     return 0
   }
+  // `fiche <base> --faits <list>`: handed to the suite; the other modes take none.
+  const faits = a === 'fiche' && c === '--faits' ? argv[3] : undefined
   const listing = a === '--lister'
   const mode = listing ? b : a
   const base = listing ? c : b
@@ -824,7 +827,8 @@ function main(argv) {
     script = 'scripts/suite-ecrans.sh'
     env.ADESTIA_JOUER_ECRANS = joues.join(' ')
   }
-  return spawnSync('sh', [join(root, script)], { cwd: root, env, stdio: 'inherit' }).status ?? 1
+  const args = faits ? ['--faits', resolve(faits)] : []
+  return spawnSync('sh', [join(root, script), ...args], { cwd: root, env, stdio: 'inherit' }).status ?? 1
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exit(main(process.argv.slice(2)))

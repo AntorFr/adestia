@@ -8,6 +8,7 @@
 # non-zero all the same.
 # An EMPTY list plays and builds nothing: resultats.xml with zero test cases, the TAP plan `1..0`,
 # exit 0, without touching node_modules. A line that is not a playable test file: exit 2.
+# Each file played writes resultats-avancement.xml as it ends (AD-avancement-1).
 # It ASSUMES the install is done (`tests.installation`), except the browser of the web plugin,
 # installed here when a web-navigateur file is in the list. Exit status is non-zero if a step or a test is red.
 set -u
@@ -19,6 +20,7 @@ cd "$root"
 
 out="$root/.suite-attestee/jouer"   # inside the ignored .suite-attestee/
 rm -rf "$out"
+rm -f "$root/resultats-avancement.xml"
 mkdir -p "$out"
 
 node scripts/jouer-plan.mjs plan "$out" "$liste"
@@ -67,27 +69,28 @@ workers=$(nproc)
 if read -r quota period < /sys/fs/cgroup/cpu.max 2>/dev/null && [ "$quota" != max ]; then
   workers=$(( (quota + period - 1) / period ))
 fi
+jobs=$(( workers > 1 ? workers - 1 : 1 ))
 
 if [ -s "$out/vitest.files" ]; then
   vfiles=$(cat "$out/vitest.files")
   # shellcheck disable=SC2086
-  step vitest env BENCH_FULL_SWEEP=1 ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 --exclude '**/*.real.test.ts' --exclude '**/node_modules/**' --reporter=junit --outputFile="$out/vitest.xml" $vfiles
+  step vitest env BENCH_FULL_SWEEP=1 ADESTIA_PATIENCE=4 npx vitest run --maxWorkers=$workers --testTimeout=30000 --hookTimeout=60000 --exclude '**/*.real.test.ts' --exclude '**/node_modules/**' --reporter=junit --reporter=./scripts/avancement-vitest.mjs --outputFile="$out/vitest.xml" $vfiles
 fi
 if [ -s "$out/plugins.files" ]; then
   pfiles=$(cat "$out/plugins.files")
   # shellcheck disable=SC2086
-  step plugins node --test --test-reporter=junit --test-reporter-destination="$out/plugins.xml" $pfiles
+  step plugins node scripts/avancement.mjs jouer --rapport "$out/plugins.xml" --concurrence "$jobs" $pfiles
 fi
 if [ -s "$out/web-navigateur.files" ]; then
   wfiles=$(cat "$out/web-navigateur.files")
   step install-web env PLAYWRIGHT_BROWSERS_PATH="$out/navigateur" sh -c 'cd plugins/web && npm ci --omit=dev --ignore-scripts && node node_modules/playwright-core/cli.js install chromium-headless-shell' &&
   # shellcheck disable=SC2086
-  step web-navigateur env PLAYWRIGHT_BROWSERS_PATH="$out/navigateur" node --test --test-concurrency=1 --test-reporter=junit --test-reporter-destination="$out/web-navigateur.xml" $wfiles
+  step web-navigateur env PLAYWRIGHT_BROWSERS_PATH="$out/navigateur" node scripts/avancement.mjs jouer --rapport "$out/web-navigateur.xml" --concurrence 1 $wfiles
 fi
 if [ -s "$out/guards.files" ]; then
   gfiles=$(cat "$out/guards.files")
   # shellcheck disable=SC2086
-  step guards node --test --test-reporter=junit --test-reporter-destination="$out/guards.xml" $gfiles
+  step guards node scripts/avancement.mjs jouer --rapport "$out/guards.xml" --concurrence "$jobs" $gfiles
 fi
 
 report
