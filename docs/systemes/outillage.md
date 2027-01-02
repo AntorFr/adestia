@@ -222,9 +222,9 @@ as the tests run; the chain reads there which files are green, and what a cut pr
   `attester` is the chain's tool; without it, `scripts/suite-attestee.sh` plays the same suite and
   writes `resultats.xml`, and the status is left to the chain. Never set the status by hand; a commit
   pushed afterwards needs a new attestation.
-- **The suite** (AD-preuve-1): install, typecheck, lint, the server and web builds (before the tests:
+- **The suite** (AD-preuve-1): install, `install-web`, typecheck, lint, the server and web builds (before the tests:
   the browser suites drive the built server and shell), vitest, the plugin tests (the files of
-  `npm run test:plugins`, one process each), `install-web` then the web browser tests, the guards
+  `npm run test:plugins`, one process each), the web browser tests, the guards
   `bench/tests/doc-besoin.test.mjs` and `bench/tests/bench-once.test.mjs`, and a boot of the built
   server answered by `/api/health`. A skipped test turns the status red, so Playwright is part of the
   pod image. A step that runs a test tool (vitest, plugins, web-navigateur, guards) is no case of
