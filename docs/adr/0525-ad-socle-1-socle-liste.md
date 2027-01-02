@@ -12,7 +12,7 @@ Under rule R37 of the chain, a product that declares its *socle* (`tests.socle_l
 play a list (`tests.jouer`) lets the chain play only the test files a change can affect, instead of
 the whole suite at every step. Both are declared together. The *socle* of `{base}..HEAD` is the list
 of test files whose outcome that change may alter; a file missing from it is a file the change cannot
-turn red. The rule is **in doubt, in**: what the script cannot follow is in the socle.
+turn red, apart from the screen tests a shared file leaves out (rule 2). The rule is **in doubt, in**: what the script cannot follow is in the socle.
 
 ## Decision
 
@@ -49,9 +49,10 @@ A changed file nothing places (not a doc, not read by any test, not an import) i
 off-screen tests. Documentation changes (`docs/`, `*.md`) reach only the tests that read them.
 
 **Rule 2 — screen tests are the ones `--liste ecrans <base>` gives** (`calcul` and
-`scripts/ecrans.json`): the screens touched, a shared-frame file (`COQUE`, `setup.ts`, a `toujours`
-file) reaches every screen, an undeclared screen test is always in. The socle takes that list through
-the same function, so the two cannot diverge.
+`scripts/ecrans.json`): the screens touched, a shared-frame file (three kinds: a file `App.tsx` imports
+directly that is no screen's entry; `setup.ts`; a `toujours` file) reaches every screen, an undeclared screen test is always in. The socle takes that list through
+the same function, so the two cannot diverge. One exception, decided since: a file the map
+declares shared plays its own tests and one witness per screen (AD-ecrans-communs-1).
 
 ## Considered options
 

@@ -54,6 +54,8 @@ Stable identifiers: `B-n` needs, `P-n` journeys, `E-n` screens, `AD-n` decisions
 | `docs/adr/0530-ad-fichiers-3-declared-with-its-tooling.md` | AD-fichiers-3: `tests.fichiers` is declared with its tooling |
 | `docs/adr/0531-ad-rapport-etapes-1-tool-step-is-no-case.md` | AD-rapport-etapes-1: a test tool's step is no case of the report |
 | `docs/adr/0532-ad-rouge-31-1-every-runner-plays-the-full-sweep.md` | AD-rouge-31-1: every runner that plays screen tests in vitest sets the suite's environment, `BENCH_FULL_SWEEP=1` included |
+| `docs/adr/0533-ad-ecrans-communs-1-shared-file-plays-subjects-and-witnesses.md` | AD-ecrans-communs-1: in the socle, a shared file plays its own tests and one witness per screen |
+| `docs/adr/0534-ad-ecrans-communs-2-witnesses-and-subjects-in-the-map.md` | AD-ecrans-communs-2: the map declares shared files, their tests and the witnesses, held by a guard |
 
 ## Needs
 
@@ -166,7 +168,7 @@ Four levels play the same test names and write one JUnit report, `resultats.xml`
   lacks (AD-rouge-31-1). `suite-locale.sh`, which plays no screen-test file, sets only `ADESTIA_PATIENCE`,
   and a developer's `npx vitest run` leaves the sweep out.
 - **The declaration.** `.sdlc.yaml` `tests:` holds `commande`, `rapport`, `format`, `delai`,
-  `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `socle_liste`
+  `local`, `installation`, `outillage`, `rejouer`, `ecrans`, `ecrans_liste`, `fiche`, `fichiers`, `socle_liste`
   and `jouer`. `outillage` lists the scripts that decide and play a level; the chain reads them from
   `origin/main`, so a branch cannot lighten its own level (AD-ecrans-sans-local-3).
 - **Durations.** Local about 10 minutes (2846 tests), the suite about 35 minutes (3491 tests); the
@@ -175,18 +177,71 @@ Four levels play the same test names and write one JUnit report, `resultats.xml`
 
 ### The socle
 
-The socle of `<base>..HEAD` is the list of test files whose outcome the change may alter (rule R37
-of the chain): `tests.socle_liste` (`node scripts/niveaux.mjs --socle {base}`) prints it, `tests.jouer`
+The socle of `<base>..HEAD` is the list of test files whose outcome the change may alter, less the screen
+tests a shared file leaves to `fiche` and the suite (rule R37 of the chain): `tests.socle_liste` (`node scripts/niveaux.mjs --socle {base}`) prints it, `tests.jouer`
 (`scripts/jouer.sh {fichiers}`) plays a list of files alone. The rule is **in doubt, in** (AD-socle-1):
 an off-screen test is in the socle when it changed, imports a changed file, reads a changed path,
 launches or serves one, or when what prepares it changed; screen tests are the ones `--liste ecrans`
-gives. `jouer.sh` types, builds, plays the files alone, writes one report with the same test names,
+gives, except for a shared file (below). `jouer.sh` types, builds, plays the files alone, writes one report with the same test names,
 and plays nothing on an empty list (`1..0`, exit 0); a line that is not a playable test file is an
 error (AD-socle-2). Its scripts are in `tests.outillage` (AD-socle-3).
 A red test is known by its *name* and played by its *file*: `tests.fichiers`
 (`node scripts/tests-fichiers.mjs {tests}`) prints `name<TAB>path` for each test file of the suite that
 holds a name, nothing for a name that comes down to no file (`etape > vitest`); it needs no install and
 plays nothing (AD-fichiers-1 to AD-fichiers-3).
+
+### Shared files and witnesses
+
+A file shared by nearly all screens does not replay them all in the socle: it plays the tests whose
+subject it is, and one **witness** per screen it touches (AD-ecrans-communs-1). `communs` and `temoins` of
+`scripts/ecrans.json` declare them (AD-ecrans-communs-2). The choice is made changed file by changed file,
+then united. A file keeps its whole choice when that choice holds less than 80 % of the screen tests, when
+the change cannot be read or attributed, or when the file is deleted; a file `communs` names that no rule
+places (`tokens.css`, `frame.css`) counts as attributed, so it can be reduced. A touched screen keeps all its tests
+when it has no valid witness or names the file among its `entrees`; a screen test absent from the map is
+always played; a `toujours` test is kept only as a subject of the group. A screen regression that only an unplayed test sees shows at level `fiche` or in the suite
+(at the end of the epic for a slice).
+
+Test names below are files `<name>.test.ts` of `packages/web/test/`, except `bench-ensemble`, in
+`packages/server/test/`.
+
+| Group | Files | Tests whose subject it is |
+|---|---|---|
+| `coque` | in `packages/web/src/`: `main.tsx`, `plugins/loader.ts`, `plugins/words.ts`; in its `app/`: `CanvasHeader.tsx`, `ScreenEdges.tsx`, `SkinSlot.tsx`, `owners.ts`, `paths.ts`, `request.ts`, `sections.ts`, `serverReach.ts`, `skin.ts`, `trail.ts`, `useContributions.ts`, `useMobile.ts`, `usePage.ts`, `useRoute.ts`, `useSplit.ts`, `useSwipe.ts`, `useTheme.ts` | `bench-ensemble` (the sweep of every screen), `besoin-charte-browser`, `besoin-hors-ligne-browser`, `besoin-chargements-browser` |
+| `styles` | in `packages/web/src/app/`: `tokens.css`, `shell.css`, and `canvas.css`, `frame.css`, `icons.css`, `mobile.css`, `offline.css`, `components.css` of `styles/` | `bench-ensemble`, `besoin-charte-browser`, `besoin-charte-comportement`, `besoin-chat-narrow-browser` |
+| `composants` | in `packages/web/src/app/`: `ui/`, `Icon.tsx`, `icons.ts` | `besoin-charte-browser`, `besoin-charte-comportement`, `besoin-chargements-browser`, `besoin-popover-bandeau-tardif-browser`, `besoin-rouge-23-spinner-config`, `besoin-rouge-25-menu-rouage-browser` |
+| `textes` | `packages/web/src/app/i18n.ts` | `besoin-charte-browser` |
+
+| Witness (`packages/web/test/`) | Screens |
+|---|---|
+| `besoin-charte-comportement` | E-1, E-9, E-10, E-11, E-13, E-14, E-15, E-19 |
+| `besoin-charte-browser` | E-21 |
+| `besoin-pages-browser` | E-2, E-3, E-4, E-7, E-8 |
+| `besoin-pages-ensemble-browser` | E-5, E-6, E-23 |
+| `besoin-chat-browser` | E-16, E-17, E-18 |
+| `besoin-etat-projet-browser` | E-31, E-36 |
+| `ensemble-hors-ligne-browser` | E-32 |
+| `besoin-programmes-ecrans-ensemble` | E-33, E-40, E-41 |
+| `besoin-bibliotheque-browser` | E-37, E-42 |
+| `besoin-dossiers-reglages-ecran-browser` | E-39 |
+| `besoin-synthese-browser` | E-synthese-1, E-synthese-2 |
+
+E-20, E-22 and E-24 to E-30 have no test of their own, hence no witness.
+
+Screen tests chosen for a one-file change, out of 70 screen-test files, without and with the reduction:
+
+| Changed file | Without (`--liste ecrans`) | With (`--socle`) | Level `fiche` |
+|---|---|---|---|
+| `app/owners.ts` (`coque`) | 70 | 14 | 70 |
+| `app/styles/frame.css` (`styles`) | 70 | 13 | 70 |
+| `app/ui/Loading.tsx` (`composants`) | 70 | 15 | 70 |
+| `app/ui/Button.tsx` (`composants`) | 64 | 15 | 64 |
+| `bench/launch.mjs`, or a file neither `communs` nor any rule places (`packages/web/vite.config.ts`) | 70 | 70 | 70 |
+
+**Adding a screen test**: declare it in `tests`; if it is the first of its screen, add the screen to
+`temoins` in the same change, or the guard (`packages/server/test/ecrans-temoins-garde.test.ts`, which reads the map
+`HEAD` commits, not the working tree) fails naming the screen. **Adding a shared file**: until
+`communs` names it, nothing is reduced for it.
 
 ## The attested suite
 
