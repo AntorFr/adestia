@@ -49,8 +49,8 @@ A changed file nothing places (not a doc, not read by any test, not an import) i
 off-screen tests. Documentation changes (`docs/`, `*.md`) reach only the tests that read them.
 
 **Rule 2 — screen tests are the ones `--liste ecrans <base>` gives** (`calcul` and
-`scripts/ecrans.json`): the screens touched, a shared-frame file (an import of `App.tsx`, the `COQUE`
-constant, that no screen owns, `setup.ts`, a `toujours` file) reaches every screen, an undeclared screen test is always in. The socle takes that list through
+`scripts/ecrans.json`): the screens touched, a shared-frame file (three kinds: a file `App.tsx` imports
+directly that is no screen's entry; `setup.ts`; a `toujours` file) reaches every screen, an undeclared screen test is always in. The socle takes that list through
 the same function, so the two cannot diverge. One exception, decided since: a file the map
 declares shared plays its own tests and one witness per screen (AD-ecrans-communs-1).
 
