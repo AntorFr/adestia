@@ -198,7 +198,7 @@ test('.sdlc.yaml déclare tests.ecrans et tests.fiche avec {base}, et rejouer au
   assert.ok(Array.isArray(t.outillage) && t.outillage.length > 0)
   for (const p of t.outillage) assert.ok(existsSync(join(root, p)), `outillage: ${p} absent`)
   for (const p of ['scripts/niveaux.mjs', 'scripts/ecrans.json', 'scripts/suite-ecrans.sh', 'scripts/suite-locale.sh', 'scripts/suite-attestee.sh', 'scripts/suite-rapport.mjs', 'scripts/rejouer.sh', 'scripts/rejouer-plan.mjs']) assert.ok(t.outillage.includes(p), p)
-  assert.equal(t.commande, 'scripts/suite-attestee.sh')
+  assert.equal(t.commande, 'scripts/suite-attestee.sh --faits {faits}')
   assert.equal(t.local, 'scripts/suite-locale.sh')
 })
 

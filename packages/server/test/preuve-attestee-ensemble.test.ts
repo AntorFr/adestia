@@ -30,8 +30,9 @@ describe('Adestia declares and attests its suite (R15)', () => {
     // red if tests: is dropped, or its command points at a script that is not there
     const t = yml('.sdlc.yaml').tests
     expect(t).toBeTruthy()
-    expect(t.commande).toBe('scripts/suite-attestee.sh')
-    expect(existsSync(join(root, t.commande))).toBe(true)
+    // `--faits {faits}` since AD-avancement-3.
+    expect(t.commande).toBe('scripts/suite-attestee.sh --faits {faits}')
+    expect(existsSync(join(root, t.commande.split(' ')[0]!))).toBe(true)
     expect(t.rapport).toBe('resultats.xml')
     expect(['tap', 'junit']).toContain(t.format)
     expect(String(t.delai)).toMatch(/^\d+[mh]$/)

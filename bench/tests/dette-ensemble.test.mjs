@@ -161,7 +161,7 @@ test('fake engine: every option beyond scripts is set by some seed', () => {
 test('the attested suite plays doc-besoin.test.mjs', () => {
   // red if the step of scripts/suite-attestee.sh that runs the documentation guard is removed
   const suite = read('scripts/suite-attestee.sh')
-  assert.match(suite, /^step guards\s+node\s+--test\b.*bench\/tests\/doc-besoin\.test\.mjs/m)
+  assert.match(suite, /^step guards\s+node\s+(?:--test|scripts\/avancement\.mjs jouer)\b.*bench\/tests\/doc-besoin\.test\.mjs/m)
 })
 
 test('no test reads a retired doc source', () => {

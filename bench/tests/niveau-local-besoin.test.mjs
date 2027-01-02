@@ -19,7 +19,7 @@ const declared = () => parse(readFileSync(resolve(root, '.sdlc.yaml'), 'utf8')).
 test('la suite attestée reste déclarée telle quelle : commande, rapport, format, délai', () => {
   // Casserait si on retouchait la commande de la suite entière en déclarant le niveau local.
   const { commande, rapport, format, delai } = declared()
-  assert.equal(commande, 'scripts/suite-attestee.sh')
+  assert.equal(commande, 'scripts/suite-attestee.sh --faits {faits}')
   assert.equal(rapport, 'resultats.xml')
   assert.equal(format, 'junit')
   assert.equal(delai, '100m')

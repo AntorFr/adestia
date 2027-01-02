@@ -24,7 +24,7 @@ async function report(steps: string, extra: Record<string, string> = {}): Promis
 describe('la suite attestée (R15)', () => {
   it('.sdlc.yaml déclare tests: (script, rapport junit) et garde deploiement:', () => {
     const y = parse(read('.sdlc.yaml'))
-    expect(y.tests).toMatchObject({ commande: 'scripts/suite-attestee.sh', rapport: 'resultats.xml', format: 'junit' })
+    expect(y.tests).toMatchObject({ commande: 'scripts/suite-attestee.sh --faits {faits}', rapport: 'resultats.xml', format: 'junit' })
     expect(y.tests.delai).toBeTruthy()
     expect(y.deploiement.images).toContain('ghcr.io/antorfr/adestia')
   })
