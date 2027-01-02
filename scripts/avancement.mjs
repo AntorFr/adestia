@@ -10,7 +10,7 @@
 // files are gathered in <xml>, which scripts/suite-rapport.mjs reads as before. Exit status is
 // non-zero when one process was. Files named in <list> are left out (AD-avancement-3).
 import { spawn } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -25,14 +25,16 @@ const attribut = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 
 // The <testcase> elements of a JUnit report, without console output nor comments. Node leaves a raw
 // `>` in attribute values: it is escaped (same name once read), or a reader that stops a tag at the
-// first `>` would glue a case to its neighbour, or lose it.
+// first `>` would glue a case to its neighbour, or lose it. It leaves one in text too, where XML
+// forbids `]]>`: one such sequence stops the reader, and every later file is lost.
 export function cas(xml) {
   const elements = xml.match(/<testcase\b(?:[^>"]|"[^"]*")*?(?:\/>|>[\s\S]*?<\/testcase>)/g) ?? []
   return elements.map((c) => c
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(system-out|system-err)>[\s\S]*?<\/\1>/g, '')
     .replace(/"[^"<]*"(?=[^<]*?>)/g, (v) => v.replace(/>/g, '&gt;'))
-    .replace(INTERDITS, ''))
+    .replace(INTERDITS, '')
+    .replace(/]]>/g, ']]&gt;'))
 }
 
 const ecrire = (dossier, texte) => appendFileSync(join(dossier, AVANCEMENT), texte)
@@ -41,6 +43,20 @@ export const enJeu = (fichier, dossier = root) => ecrire(dossier, `<!-- en jeu :
 
 export const fini = (fichier, secondes, elements, dossier = root) =>
   ecrire(dossier, `<testsuite name="${attribut(fichier)}" time="${secondes}">\n${elements.map((c) => `${c}\n`).join('')}</testsuite>\n`)
+
+// Takes the blocks of these files out of the report, which leaves them « en jeu ». The new report is
+// written aside, in the ignored .suite-attestee/, then renamed over: a kill leaves one or the other.
+export function retirer(fichiers, dossier = root) {
+  const noms = new Set(fichiers.map(attribut))
+  const rapport = join(dossier, AVANCEMENT)
+  if (!noms.size || !existsSync(rapport)) return
+  const reste = readFileSync(rapport, 'utf8')
+    .replace(/<testsuite name="([^"]*)" time="[^"]*">\n[\s\S]*?<\/testsuite>\n/g, (bloc, nom) => (noms.has(nom) ? '' : bloc))
+  const aCote = join(dossier, '.suite-attestee', 'avancement.tmp')
+  mkdirSync(dirname(aCote), { recursive: true })
+  writeFileSync(aCote, reste)
+  renameSync(aCote, rapport)
+}
 
 const sansPrefixe = (f) => f.trim().replace(/^\.\//, '')
 
