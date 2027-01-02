@@ -23,12 +23,19 @@ start, then append to it, with no root element:
 
 `<file>` is the path relative to the root, as `tests.socle_liste` prints it. A block holds the
 `<testcase>` of the file, flat, with the `classname` and `name` `resultats.xml` gives them, and their
-`<failure>` or `<skipped>`; no console output, and no character XML forbids. Comments hold nothing but
+`<failure>` or `<skipped>`; no console output, and nothing XML forbids, neither a control character nor
+a raw `]]>` in text (written `]]&gt;`): one of them stops the reader, and every later file is lost. Comments hold nothing but
 the « en jeu » line.
 
 A file is green only by a closed block without failure. A file that dies while loading gets a block
 with a failing case named after the file, the one `resultats.xml` holds. A file whose process was
 killed with the tool keeps its « en jeu » line and no block: it was not finished.
+
+A vitest file whose process raised an error **no test carries** (an unhandled rejection, a `throw` in a
+timer) keeps its « en jeu » line and no block either, although all its tests passed: the run is red
+because of it, and only replaying the file can say it is green. When such an error names no file of the
+run, no vitest file of the run keeps a block. `resultats.xml` still does not name the error
+(AD-rapport-etapes-1); the reporter says it on stderr, with the file.
 
 A **step** (`install`, `typecheck`, `lint`, `build`, `boot`) is not a test file and is never in this
 report. An empty list of `jouer.sh` writes no progress report.
@@ -38,12 +45,19 @@ report. An empty list of `jouer.sh` writes no progress report.
 - Deriving the progress from the tools' own reports — rejected: they are written at the end.
 - Closing, as red, the files the death of a tool left « en jeu » — rejected: a neighbour of the file
   that killed the tool would be reported red, and kept so by the next attempt.
+- For an error no test carries, a second, red block after the green one — rejected: the chain keeps the
+  first block of a file.
+- For the same error, a failing case in the block — rejected: a test name `resultats.xml` does not hold
+  and `tests.rejouer` cannot replay.
 
 ## Consequences
 
 - Good: a kill leaves finished files and the names of those running, never half a block.
-- Bad: an error vitest attributes to no test (an unhandled rejection) still shows by the exit status
-  only (AD-rapport-etapes-1); the blocks of that run may all be green.
+- Bad: an error that names no file costs the replay of every vitest file of the run.
+- Bad: an error vitest receives after the file's block was written is taken back at the end of the run
+  only; a run killed in between leaves that block green.
+- Bad: a failing `after` hook inside a `node:test` `describe` reads green: Node exits 0, and neither the
+  exit status nor `resultats.xml` says it.
 
 ## More information
 

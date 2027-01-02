@@ -23,7 +23,11 @@ vitest reporter, loaded by `--reporter=./scripts/avancement-vitest.mjs` beside `
   file that hangs while loading is named. The block is written when the module ends, or when it is
   collected in the state `failed` (dead at load), or at the end of the run for a module in a final
   state still without a block (an empty file). Its cases come from vitest's own `JUnitReporter` applied to that one module:
-  the names are those of `resultats.xml` by construction.
+  the names are those of `resultats.xml` by construction. Errors no test carries reach vitest's state with
+  the path of their file (`VITEST_TEST_PATH`), in practice before that file ends: its block is then not
+  written. At the end of the run, the blocks already written that the run's errors contradict
+  (AD-avancement-1) are taken out by rewriting the report beside itself and renaming it over, so a kill
+  leaves the old report or the new one.
 - **`node --test`** runs one process per file: `node scripts/avancement.mjs jouer --rapport <xml>
   --concurrence <n> [--faits <list>] <files…>`. « en jeu » is written before the process starts, the
   block when it has ended, from the JUnit report Node wrote for that file; a process that ends in

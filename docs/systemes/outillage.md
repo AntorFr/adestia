@@ -204,7 +204,10 @@ as the tests run; the chain reads there which files are green, and what a cut pr
   no block. A vitest worker that is killed aborts the run: the files still running get no block, those
   already written stay.
 - **What a block does not see.** A failing `after` hook inside a `node:test` `describe` exits 0, so its
-  file reads green; an error vitest attributes to no test shows by the exit status only.
+  file reads green.
+- **An error no test carries** (an unhandled rejection, a `throw` in a timer): the vitest file it comes
+  from gets no block, so it is replayed; an error that names no file leaves no vitest file of the run
+  with a block. The run exits non-zero, `resultats.xml` does not name the error, stderr does.
 - **Who writes it** (AD-avancement-2). vitest, through the reporter `scripts/avancement-vitest.mjs`;
   the plugins, the web browser tests and the guards, through `scripts/avancement.mjs jouer`, which runs
   one `node --test` per file.
