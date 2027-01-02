@@ -7,7 +7,7 @@
 // Played on a clone of HEAD: the chain overlays the scripts and the map of origin/main on the tree it
 // tests (AD-ecrans-sans-local-3), which would judge this branch by the rule it replaces.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -147,5 +147,23 @@ describe('the witness of the offline screen', { timeout: 60_000 }, () => {
     change(`${APP}/owners.ts`)
     commit()
     expect(socleScreens(base)).toContain(offline)
+  })
+})
+
+describe('a screen test absent from scripts/ecrans.json', { timeout: 120_000 }, () => {
+  // Whoever adds a screen test declares it later: played everywhere, it is safe, and the map's guard
+  // says nothing. The guard itself is run, in a clone, as the suite runs it.
+  it('does not fail the guard of the map', () => {
+    const probe = 'packages/web/test/zz-undeclared-browser.test.ts'
+    gitSync(dir, 'reset', '-q', '--hard', head)
+    writeFileSync(join(dir, probe), `import x from 'play${'wright'}'\n`)
+    gitSync(dir, 'add', '--', probe)
+    gitSync(dir, 'commit', '-qm', 'probe')
+    expect(lines('--fichiers-ecran'), 'the probe counts as a screen test').toContain(probe)
+    symlinkSync(join(here, 'node_modules'), join(dir, 'node_modules'))
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('VITEST')))
+    const guard = 'packages/server/test/ecrans-temoins-garde.test.ts'
+    const r = spawnSync(process.execPath, [join(here, 'node_modules/vitest/vitest.mjs'), 'run', '--root', dir, guard], { cwd: dir, env, encoding: 'utf8' })
+    expect(r.status, r.stdout + r.stderr).toBe(0)
   })
 })
