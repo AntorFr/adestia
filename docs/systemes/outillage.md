@@ -196,9 +196,10 @@ A file shared by nearly all screens does not replay them all in the socle: it pl
 subject it is, and one **witness** per screen it touches (AD-ecrans-communs-1). `communs` and `temoins` of
 `scripts/ecrans.json` declare them (AD-ecrans-communs-2). The choice is made changed file by changed file,
 then united. A file keeps its whole choice when that choice holds less than 80 % of the screen tests, when
-the change cannot be read or attributed, or when the file is deleted. A touched screen keeps all its tests
+the change cannot be read or attributed, or when the file is deleted; a file `communs` names that no rule
+places (`tokens.css`, `frame.css`) counts as attributed, so it can be reduced. A touched screen keeps all its tests
 when it has no valid witness or names the file among its `entrees`; a screen test absent from the map is
-always played. A screen regression that only an unplayed test sees shows at level `fiche` or in the suite
+always played; a `toujours` test is kept only as a subject of the group. A screen regression that only an unplayed test sees shows at level `fiche` or in the suite
 (at the end of the epic for a slice).
 
 Test names below are files `<name>.test.ts` of `packages/web/test/`, except `bench-ensemble`, in

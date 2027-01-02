@@ -30,8 +30,9 @@ screen « has tests » when an entry of `tests` lists it; a `toujours` file coun
 without any test is not a fault: whoever adds the screen does not write its tests. Whoever declares the
 first test of a screen adds its witness in the same change.
 
-`packages/server/test/` holds a vitest guard that plays these checks on the real map, so every level
-that plays the off-screen tests sees them. It does not hold the older checks (a screen test absent from
+`packages/server/test/` holds a vitest guard that plays these checks on the map `HEAD` commits (not the
+working tree), so every level that plays all the off-screen tests (`local`, `fiche`, the suite) sees
+them; the socle plays it only when its rules select it (a change of `scripts/ecrans.json` does). It does not hold the older checks (a screen test absent from
 the map is played everywhere, which is safe).
 
 A change of `communs` or `temoins` alone touches no screen (AD-ecrans-places-4 reads `ecrans` and
