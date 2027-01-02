@@ -33,7 +33,7 @@ tests:
   # no install in front: it runs in an extraction without node_modules, and needs the git history of {base}.
   ecrans_liste: node scripts/niveaux.mjs --liste ecrans {base}
   fiche: npm ci && node scripts/niveaux.mjs fiche {base}
-  # Every test file a change can reach (AD-socle-3), sorted, one path per line, nothing else (rules of AD-socle-1);
+  # Every test file a change can reach (AD-socle-3), shared files apart (AD-ecrans-communs-1), sorted, one path per line, nothing else;
   # no install in front: it runs in an extraction without node_modules, and needs the git history of {base}.
   socle_liste: node scripts/niveaux.mjs --socle {base}
   # Plays the test files of a list and nothing else (AD-socle-2); {fichiers} is the path of the list, one file per
