@@ -56,8 +56,18 @@ describe.skipIf(!playwright)('B-19 · bords du bandeau « le serveur ne répond 
         if (asRoute(r).request().url().endsWith('/api/health')) return // never answered: the link hangs
         await asRoute(r).abort('failed')
       })
-      await page.evaluate(() => (location.hash = '/settings/instructions'))
-      expect(await until(page, (n) => n === 1, patience(8_000))).toBe(1)
+      // One failing call is not enough: an answer that left before the cut (the home screen's
+      // /api/home/brief) puts the probe out, by the product's rule that an answered call clears it.
+      // So calls keep failing, about once a second, until the banner is there. A failure while a
+      // probe runs changes nothing: the banner can still only come from a probe that hangs.
+      const screens = ['/settings/instructions', '/settings/mcp']
+      const deadline = Date.now() + patience(8_000)
+      let banners = 0
+      for (let i = 0; banners !== 1 && Date.now() < deadline; i++) {
+        await page.evaluate((hash) => (location.hash = hash), screens[i % 2]!)
+        banners = await until(page, (n) => n === 1, Math.min(1_000, deadline - Date.now()))
+      }
+      expect(banners).toBe(1)
     } finally {
       await context.close()
     }
